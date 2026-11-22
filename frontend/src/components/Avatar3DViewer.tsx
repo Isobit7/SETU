@@ -1,5 +1,5 @@
-import React from 'react';
-import { HumanoidAvatar3D } from './HumanoidAvatar3D';
+import React, { useState } from 'react';
+import { HumanSignAvatar } from './HumanSignAvatar';
 
 export interface BoneJoint {
   x: number;
@@ -27,9 +27,25 @@ export interface Avatar3DViewerProps {
 }
 
 /**
- * High-performance 3D Humanoid Avatar Viewer with Full Facial Features,
- * Complete Upper Torso, and 10 Articulated 3D Fingers (Three.js WebGL).
+ * Next-Generation Lifelike Human Indian Sign Language Interpreter Avatar ("Ananya").
+ * Replaces crude wireframe stick skeleton with an expressive, anatomical human interpreter
+ * featuring natural skin gradients, blinking eyes, mouth articulation, 5-finger hands,
+ * perspective toggling (Front vs First-Person POV), and floating Macro Zoom Lens.
  */
 export const Avatar3DViewer: React.FC<Avatar3DViewerProps> = ({ currentSign, isTwoHanded }) => {
-  return <HumanoidAvatar3D currentSign={currentSign} isTwoHanded={isTwoHanded} />;
+  const [viewMode, setViewMode] = useState<'front' | 'first_person'>('front');
+  const [showMacroLens, setShowMacroLens] = useState<boolean>(true);
+
+  return (
+    <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+      <HumanSignAvatar
+        currentSign={currentSign}
+        isTwoHanded={isTwoHanded}
+        viewMode={viewMode}
+        showMacroLens={showMacroLens}
+        onToggleViewMode={() => setViewMode((m) => (m === 'front' ? 'first_person' : 'front'))}
+        onToggleMacroLens={() => setShowMacroLens((s) => !s)}
+      />
+    </div>
+  );
 };
