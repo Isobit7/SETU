@@ -98,7 +98,7 @@ SETU addresses all three gaps: it models authentic dual-hand ISL, runs on any bu
 SETU is a 5-stage client-server pipeline. The React / TypeScript frontend captures webcam frames and sends binary JPEG data over a local WebSocket at 30 FPS. The FastAPI backend processes each frame through vision extraction, geometric normalization, neural classification, temporal debouncing, and ISL grammar translation before returning a JSON payload — all within 32 ms on CUDA hardware, ~15 ms on CPU.
 
 <div align="center">
-  <img src="docs/architecture/setu_system_overview.svg" alt="SETU System Topology — Browser and FastAPI Server" width="800" />
+  <img src="docs/architecture/SETU_system_overview.svg" alt="SETU System Topology — Browser and FastAPI Server" width="800" />
 </div>
 
 ### End-to-End Pipeline
