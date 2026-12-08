@@ -34,10 +34,10 @@ class RecordSamplePayload(BaseModel):
     landmarks_sequence: Optional[List[Dict[str, Any]]] = None
 
 
-@router.post("/record_sample", dependencies=_WRITE_SECURITY_DEPS)
+@router.post("/record_sample", response_model=None, dependencies=_WRITE_SECURITY_DEPS)
 async def record_sample(payload: RecordSamplePayload) -> Dict[str, Any]:
     """Accepts a 30-frame sequence of 164-D Holistic features or landmarks for custom sign collection.
-    Saves as a compressed NPZ archive in data/processed/ for sequence model training.
+    Saves as a compressed NPZ archive in data/processed/custom/ for sequence model training.
     """
     clean_label = payload.label.strip().lower().replace(" ", "_")
     clean_label = "".join(c for c in clean_label if c.isalnum() or c in ("_", "-"))
@@ -89,7 +89,7 @@ async def record_sample(payload: RecordSamplePayload) -> Dict[str, Any]:
             detail="Expected sequence of exactly 30 frames, got none.",
         )
 
-    save_dir = Path("data/processed")
+    save_dir = Path("data/processed/custom")
     save_dir.mkdir(parents=True, exist_ok=True)
     timestamp = int(time.time() * 1000)
     filename = f"custom_{clean_label}_{timestamp}.npz"
@@ -123,10 +123,10 @@ async def record_sample(payload: RecordSamplePayload) -> Dict[str, Any]:
     }
 
 
-@router.get("/custom_samples")
+@router.get("/custom_samples", response_model=None)
 async def list_custom_samples() -> Dict[str, Any]:
-    """Returns a list of all custom recorded sign samples in data/processed/."""
-    save_dir = Path("data/processed")
+    """Returns a list of all custom recorded sign samples in data/processed/custom/."""
+    save_dir = Path("data/processed/custom")
     if not save_dir.exists():
         return {"samples": [], "total_samples": 0, "labels": []}
 
@@ -166,7 +166,7 @@ class CaptureSessionPayload(BaseModel):
     user_permission_granted: bool = True
 
 
-@router.post("/capture_session", dependencies=_WRITE_SECURITY_DEPS)
+@router.post("/capture_session", response_model=None, dependencies=_WRITE_SECURITY_DEPS)
 async def capture_session(payload: CaptureSessionPayload) -> Dict[str, Any]:
     """Captures an active sign translation session for dataset expansion and fine-tuning."""
     if not payload.user_permission_granted:
@@ -261,7 +261,7 @@ async def capture_session(payload: CaptureSessionPayload) -> Dict[str, Any]:
     }
 
 
-@router.get("/captured_sessions")
+@router.get("/captured_sessions", response_model=None)
 async def list_captured_sessions() -> Dict[str, Any]:
     """Lists summary of all captured training sessions on disk."""
     base_dir = Path("data/captured_sessions")
@@ -299,7 +299,7 @@ class ActiveLearningFeedbackPayload(BaseModel):
     user_consent: bool = True
 
 
-@router.post("/feedback", dependencies=_WRITE_SECURITY_DEPS)
+@router.post("/feedback", response_model=None, dependencies=_WRITE_SECURITY_DEPS)
 async def record_active_learning_feedback(payload: ActiveLearningFeedbackPayload) -> Dict[str, Any]:
     """Records user-corrected hard ambiguous sign samples for continuous active learning (PROB-25)."""
     if not payload.user_consent:
@@ -342,7 +342,7 @@ async def record_active_learning_feedback(payload: ActiveLearningFeedbackPayload
     }
 
 
-@router.get("/feedback")
+@router.get("/feedback", response_model=None)
 async def list_feedback_samples() -> Dict[str, Any]:
     """Lists summary of all active learning feedback samples stored on disk."""
     feedback_dir = Path("data/processed/feedback")
@@ -379,7 +379,7 @@ class RetrainPayload(BaseModel):
     hot_reload: bool = True
 
 
-@router.post("/retrain", dependencies=_WRITE_SECURITY_DEPS)
+@router.post("/retrain", response_model=None, dependencies=_WRITE_SECURITY_DEPS)
 async def trigger_active_learning_retrain(payload: RetrainPayload) -> Dict[str, Any]:
     """Triggers the active learning continuous retraining pipeline and hot-swaps weights."""
     from scripts.retrain_feedback_loop import run_active_learning_retrain

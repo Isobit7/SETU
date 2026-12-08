@@ -25,7 +25,7 @@ VOCABULARY_METADATA = [
 ]
 
 
-@router.get("/vocabulary")
+@router.get("/vocabulary", response_model=None)
 async def get_vocabulary(include_all: bool = False) -> Dict[str, Any]:
     """Returns supported signs with display titles and description."""
     if not pipeline.classifier:

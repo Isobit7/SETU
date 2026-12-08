@@ -21,7 +21,7 @@ logger = logging.getLogger("setu.backend.api.models")
 router = APIRouter(prefix="/v1/models", tags=["models"])
 
 
-@router.get("")
+@router.get("", response_model=None)
 async def list_models() -> Dict[str, Any]:
     """Returns catalog of all available models in SETU with real runtime readiness."""
     unified_static_ready = pipeline.static_unified_classifier is not None
@@ -143,7 +143,7 @@ async def list_models() -> Dict[str, Any]:
     }
 
 
-@router.get("/sequence_lstm/status")
+@router.get("/sequence_lstm/status", response_model=None)
 async def get_sequence_lstm_status() -> Dict[str, Any]:
     """Returns details and verification metrics for the active ISL Sequence LSTM PyTorch model."""
     clf = pipeline.sequence_lstm_classifier
@@ -163,7 +163,7 @@ async def get_sequence_lstm_status() -> Dict[str, Any]:
     }
 
 
-@router.get("/realsign/status")
+@router.get("/realsign/status", response_model=None)
 async def get_realsign_status() -> Dict[str, Any]:
     """Returns details and verification metrics for the active RealSign 26-class PyTorch model."""
     clf = pipeline.realsign_classifier
@@ -182,7 +182,7 @@ async def get_realsign_status() -> Dict[str, Any]:
     }
 
 
-@router.get("/realsign/classes")
+@router.get("/realsign/classes", response_model=None)
 async def get_realsign_classes() -> Dict[str, Any]:
     """Returns all 26 alphabet classes (A to Z) supported by RealSign."""
     classes = pipeline.realsign_classifier.class_names if pipeline.realsign_classifier else [chr(ord("A") + i) for i in range(26)]
@@ -196,7 +196,7 @@ async def get_realsign_classes() -> Dict[str, Any]:
     }
 
 
-@router.get("/include/status")
+@router.get("/include/status", response_model=None)
 async def get_include_model_status() -> Dict[str, Any]:
     """Returns official AI4Bharat INCLUDE model status, class count, and verification score."""
     service = pipeline.include_service or INCLUDEInferenceService.get_instance()
@@ -213,7 +213,7 @@ async def get_include_model_status() -> Dict[str, Any]:
     }
 
 
-@router.get("/include/classes")
+@router.get("/include/classes", response_model=None)
 async def get_include_model_classes() -> Dict[str, Any]:
     """Returns list of all 263 classes supported by the official INCLUDE model."""
     service = pipeline.include_service or INCLUDEInferenceService.get_instance()
@@ -230,7 +230,7 @@ async def get_include_model_classes() -> Dict[str, Any]:
     }
 
 
-@router.get("/matrices")
+@router.get("/matrices", response_model=None)
 async def get_evaluation_matrices(summary: bool = False) -> Dict[str, Any]:
     """
     Returns the master model evaluation matrix for all active models in the project.
@@ -247,6 +247,7 @@ async def get_evaluation_matrices(summary: bool = False) -> Dict[str, Any]:
 
 @router.post(
     "/matrices/refresh",
+    response_model=None,
     dependencies=[
         Depends(require_api_key_if_configured),
         Depends(rate_limit_dependency("models_refresh", default_limit=20)),
@@ -259,7 +260,7 @@ async def refresh_evaluation_matrices() -> Dict[str, Any]:
     return scan_and_generate_model_matrices()
 
 
-@router.get("/matrices/{model_id}")
+@router.get("/matrices/{model_id}", response_model=None)
 async def get_single_model_matrix(model_id: str) -> Dict[str, Any]:
     """
     Returns detailed layer-by-layer weights, biases, hyperparameters, and evaluation

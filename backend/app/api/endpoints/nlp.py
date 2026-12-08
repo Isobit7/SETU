@@ -82,13 +82,13 @@ class ReverseGlossResponse(BaseModel):
     gloss_string: str
 
 
-@router.get("/languages")
+@router.get("/languages", response_model=None)
 async def get_supported_languages() -> Dict[str, Any]:
     """Returns the list of supported spoken/written languages for ISL translation."""
     return {"languages": SUPPORTED_LANGUAGES}
 
 
-@router.get("/status")
+@router.get("/status", response_model=None)
 async def get_nlp_status() -> Dict[str, Any]:
     """Returns readiness and diagnostics for all NLP translation subsystems."""
     return {

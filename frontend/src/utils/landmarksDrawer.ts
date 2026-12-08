@@ -140,8 +140,8 @@ export function drawLandmarksOnCanvas(
 
     // Fast dual-pass neon glow (0ms GPU/CPU blur stall, replaces heavy shadowBlur)
     // Pass 1: Neon ambient glow underlay
-    ctx.lineWidth = 4.5;
-    ctx.strokeStyle = 'rgba(0, 240, 255, 0.28)';
+    ctx.lineWidth = 3.0;
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.22)';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -175,34 +175,55 @@ export function drawLandmarksOnCanvas(
     for (let i = 0; i < pts.length; i++) {
       if (![4, 8, 12, 16, 20].includes(i)) {
         const [px, py] = getPt(pts[i]);
-        ctx.moveTo(px + 2.5, py);
-        ctx.arc(px, py, 2.5, 0, 2 * Math.PI);
+        ctx.moveTo(px + 2.0, py);
+        ctx.arc(px, py, 2.0, 0, 2 * Math.PI);
       }
     }
     ctx.fill();
 
-    // Batched fingertips with luminous halo
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-    ctx.beginPath();
-    for (const i of [4, 8, 12, 16, 20]) {
-      if (i < pts.length) {
-        const [px, py] = getPt(pts[i]);
-        ctx.moveTo(px + 6.0, py);
-        ctx.arc(px, py, 6.0, 0, 2 * Math.PI);
+    // Adaptive fingertip halos — shrink when tips are compressed (fist/B/D/P/Q/T signs)
+    {
+      const tipIndices = [4, 8, 12, 16, 20];
+      // Compute minimum inter-tip distance to detect compressed hand poses
+      let minTipDist = Infinity;
+      for (let a = 0; a < tipIndices.length; a++) {
+        for (let b = a + 1; b < tipIndices.length; b++) {
+          const ia = tipIndices[a], ib = tipIndices[b];
+          if (ia < pts.length && ib < pts.length) {
+            const [ax, ay] = getPt(pts[ia]);
+            const [bx, by] = getPt(pts[ib]);
+            const d = Math.hypot(ax - bx, ay - by);
+            if (d < minTipDist) minTipDist = d;
+          }
+        }
       }
-    }
-    ctx.fill();
+      // If two tips are within 14px the hand is compressed — reduce halo to avoid blob
+      const compressed = minTipDist < 14;
+      const outerR = compressed ? 3.5 : 4.5;
+      const innerR = compressed ? 2.5 : 3.0;
 
-    ctx.fillStyle = '#7dd3fc';
-    ctx.beginPath();
-    for (const i of [4, 8, 12, 16, 20]) {
-      if (i < pts.length) {
-        const [px, py] = getPt(pts[i]);
-        ctx.moveTo(px + 4.0, py);
-        ctx.arc(px, py, 4.0, 0, 2 * Math.PI);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.30)';
+      ctx.beginPath();
+      for (const i of tipIndices) {
+        if (i < pts.length) {
+          const [px, py] = getPt(pts[i]);
+          ctx.moveTo(px + outerR, py);
+          ctx.arc(px, py, outerR, 0, 2 * Math.PI);
+        }
       }
+      ctx.fill();
+
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      for (const i of tipIndices) {
+        if (i < pts.length) {
+          const [px, py] = getPt(pts[i]);
+          ctx.moveTo(px + innerR, py);
+          ctx.arc(px, py, innerR, 0, 2 * Math.PI);
+        }
+      }
+      ctx.fill();
     }
-    ctx.fill();
   }
 
   // 2. Draw Right Hand (Vibrant Emerald / Mint Green: #34d399)
@@ -211,8 +232,8 @@ export function drawLandmarksOnCanvas(
 
     // Fast dual-pass neon glow (0ms GPU/CPU blur stall, replaces heavy shadowBlur)
     // Pass 1: Neon ambient glow underlay
-    ctx.lineWidth = 4.5;
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.28)';
+    ctx.lineWidth = 3.0;
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -246,34 +267,53 @@ export function drawLandmarksOnCanvas(
     for (let i = 0; i < pts.length; i++) {
       if (![4, 8, 12, 16, 20].includes(i)) {
         const [px, py] = getPt(pts[i]);
-        ctx.moveTo(px + 2.5, py);
-        ctx.arc(px, py, 2.5, 0, 2 * Math.PI);
+        ctx.moveTo(px + 2.0, py);
+        ctx.arc(px, py, 2.0, 0, 2 * Math.PI);
       }
     }
     ctx.fill();
 
-    // Batched fingertips with luminous halo
-    ctx.fillStyle = 'rgba(52, 211, 153, 0.35)';
-    ctx.beginPath();
-    for (const i of [4, 8, 12, 16, 20]) {
-      if (i < pts.length) {
-        const [px, py] = getPt(pts[i]);
-        ctx.moveTo(px + 6.0, py);
-        ctx.arc(px, py, 6.0, 0, 2 * Math.PI);
+    // Adaptive fingertip halos — shrink when tips are compressed (fist/B/D/P/Q/T signs)
+    {
+      const tipIndices = [4, 8, 12, 16, 20];
+      let minTipDist = Infinity;
+      for (let a = 0; a < tipIndices.length; a++) {
+        for (let b = a + 1; b < tipIndices.length; b++) {
+          const ia = tipIndices[a], ib = tipIndices[b];
+          if (ia < pts.length && ib < pts.length) {
+            const [ax, ay] = getPt(pts[ia]);
+            const [bx, by] = getPt(pts[ib]);
+            const d = Math.hypot(ax - bx, ay - by);
+            if (d < minTipDist) minTipDist = d;
+          }
+        }
       }
-    }
-    ctx.fill();
+      const compressed = minTipDist < 14;
+      const outerR = compressed ? 3.5 : 4.5;
+      const innerR = compressed ? 2.5 : 3.0;
 
-    ctx.fillStyle = '#a7f3d0';
-    ctx.beginPath();
-    for (const i of [4, 8, 12, 16, 20]) {
-      if (i < pts.length) {
-        const [px, py] = getPt(pts[i]);
-        ctx.moveTo(px + 4.0, py);
-        ctx.arc(px, py, 4.0, 0, 2 * Math.PI);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.30)';
+      ctx.beginPath();
+      for (const i of tipIndices) {
+        if (i < pts.length) {
+          const [px, py] = getPt(pts[i]);
+          ctx.moveTo(px + outerR, py);
+          ctx.arc(px, py, outerR, 0, 2 * Math.PI);
+        }
       }
+      ctx.fill();
+
+      ctx.fillStyle = '#a7f3d0';
+      ctx.beginPath();
+      for (const i of tipIndices) {
+        if (i < pts.length) {
+          const [px, py] = getPt(pts[i]);
+          ctx.moveTo(px + innerR, py);
+          ctx.arc(px, py, innerR, 0, 2 * Math.PI);
+        }
+      }
+      ctx.fill();
     }
-    ctx.fill();
   }
 
   // 3. Inter-Hand Contact & Proximity Indicator (Crucial for B, D, P, Q, T Two-Handed ISL Gestures)
