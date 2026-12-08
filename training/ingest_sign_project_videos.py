@@ -1,7 +1,7 @@
 """
 SETU — Step 1: Ingest sign project MP4 videos into the dynamic master dataset.
 
-Scans data/raw/NOT TRAINED/sign project/ for all 49 class folders,
+Scans data/raw/dynamic/amrita_50word_videos/ for all 49 class folders,
 extracts (20, 316) feature sequences from each MP4 using MediaPipe Holistic,
 merges with existing isl_dynamic_master_53class.npz, and saves the expanded dataset.
 
@@ -41,8 +41,8 @@ logging.basicConfig(
 logger = logging.getLogger("SETU.IngestSignProject")
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
-SIGN_PROJECT_DIR = ROOT_DIR / "data" / "raw" / "NOT TRAINED" / "sign project"
-EXISTING_NPZ     = ROOT_DIR / "data" / "processed" / "isl_dynamic_master_53class.npz"
+SIGN_PROJECT_DIR = ROOT_DIR / "data" / "raw" / "dynamic" / "amrita_50word_videos"
+EXISTING_NPZ     = ROOT_DIR / "data" / "processed" / "dynamic" / "isl_dynamic_53class.npz"
 BACKUP_NPZ       = ROOT_DIR / "data" / "processed" / "isl_dynamic_master_53class_pre_step1.npz.bak"
 LABEL_MAP_PATH   = ROOT_DIR / "models" / "metadata" / "dynamic_master_label_map.json"
 TASK_PATH        = ROOT_DIR / "models" / "tasks" / "holistic_landmarker.task"
@@ -207,7 +207,7 @@ def scan_sign_project(dry_run: bool = False) -> Dict[str, List[Path]]:
         if label is None:
             unknown.append(class_dir.name)
             continue
-        mp4s = sorted(class_dir.glob("*.mp4")) + sorted(class_dir.glob("*.MP4"))
+        mp4s = sorted(class_dir.glob("*.mp4")) + sorted(class_dir.glob("*.MP4")) + sorted(class_dir.glob("*.mov")) + sorted(class_dir.glob("*.MOV"))
         if mp4s:
             result[label] = mp4s
             if dry_run:
