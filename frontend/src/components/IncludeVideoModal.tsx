@@ -13,6 +13,8 @@ import {
   BarChart3,
   Info,
 } from 'lucide-react';
+import { ApiService } from '../services/apiService';
+import { speakViaNeuralTTSOrBrowser, stopSharedTTSAudio } from '../hooks/useTTS';
 
 interface Candidate {
   label: string;
@@ -68,7 +70,7 @@ export const IncludeVideoModal: React.FC<IncludeVideoModalProps> = ({ isOpen, on
       if (!isCancelled) setIsLoadingStatus(true);
     });
 
-    fetch('/api/v1/models/include/status')
+    fetch(`${ApiService.getBaseUrl()}/api/v1/models/include/status`)
       .then((res) => {
         if (!res.ok) throw new Error('Failed to fetch model status');
         return res.json();
@@ -122,7 +124,7 @@ export const IncludeVideoModal: React.FC<IncludeVideoModalProps> = ({ isOpen, on
     formData.append('file', selectedFile);
 
     try {
-      const res = await fetch('/api/v1/recognize/video', {
+      const res = await fetch(`${ApiService.getBaseUrl()}/api/v1/recognize/video`, {
         method: 'POST',
         body: formData,
       });
@@ -153,19 +155,19 @@ export const IncludeVideoModal: React.FC<IncludeVideoModalProps> = ({ isOpen, on
   };
 
   const handleSpeak = (text: string) => {
-    if (!text || !('speechSynthesis' in window)) return;
+    if (!text) return;
     if (isSpeaking) {
-      window.speechSynthesis.cancel();
+      stopSharedTTSAudio();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       setIsSpeaking(false);
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.95;
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    window.speechSynthesis.speak(utterance);
+    void speakViaNeuralTTSOrBrowser(text, 'en-IN', 'neutral', {
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+    });
   };
 
   return (

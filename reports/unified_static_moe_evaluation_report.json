@@ -1,0 +1,111 @@
+{
+  "model_name": "SETU Unified Static Mixture-of-Experts (Letters A\u2013Z + Numerals 0\u20139)",
+  "timestamp": "2026-12-02T19:21:43.996951+00:00",
+  "combined_test_accuracy": 0.945,
+  "combined_macro_f1": 0.9153,
+  "cross_domain_errors": {
+    "letter_to_digit": 143,
+    "digit_to_letter": 4
+  },
+  "onnx_size_kb": 2779.56,
+  "onnx_max_logit_diff": 1.33514404296875e-05,
+  "benchmarks": {
+    "realsign": {
+      "samples": 4765,
+      "accuracy": 0.9467,
+      "macro_f1": 0.954
+    },
+    "static_isl": {
+      "samples": 750,
+      "accuracy": 0.8853,
+      "macro_f1": 0.8982
+    },
+    "isl_master": {
+      "samples": 1445,
+      "accuracy": 0.964,
+      "macro_f1": 0.9658
+    },
+    "hf_isl": {
+      "samples": 499,
+      "accuracy": 0.9559,
+      "macro_f1": 0.956
+    },
+    "setu_custom": {
+      "samples": 112,
+      "accuracy": 0.9375,
+      "macro_f1": 0.8494
+    },
+    "isl_numerals": {
+      "samples": 287,
+      "accuracy": 0.9617,
+      "macro_f1": 0.9679
+    }
+  },
+  "classes": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+  ],
+  "architecture": {
+    "type": "UnifiedStaticMoE",
+    "input_dim": 126,
+    "num_classes": 36,
+    "alpha_arch": {
+      "input_dim": 126,
+      "hidden1": 256,
+      "hidden2": 128,
+      "num_classes": 26,
+      "use_batchnorm": true,
+      "dropout": 0.16
+    },
+    "num_arch": {
+      "input_dim": 126,
+      "hidden1": 256,
+      "hidden2": 128,
+      "num_classes": 10,
+      "use_batchnorm": true,
+      "dropout": 0.22
+    },
+    "router_hidden1": 192,
+    "router_hidden2": 96,
+    "dropout": 0.18,
+    "use_joint_head": true,
+    "joint_hidden1": 384,
+    "joint_hidden2": 192,
+    "joint_dropout": 0.18,
+    "use_static_gate": true
+  }
+}

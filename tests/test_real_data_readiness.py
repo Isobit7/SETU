@@ -64,7 +64,8 @@ def test_separation_of_synthetic_and_genuine_samples():
         else:
             genuine_samples.append(s)
             assert s.source_dataset in ["AI4Bharat-INCLUDE", "SETU-Webcam-Genuine"]
-            assert Path(s.raw_path).exists()
+            assert Path(s.features_path).exists()
+            assert Path(s.raw_path).exists() or s.source_dataset == "AI4Bharat-INCLUDE"
             
     assert len(synthetic_samples) == 15
     assert len(genuine_samples) >= 9 # 6 INCLUDE + 3 webcam

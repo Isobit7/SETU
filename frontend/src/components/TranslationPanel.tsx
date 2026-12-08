@@ -6,14 +6,21 @@ import {
   Trash2,
   Check,
   Delete,
-  Download,
-  Printer,
-  FileText,
-  FileCode,
-  ChevronDown,
+  Languages,
 } from 'lucide-react';
-import type { BufferInsertionMode, RecognitionPayload } from '../types';
-import { LiveDetectionOutput } from './LiveDetectionOutput';
+import type {
+  DomainType,
+  FacialIntentType,
+  FacialMeaningMode,
+  RecognitionPayload,
+} from '../types';
+import { ConceptPictogram } from './ConceptPictogram';
+import { ApiService } from '../services/apiService';
+import {
+  speakSequenceViaNeuralTTSOrBrowser,
+  speakViaNeuralTTSOrBrowser,
+  stopSharedTTSAudio,
+} from '../hooks/useTTS';
 
 interface IndicLangTab {
   key: string;
@@ -41,13 +48,24 @@ interface TranslationPanelProps {
   onClearSentence?: () => void;
   onBackspaceSentence?: () => void;
   onAddSpaceSentence?: () => void;
-  onSpeakSentence?: (text: string, lang?: string) => void;
+  onSpeakSentence?: (text: string, lang?: string, facialIntent?: FacialIntentType) => void;
   isSpeaking?: boolean;
-  onSpeak?: (text: string, lang?: string) => void;
+  onSpeak?: (text: string, lang?: string, facialIntent?: FacialIntentType) => void;
   onStopSpeak?: () => void;
-  bufferInsertionMode?: BufferInsertionMode;
-  onSetBufferInsertionMode?: (mode: BufferInsertionMode) => void;
+  onAcceptPrediction?: (phrase: string) => void;
+  activeDomain?: DomainType;
+  onSetDomain?: (domain: DomainType) => void;
+  facialMeaningMode?: FacialMeaningMode;
+  onSetFacialMeaningMode?: (mode: FacialMeaningMode) => void;
+  onOverrideFacialIntent?: (intent: FacialIntentType | 'auto') => void;
+  onActiveSpeechStateChange?: (meta: { text: string; langCode: string; facialIntent: FacialIntentType }) => void;
 }
+
+const DEFAULT_DOMAIN_CARDS: Record<DomainType, string[]> = {
+  general: [],
+  healthcare: ['DOCTOR', 'PAIN', 'MEDICINE', 'EMERGENCY', 'WATER'],
+  banking: ['BANK', 'ACCOUNT', 'MONEY', 'DEPOSIT', 'SIGNATURE'],
+};
 
 export const TranslationPanel: React.FC<TranslationPanelProps> = ({
   currentResult,
@@ -61,25 +79,33 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
   isSpeaking: propIsSpeaking,
   onSpeak,
   onStopSpeak,
-  bufferInsertionMode = 'head_nod',
-  onSetBufferInsertionMode,
+  onAcceptPrediction,
+  activeDomain = 'general',
+  onSetDomain: _onSetDomain,
+  facialMeaningMode = 'auto',
+  onSetFacialMeaningMode: _onSetFacialMeaningMode,
+  onOverrideFacialIntent: _onOverrideFacialIntent,
+  onActiveSpeechStateChange,
 }) => {
   const [copied, setCopied] = useState<boolean>(false);
   const [localIsSpeaking, setLocalIsSpeaking] = useState<boolean>(false);
+  const [isSpeakingAll, setIsSpeakingAll] = useState<boolean>(false);
   const [selectedLang, setSelectedLang] = useState<string>('en');
-  const [isExportMenuOpen, setIsExportMenuOpen] = useState<boolean>(false);
   const [apiTranslations, setApiTranslations] = useState<Record<string, string>>({});
 
-  const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const lastFetchedSentenceRef = useRef<string>('');
 
-  const speaking = propIsSpeaking !== undefined ? propIsSpeaking : localIsSpeaking;
+  const speaking = propIsSpeaking !== undefined ? Boolean(propIsSpeaking || isSpeakingAll) : Boolean(localIsSpeaking || isSpeakingAll);
 
   const isKnown = currentResult?.is_known_sign || false;
   const label = currentResult?.label || 'no_sign';
 
   const displayText = isKnown && label !== 'Awaiting Sign Input' && label !== 'no_sign'
-    ? currentResult?.display_name || (currentResult?.active_model === 'realsign' && label.length === 1 ? `LETTER ${label.toUpperCase()}` : label.toUpperCase())
+    ? currentResult?.display_name || (
+      (currentResult?.active_model === 'realsign' || currentResult?.active_model === 'unified') && label.length === 1
+        ? (/^\d$/.test(label) ? `NUMBER ${label}` : `LETTER ${label.toUpperCase()}`)
+        : label.toUpperCase()
+    )
     : null;
 
   // Active sentence buffer (prefers server accumulator stream, falls back to local prop)
@@ -90,42 +116,83 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
   // English grammar translation produced by ISLGlossParser
   const activeTranslation = translatedText || currentResult?.translated_text || '';
 
+  const activeApiTranslations = activeSentence.trim() ? apiTranslations : {};
+  const activeFacialMode: FacialMeaningMode = currentResult?.facial_meaning_mode || facialMeaningMode || 'auto';
+  const activeFacialIntent: FacialIntentType =
+    activeFacialMode === 'literal' ? 'neutral' : currentResult?.facial_intent || 'neutral';
+
+  const wsSentenceMatches = (currentResult?.sentence_buffer || '').trim() === activeSentence.trim();
+
   // Get translation text for any specified language tab
+  const hasWsTranslationsForIntent = Boolean(
+    currentResult?.translations &&
+    Object.keys(currentResult.translations).length > 1 &&
+    currentResult?.inference_mode !== 'edge_onnx' &&
+    wsSentenceMatches &&
+    Boolean(currentResult?.translated_text?.trim()) &&
+    (currentResult?.facial_intent || 'neutral') === activeFacialIntent
+  );
+
   const getTranslationForLang = (langKey: string): string => {
     if (langKey === 'en') {
-      return activeTranslation || currentResult?.translations?.en || apiTranslations.en || '';
+      return hasWsTranslationsForIntent
+        ? activeTranslation || currentResult?.translations?.en || activeApiTranslations.en || ''
+        : activeApiTranslations.en || (wsSentenceMatches ? activeTranslation : '') || '';
     }
-    return (
-      currentResult?.translations?.[langKey] ||
+    return hasWsTranslationsForIntent
+      ? currentResult?.translations?.[langKey] ||
       currentResult?.translated_indic?.[langKey] ||
-      apiTranslations[langKey] ||
+      activeApiTranslations[langKey] ||
       ''
-    );
+      : activeApiTranslations[langKey] ||
+      (wsSentenceMatches ? currentResult?.translations?.[langKey] || currentResult?.translated_indic?.[langKey] : '') ||
+      '';
   };
 
   const currentTranslationText = getTranslationForLang(selectedLang);
   const currentTab = INDIC_TABS.find((t) => t.key === selectedLang) || INDIC_TABS[0];
+  const activeSpeechText = (
+    currentTranslationText.trim() ||
+    activeTranslation.trim() ||
+    activeSentence.trim() ||
+    displayText ||
+    ''
+  ).trim();
 
-  // Active HTTP translation fallback when sentence changes and WebSocket indic translations are pending
+  useEffect(() => {
+    onActiveSpeechStateChange?.({
+      text: activeSpeechText,
+      langCode: currentTab.code,
+      facialIntent: activeFacialIntent,
+    });
+  }, [activeSpeechText, currentTab.code, activeFacialIntent, onActiveSpeechStateChange]);
+
+  // Active HTTP translation fallback when sentence or facial intent changes in Edge/offline state
   useEffect(() => {
     const raw = activeSentence.trim();
     if (!raw) {
-      setApiTranslations({});
       lastFetchedSentenceRef.current = '';
       return;
     }
-    // If websocket stream already provided full Indic translations, use them directly
-    if (currentResult?.translations && Object.keys(currentResult.translations).length > 1) {
+    const fetchKey = `${raw}::${activeFacialIntent}`;
+    const hasWsTranslations = Boolean(
+      currentResult?.translations &&
+      Object.keys(currentResult.translations).length > 1 &&
+      currentResult?.inference_mode !== 'edge_onnx' &&
+      (currentResult?.sentence_buffer || '').trim() === raw &&
+      Boolean(currentResult?.translated_text?.trim())
+    );
+    if (hasWsTranslations && (currentResult?.facial_intent || 'neutral') === activeFacialIntent) {
       return;
     }
-    if (raw === lastFetchedSentenceRef.current) return;
-    lastFetchedSentenceRef.current = raw;
+    if (fetchKey === lastFetchedSentenceRef.current) return;
+    lastFetchedSentenceRef.current = fetchKey;
 
     const controller = new AbortController();
-    fetch('/api/v1/nlp/translate', {
+    fetch(`${ApiService.getBaseUrl()}/api/v1/nlp/translate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: raw }),
+      body: JSON.stringify({ text: raw, facial_intent: activeFacialIntent }),
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -141,71 +208,103 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
       });
 
     return () => controller.abort();
-  }, [activeSentence, currentResult?.translations]);
+  }, [
+    activeSentence,
+    activeFacialIntent,
+    currentResult?.sentence_buffer,
+    currentResult?.translated_text,
+    currentResult?.translations,
+    currentResult?.facial_intent,
+    currentResult?.inference_mode,
+  ]);
 
-  // Close export menu on click outside or Escape
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
-        setIsExportMenuOpen(false);
+  const stopSpeakingPlayback = () => {
+    setIsSpeakingAll(false);
+    if (onStopSpeak) {
+      onStopSpeak();
+    } else {
+      stopSharedTTSAudio();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
       }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsExportMenuOpen(false);
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
+      setLocalIsSpeaking(false);
+    }
+  };
 
   // Unified Text-to-Speech (speaks regional translation or English translation or buffer)
   const handleSpeak = () => {
-    const textToSpeak = (
-      currentTranslationText.trim() ||
-      activeTranslation.trim() ||
-      activeSentence.trim() ||
-      displayText ||
-      ''
-    ).trim();
-    if (!textToSpeak) return;
+    if (!activeSpeechText) return;
 
     if (speaking) {
-      if (onStopSpeak) {
-        onStopSpeak();
-      } else if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        setLocalIsSpeaking(false);
-      }
+      stopSpeakingPlayback();
       return;
     }
 
     if (onSpeak) {
-      onSpeak(textToSpeak, currentTab.code);
+      onSpeak(activeSpeechText, currentTab.code, activeFacialIntent);
       return;
     }
 
     if (onSpeakSentence) {
-      onSpeakSentence(textToSpeak, currentTab.code);
+      onSpeakSentence(activeSpeechText, currentTab.code, activeFacialIntent);
       return;
     }
 
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      utterance.lang = currentTab.code;
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
+    void speakViaNeuralTTSOrBrowser(activeSpeechText, currentTab.code, activeFacialIntent, {
+      onStart: () => setLocalIsSpeaking(true),
+      onEnd: () => setLocalIsSpeaking(false),
+    });
+  };
 
-      utterance.onstart = () => setLocalIsSpeaking(true);
-      utterance.onend = () => setLocalIsSpeaking(false);
-      utterance.onerror = () => setLocalIsSpeaking(false);
-
-      window.speechSynthesis.speak(utterance);
+  // Speak translated sentence aloud across ALL 6 languages (English -> Hindi -> Tamil -> Telugu -> Kannada -> Malayalam)
+  const handleSpeakAllLanguages = async () => {
+    if (!hasSentenceContent) return;
+    if (speaking) {
+      stopSpeakingPlayback();
+      return;
     }
+
+    const resolvedByKey: Record<string, string> = {};
+    for (const tab of INDIC_TABS) {
+      resolvedByKey[tab.key] = getTranslationForLang(tab.key).trim();
+    }
+
+    const rawSource = (activeSentence.trim() || activeTranslation.trim()).trim();
+    const missingRegional = INDIC_TABS.some((tab) => !resolvedByKey[tab.key]);
+    if (missingRegional && rawSource) {
+      try {
+        const resp = await fetch(`${ApiService.getBaseUrl()}/api/v1/nlp/translate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: rawSource, facial_intent: activeFacialIntent }),
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data?.translations) {
+            setApiTranslations(data.translations);
+            for (const tab of INDIC_TABS) {
+              const fetched = String(data.translations[tab.key] || '').trim();
+              if (fetched) resolvedByKey[tab.key] = fetched;
+            }
+          }
+        }
+      } catch {
+        // Proceed with already-available translations
+      }
+    }
+
+    const items = INDIC_TABS.map((tab) => ({
+      text: (resolvedByKey[tab.key] || (tab.key === 'en' ? rawSource : '')).trim(),
+      language: tab.code,
+      facialIntent: activeFacialIntent,
+      onItemStart: () => setSelectedLang(tab.key),
+    })).filter((item) => item.text.length > 0);
+
+    if (items.length === 0) return;
+    await speakSequenceViaNeuralTTSOrBrowser(items, {
+      onStart: () => setIsSpeakingAll(true),
+      onEnd: () => setIsSpeakingAll(false),
+    });
   };
 
   // Unified Clipboard copy
@@ -224,86 +323,11 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
     }
   };
 
-  // Export 1: Markdown (.md)
-  const handleExportMarkdown = () => {
-    setIsExportMenuOpen(false);
-    const now = new Date();
-    const dateStr = now.toISOString().split('T')[0];
-    let md = `# SETU — Indian Sign Language Translation Transcript\n\n`;
-    md += `**Date:** ${now.toLocaleDateString()} ${now.toLocaleTimeString()}\n\n`;
-
-    md += `## Translations\n`;
-    INDIC_TABS.forEach((tab) => {
-      const trans = getTranslationForLang(tab.key);
-      if (trans.trim()) {
-        md += `- **${tab.native} (${tab.label}):** ${trans.trim()}\n`;
-      }
-    });
-
-    if (activeSentence.trim()) {
-      md += `\n## ISL Gloss Tokens\n\`\`\`\n${activeSentence.trim()}\n\`\`\`\n`;
-    }
-    md += `\n---\n*Exported from SETU ISL Assistive Workstation*\n`;
-
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `SETU_Transcript_${dateStr}.md`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  // Export 2: Plain Text (.txt)
-  const handleExportPlainText = () => {
-    setIsExportMenuOpen(false);
-    const now = new Date();
-    const dateStr = now.toISOString().split('T')[0];
-    let txt = `SETU — INDIAN SIGN LANGUAGE TRANSLATION TRANSCRIPT\n`;
-    txt += `Timestamp: ${now.toLocaleDateString()} ${now.toLocaleTimeString()}\n`;
-    txt += `--------------------------------------------------------\n\n`;
-
-    INDIC_TABS.forEach((tab) => {
-      const trans = getTranslationForLang(tab.key);
-      if (trans.trim()) {
-        txt += `${tab.native} (${tab.label}):\n  ${trans.trim()}\n\n`;
-      }
-    });
-
-    if (activeSentence.trim()) {
-      txt += `ISL Gloss Sequence:\n  ${activeSentence.trim()}\n\n`;
-    }
-    txt += `--------------------------------------------------------\nSETU ISL Platform\n`;
-
-    const blob = new Blob([txt], { type: 'text/plain;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `SETU_Transcript_${dateStr}.txt`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  // Export 3: Print / Save as PDF
-  const handlePrint = () => {
-    setIsExportMenuOpen(false);
-    window.print();
-  };
-
   // Unified Clear All: clears sentence builder and active live sign
   const handleClear = () => {
     if (onClearSentence) onClearSentence();
     if (onClearCurrent) onClearCurrent();
-    if (onStopSpeak) {
-      onStopSpeak();
-    } else if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      setLocalIsSpeaking(false);
-    }
+    stopSpeakingPlayback();
   };
 
   // Word and character stats
@@ -316,9 +340,6 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
     <div className="unified-translation-container">
       {/* SINGLE UNIFIED TRANSLATION CARD */}
       <div className="unified-card" id="unified-translation-card">
-        {/* Live Detection Output & Candidate Scores Component */}
-        <LiveDetectionOutput currentResult={currentResult} />
-
         {/* 1. Indic Multilingual Translation Bar */}
         <div className="indic-multilingual-section">
           <div className="indic-lang-tabs-bar" role="tablist" aria-label="Indic Regional Language Selection">
@@ -332,7 +353,12 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
                   type="button"
                   aria-selected={isSelected}
                   className={`indic-tab-pill ${isSelected ? 'active' : ''} ${hasContent ? 'has-content' : ''}`}
-                  onClick={() => setSelectedLang(tab.key)}
+                  onClick={() => {
+                    if (tab.key !== selectedLang && speaking) {
+                      stopSpeakingPlayback();
+                    }
+                    setSelectedLang(tab.key);
+                  }}
                   title={`Switch to ${tab.label} (${tab.native})`}
                 >
                   <span className="indic-tab-native">{tab.native}</span>
@@ -352,19 +378,18 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
                     ? currentTab.label
                     : `${currentTab.native} (${currentTab.label})`}
                 </span>
-                <span className="translation-rule-tag">
-                  {selectedLang === 'en' ? 'SOV → SVO Syntax' : 'Indic Neural Transfer'}
-                </span>
               </div>
-              {speaking && (
-                <div className="tts-live-waveform-indicator" aria-label="Audio speaking">
-                  <span className="soundwave-bar bar-1" />
-                  <span className="soundwave-bar bar-2" />
-                  <span className="soundwave-bar bar-3" />
-                  <span className="soundwave-bar bar-4" />
-                  <span className="waveform-label">{currentTab.label} TTS</span>
-                </div>
-              )}
+              <div className="translation-header-right">
+                {speaking && (
+                  <div className="tts-live-waveform-indicator" aria-label="Audio speaking">
+                    <span className="soundwave-bar bar-1" />
+                    <span className="soundwave-bar bar-2" />
+                    <span className="soundwave-bar bar-3" />
+                    <span className="soundwave-bar bar-4" />
+                    <span className="waveform-label">{currentTab.label}</span>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="english-translation-box" aria-live="polite" aria-atomic="true">
@@ -391,24 +416,13 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
         {/* 2. Sentence Builder Text Area */}
         <div className="sentence-integrated-section">
           <div className="sentence-section-header">
-            <div className="sentence-header-left">
-              <span className="sentence-section-label">Sentence Buffer</span>
-              {onSetBufferInsertionMode && (
-                <button
-                  type="button"
-                  className={`buffer-mode-pill ${bufferInsertionMode === 'head_nod' ? 'mode-nod' : 'mode-auto'}`}
-                  onClick={() => onSetBufferInsertionMode(bufferInsertionMode === 'head_nod' ? 'auto' : 'head_nod')}
-                  title="Toggle mode: Head-Nod locks signs on downward nod; Auto-Stream continuously appends stable signs"
-                  aria-label={`Buffer mode: ${bufferInsertionMode === 'head_nod' ? 'Head-Nod Lock' : 'Auto-Stream'}`}
-                >
-                  {bufferInsertionMode === 'head_nod' ? '✓ Head-Nod Lock' : '⚡ Auto-Stream'}
-                </button>
-              )}
-            </div>
-            <div className="sentence-stats-mini">
-              <span>{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>
-              <span className="stats-dot">·</span>
-              <span>{charCount} chars</span>
+            <span className="sentence-section-label">Sentence Buffer</span>
+            <div className="sentence-header-right">
+              <div className="sentence-stats-mini">
+                <span>{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>
+                <span className="stats-dot">·</span>
+                <span>{charCount} chars</span>
+              </div>
             </div>
           </div>
 
@@ -436,6 +450,27 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
               </div>
             )}
           </div>
+
+          {activeDomain !== 'general' &&
+            Boolean(currentResult?.domain_suggestions?.length || DEFAULT_DOMAIN_CARDS[activeDomain].length) && (
+              <div className="suggestions-quick-bar">
+                {(currentResult?.domain_suggestions?.length
+                  ? currentResult.domain_suggestions
+                  : DEFAULT_DOMAIN_CARDS[activeDomain]
+                ).map((token) => (
+                  <button
+                    key={`dom-${token}`}
+                    type="button"
+                    className="suggestion-chip-btn domain-chip"
+                    onClick={() => onAcceptPrediction?.(token)}
+                    title={`Insert ${activeDomain} quick phrase: ${token}`}
+                  >
+                    <ConceptPictogram concept={token} size={13} />
+                    <span>{token.replace(/_/g, ' ')}</span>
+                  </button>
+                ))}
+              </div>
+            )}
         </div>
 
         {/* 3. Action Toolbar: Grouped into Output Actions (Left) and Buffer Editing (Right) */}
@@ -470,6 +505,19 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
               <kbd className="action-kbd-badge">S</kbd>
             </button>
 
+            {/* Speak All 6 Languages Sequentially */}
+            <button
+              type="button"
+              className={`action-btn speak-all-action-btn ${isSpeakingAll ? 'active-speaking' : ''}`}
+              disabled={!hasSentenceContent}
+              onClick={handleSpeakAllLanguages}
+              title={isSpeakingAll ? 'Stop speaking all languages' : 'Speak aloud across all 6 languages (English, Hindi, Tamil, Telugu, Kannada, Malayalam)'}
+              aria-label={isSpeakingAll ? 'Stop speaking all languages' : 'Speak all 6 languages aloud'}
+            >
+              <Languages size={14} />
+              <span>{isSpeakingAll ? 'Stop' : 'All 6'}</span>
+            </button>
+
             {/* Copy */}
             <button
               className={`action-btn copy-action-btn ${copied ? 'copy-success' : ''}`}
@@ -482,66 +530,6 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
               <span>{copied ? 'Copied!' : 'Copy'}</span>
               <kbd className="action-kbd-badge">C</kbd>
             </button>
-
-            {/* Multi-Format Export Dropdown */}
-            <div className="export-dropdown-container" ref={exportMenuRef}>
-              <button
-                className="action-btn export-action-btn"
-                disabled={!hasTextToOperate}
-                onClick={() => setIsExportMenuOpen((prev) => !prev)}
-                title="Export transcript in multiple formats [E]"
-                aria-label="Export transcript"
-                aria-haspopup="true"
-                aria-expanded={isExportMenuOpen}
-              >
-                <Download size={14} />
-                <span>Export</span>
-                <ChevronDown size={12} className={`export-chevron ${isExportMenuOpen ? 'open' : ''}`} />
-              </button>
-
-              {isExportMenuOpen && (
-                <div className="export-subdropdown-menu" role="menu">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="export-dropdown-item"
-                    onClick={handleExportMarkdown}
-                  >
-                    <FileCode size={14} className="export-item-icon" />
-                    <div className="export-item-text">
-                      <span className="export-item-title">Markdown Document (.md)</span>
-                      <span className="export-item-desc">Structured report with all Indic translations</span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="export-dropdown-item"
-                    onClick={handleExportPlainText}
-                  >
-                    <FileText size={14} className="export-item-icon" />
-                    <div className="export-item-text">
-                      <span className="export-item-title">Plain Text (.txt)</span>
-                      <span className="export-item-desc">Clean transcript for easy sharing</span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="export-dropdown-item"
-                    onClick={handlePrint}
-                  >
-                    <Printer size={14} className="export-item-icon" />
-                    <div className="export-item-text">
-                      <span className="export-item-title">Print / Save as PDF</span>
-                      <span className="export-item-desc">Formatted printable transcript</span>
-                    </div>
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
 
           {/* Subgroup 2: Buffer Editing Actions */}

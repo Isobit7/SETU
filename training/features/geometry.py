@@ -936,10 +936,20 @@ def extract_body_anchored_features(
 
 
 
+def _lm_y(lm: Any) -> float:
+    if hasattr(lm, "y"):
+        return float(lm.y)
+    if isinstance(lm, dict):
+        return float(lm.get("y", 0.0))
+    if isinstance(lm, (list, tuple, np.ndarray)) and len(lm) >= 2:
+        return float(lm[1])
+    return 1.0
+
+
 def is_resting_or_neutral_pose(landmarks: Any, y_threshold: float = 0.82) -> bool:
     """
     Detects whether a hand is resting in the lap, desk, or neutral non-signing zone (PROB-08).
-    Returns True if wrist coordinate y >= y_threshold or landmarks are empty/degenerate.
+    Returns True if landmarks are empty/degenerate or wrist is in the rest zone without upright signing fingers.
     """
     if landmarks is None:
         return True
@@ -948,14 +958,15 @@ def is_resting_or_neutral_pose(landmarks: Any, y_threshold: float = 0.82) -> boo
     if len(landmarks) < 21:
         return True
 
-    lm0 = landmarks[0]
-    if hasattr(lm0, "y"):
-        wy = float(lm0.y)
-    elif isinstance(lm0, dict):
-        wy = float(lm0.get("y", 0.0))
-    elif isinstance(lm0, (list, tuple, np.ndarray)) and len(lm0) >= 2:
-        wy = float(lm0[1])
-    else:
+    wy = _lm_y(landmarks[0])
+    if wy < y_threshold:
+        return False
+    if wy >= min(y_threshold + 0.07, 0.94):
         return True
 
-    return wy >= y_threshold
+    # Allow close-up chest-level upright signs where wrist grazes the boundary while knuckles/tips sit clearly higher
+    mcp_y = _lm_y(landmarks[9])
+    min_tip_y = min(_lm_y(landmarks[i]) for i in (4, 8, 12, 16, 20))
+    if (wy - mcp_y) >= 0.12 and mcp_y < (y_threshold - 0.10) and min_tip_y < (y_threshold - 0.16):
+        return False
+    return True

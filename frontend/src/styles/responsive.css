@@ -1,0 +1,76 @@
+/* ==========================================================================
+   Responsive Adaptations (1024px, 768px, 480px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .camera-workspace-card {
+    min-height: 420px;
+  }
+
+  .workspace-side-section {
+    min-height: 380px;
+  }
+}
+
+@media (max-width: 768px) {
+  .top-navbar {
+    padding: 0 12px;
+  }
+
+  .navbar-links {
+    display: none;
+  }
+
+  .mobile-menu-toggle {
+    display: block;
+  }
+
+  .navbar-direction-badge {
+    display: none;
+  }
+
+  .workspace-grid {
+    padding: 8px;
+    gap: 10px;
+  }
+
+  .controls-bar.minimalist-bar {
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .mode-selector-segmented {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .segmented-mode-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .vocab-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand-tag {
+    display: none;
+  }
+
+  .privacy-pill {
+    display: none;
+  }
+
+  .camera-workspace-card {
+    min-height: 300px;
+  }
+}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity } from 'lucide-react';
+import { Activity, HelpCircle, RotateCcw, Check } from 'lucide-react';
 import type { RecognitionPayload } from '../types';
 
 export interface LiveDetectionOutputProps {
@@ -21,8 +21,13 @@ export const LiveDetectionOutput: React.FC<LiveDetectionOutputProps> = ({
   if (isKnown && label !== 'Awaiting Sign Input' && label !== 'no_sign' && label !== 'unknown') {
     if (currentResult?.display_name) {
       displayText = currentResult.display_name;
-    } else if (currentResult?.active_model === 'realsign' && label.length === 1) {
-      displayText = `Letter ${label.toUpperCase()}`;
+    } else if (
+      (currentResult?.active_model === 'realsign' ||
+        currentResult?.active_model === 'isl_numerals' ||
+        currentResult?.active_model === 'unified') &&
+      label.length === 1
+    ) {
+      displayText = /^\d$/.test(label) ? `Number ${label}` : `Letter ${label.toUpperCase()}`;
     } else {
       displayText = label.replace('_', ' ').toUpperCase();
     }
@@ -30,18 +35,22 @@ export const LiveDetectionOutput: React.FC<LiveDetectionOutputProps> = ({
 
   const getModelBadge = (model?: string) => {
     switch (model) {
+      case 'unified':
+        return currentResult?.unified_branch === 'dynamic'
+          ? 'Unified · Dynamic'
+          : currentResult?.unified_branch === 'static'
+          ? 'Unified · Static'
+          : 'Unified Mode';
       case 'realsign':
-        return 'Alphabet (A–Z)';
+        return 'Normal (A–Z)';
       case 'isl_numerals':
         return 'Numbers (0–9)';
-      case 'isl_hindi_vowels':
-        return 'Hindi Vowels';
       case 'dynamic_unified':
       case 'amrita_phrase':
       case 'amrita_isl_phrase_bilstm':
       case 'isl_dynamic_master_bilstm':
       case 'include_stream':
-        return 'Dynamic Signs & Phrases (287)';
+        return 'Dynamic (287 Signs)';
       default:
         return 'Sign Detection';
     }
@@ -66,22 +75,25 @@ export const LiveDetectionOutput: React.FC<LiveDetectionOutputProps> = ({
 
       <div className="detection-bar-right">
         {isQuestion && (
-          <span className="nmm-badge nmm-question" title="Eyebrows elevated - question marker (?)">
-            ❓ Question
+          <span className="nmm-badge nmm-question" title="Eyebrows elevated — question marker (?)">
+            <HelpCircle size={12} />
+            <span>Question</span>
           </span>
         )}
         {isNegation && (
-          <span className="nmm-badge nmm-negation" title="Head shake - grammatical negation (NOT)">
-            🚫 Negation
+          <span className="nmm-badge nmm-negation" title="Head shake — grammatical negation / undo">
+            <RotateCcw size={12} />
+            <span>Head Shake</span>
           </span>
         )}
         {isAffirmation && (
-          <span className="nmm-badge nmm-affirmation" title="Head nod - affirmative confirmation">
-            ✓ Confirmed
+          <span className="nmm-badge nmm-affirmation" title="Head nod — affirmative confirmation">
+            <Check size={12} />
+            <span>Head Nod</span>
           </span>
         )}
         {displayText && confidencePct > 0 && (
-          <span className="detection-conf-badge font-semibold">{confidencePct}% Match</span>
+          <span className="detection-conf-badge metric-value font-semibold">{confidencePct}% Match</span>
         )}
         <span className="detection-model-tag">
           {getModelBadge(currentResult?.active_model)}

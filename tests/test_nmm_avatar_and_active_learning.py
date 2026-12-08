@@ -122,7 +122,7 @@ def test_accumulator_nmm_question_and_negation():
     acc.update_non_manual_grammar(is_negation=True)
     res_neg = acc.translate_sentence()
 
-    assert "NOT" in res_neg
+    assert "not" in res_neg.lower()
     assert "नहीं" in acc.translated_indic["hi"]
 
 

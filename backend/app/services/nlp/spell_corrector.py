@@ -74,6 +74,17 @@ class ISLSpellCorrector:
 
     def __init__(self, dictionary: Optional[Set[str]] = None) -> None:
         self.dictionary: Set[str] = set(dictionary or ISL_CANONICAL_DICTIONARY)
+        # Seed healthcare & banking domain terms when using the default dictionary
+        if dictionary is None:
+            try:
+                from backend.app.services.nlp.domain_packs import HEALTHCARE_PACK, BANKING_PACK
+                for pack in (HEALTHCARE_PACK, BANKING_PACK):
+                    for key in pack.keys():
+                        for part in key.replace("_", " ").split():
+                            if len(part) >= 3 and part.isalpha():
+                                self.dictionary.add(part.upper())
+            except Exception:
+                pass
         # Pre-index dictionary by word length for sub-millisecond candidate lookup
         self.by_length: Dict[int, List[str]] = {}
         for w in self.dictionary:

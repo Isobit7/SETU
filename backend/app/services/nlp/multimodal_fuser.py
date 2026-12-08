@@ -85,20 +85,31 @@ class MultimodalFuser:
         Returns:
             Coherent fused English sentence, or None if no valid fusion rule matches.
         """
+        if isinstance(signed_token, (list, tuple)):
+            signed_token = " ".join(str(t) for t in signed_token if t)
         if not signed_token or not detected_objects:
             return None
 
         # Pick the most prominent held interactive object
-        salient_obj: Optional[DetectedObject] = None
+        salient_obj: Optional[Any] = None
         for obj in detected_objects:
-            if obj.is_held or obj.is_interactive:
+            if isinstance(obj, str):
+                salient_obj = obj
+                break
+            if getattr(obj, "is_held", False) or getattr(obj, "is_interactive", False):
                 salient_obj = obj
                 break
 
         if salient_obj is None:
             salient_obj = detected_objects[0]
 
-        obj_label = salient_obj.label.lower()
+        obj_label = (
+            salient_obj.lower()
+            if isinstance(salient_obj, str)
+            else str(getattr(salient_obj, "label", "")).lower()
+        )
+        if not obj_label:
+            return None
         sign_clean = signed_token.lower().replace(" ", "_")
 
         # 1. Direct dictionary match
@@ -117,7 +128,18 @@ class MultimodalFuser:
             return f"This {obj_label} is for you."
 
         if sign_clean in ("give", "pass", "want"):
-            return f"Please give me the {obj_label}."
+            return f"Please hand me the {obj_label}."
+
+        if sign_clean in ("buy", "pay", "need"):
+            return f"I want to {sign_clean} this {obj_label}."
+
+        if sign_clean in ("pain", "hurt", "hurts", "sick"):
+            if obj_label in ("bottle", "cup", "glass"):
+                return f"I feel pain; please check this {obj_label}."
+            return f"I have pain near the {obj_label}."
+
+        if sign_clean in ("help", "emergency") and obj_label in ("phone", "cell phone", "mobile"):
+            return "Please call for help on the phone."
 
         if sign_clean in ("thank_you", "thanks"):
             return f"Thank you for the {obj_label}."
@@ -135,11 +157,12 @@ class MultimodalFuser:
         try:
             from backend.app.services.nlp.neural_translator import neural_translator
             if getattr(neural_translator, "is_loaded", False):
-                res = neural_translator.translate([f"SHOWING {obj_label.upper()}", signed_token.upper()])
-                if res:
+                res = neural_translator.translate(["THIS", obj_label.upper(), signed_token.upper()])
+                if res and "showing" not in res.lower():
                     return res
         except Exception as e:
             logger.debug("Neural multimodal fusion fallback: %s", e)
 
-        return f"[{obj_label.capitalize()}] {signed_token.upper()}"
+        sign_display = sign_clean.replace("_", " ")
+        return f"Look at this {obj_label}: I need {sign_display}."
 

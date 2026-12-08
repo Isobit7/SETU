@@ -197,3 +197,29 @@ def test_custom_rest_y_threshold_behavior():
     # With calibrated threshold 0.74, hand at 0.76 IS properly recognized as resting!
     assert is_resting_or_neutral_pose(hand_at_76, y_threshold=0.74) is True
 
+
+def test_indic_sov_modal_negation_folding_all_languages():
+    """Verify natural SOV + modal + negation clause folding across all 5 Indic languages."""
+    want_not = indic_transformer.translate_all(["I", "WATER", "WANT", "NOT"])
+    assert want_not["hi"] == "मुझे पानी नहीं चाहिए।"
+    assert want_not["ta"] == "எனக்கு தண்ணீர் வேண்டாம்."
+    assert want_not["te"] == "నాకు నీళ్లు వద్దు."
+    assert want_not["kn"] == "ನನಗೆ ನೀರು ಬೇಡ."
+    assert want_not["ml"] == "എനിക്ക് വെള്ളം വേണ്ട."
+
+    need_not = indic_transformer.translate_all(["I", "FOOD", "NEED", "NOT"])
+    assert "தேவையில்லை" in need_not["ta"]
+    assert "అవసరం లేదు" in need_not["te"]
+    assert "ಅಗತ್ಯವಿಲ್ಲ" in need_not["kn"]
+    assert "ആവശ്യമില്ല" in need_not["ml"]
+    assert "जरूरत नहीं है" in need_not["hi"]
+
+    cannot_go = indic_transformer.translate_all(["I", "GO", "CANNOT"])
+    assert "முடியாது" in cannot_go["ta"]
+    assert "చేయలేను" in cannot_go["te"]
+    assert "ಸಾಧ್ಯವಿಲ್ಲ" in cannot_go["kn"]
+    assert "കഴിയില്ല" in cannot_go["ml"]
+    assert "नहीं कर सकता" in cannot_go["hi"]
+    for lang, text in want_not.items():
+        assert indic_transformer.has_negation(text, lang)
+

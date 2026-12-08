@@ -1,0 +1,74 @@
+{
+  "timestamp": "2026-12-03T00:37:23.400387+00:00",
+  "split": "validation_only",
+  "models": {
+    "alpha_26": {
+      "val_samples": 888,
+      "before": {
+        "temperature": 0.75,
+        "accuracy": 0.9155,
+        "nll": 0.3713,
+        "ece": 0.0275,
+        "mean_confidence": 0.9103
+      },
+      "after": {
+        "temperature": 0.8,
+        "accuracy": 0.9155,
+        "nll": 0.3694,
+        "ece": 0.0343,
+        "mean_confidence": 0.9006
+      }
+    },
+    "num_10": {
+      "val_samples": 282,
+      "before": {
+        "temperature": 0.75,
+        "accuracy": 0.9787,
+        "nll": 0.1052,
+        "ece": 0.019,
+        "mean_confidence": 0.967
+      },
+      "after": {
+        "temperature": 0.7,
+        "accuracy": 0.9787,
+        "nll": 0.1046,
+        "ece": 0.0166,
+        "mean_confidence": 0.9713
+      }
+    },
+    "static_moe_36": {
+      "val_samples": 1170,
+      "before": {
+        "temperature": 1.0,
+        "accuracy": 0.9009,
+        "nll": 0.4213,
+        "ece": 0.0367,
+        "mean_confidence": 0.9119
+      },
+      "after": {
+        "temperature": 1.24,
+        "accuracy": 0.9009,
+        "nll": 0.4087,
+        "ece": 0.0272,
+        "mean_confidence": 0.8827
+      }
+    },
+    "dynamic_53": {
+      "val_samples": 104,
+      "before": {
+        "temperature": 1.0,
+        "accuracy": 0.9423,
+        "nll": 0.3573,
+        "ece": 0.0549,
+        "mean_confidence": 0.9274
+      },
+      "after": {
+        "temperature": 0.98,
+        "accuracy": 0.9423,
+        "nll": 0.3571,
+        "ece": 0.0528,
+        "mean_confidence": 0.932
+      }
+    }
+  }
+}

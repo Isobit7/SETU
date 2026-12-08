@@ -319,6 +319,25 @@ class INCLUDEInferenceService:
             self.checkpoint_score,
         )
 
+    @classmethod
+    def from_module(
+        cls,
+        model: INCLUDELstmModel,
+        label_map: Dict[str, int],
+        checkpoint_path: Path = Path("models/weights/setu_unified_master.pth"),
+        checkpoint_score: Optional[float] = None,
+    ) -> INCLUDEInferenceService:
+        """Wrap an already-loaded INCLUDELstmModel without re-reading standalone weights."""
+        inst = cls.__new__(cls)
+        inst.checkpoint_path = Path(checkpoint_path)
+        inst.label_map_path = Path("models/pretrained/label_map_include.json")
+        inst.model = model.eval()
+        inst.label_map = {str(k): int(v) for k, v in label_map.items()}
+        inst.idx_to_label = {int(v): str(k) for k, v in inst.label_map.items()}
+        inst.is_loaded = True
+        inst.checkpoint_score = checkpoint_score
+        return inst
+
     def predict_features(self, features_134: np.ndarray) -> INCLUDEResult:
         """Runs inference given a (seq_len, 134) or (batch, seq_len, 134) feature array."""
         if not self.is_loaded or self.model is None:
@@ -346,9 +365,11 @@ class INCLUDEInferenceService:
             raise ValueError(f"Invalid features array shape: {features_134.shape}")
 
         t0 = time.perf_counter()
+        model_device = next(self.model.parameters()).device
+        tensor_in = tensor_in.to(model_device)
         with torch.no_grad():
             logits = self.model(tensor_in)
-            probs = F.softmax(logits, dim=-1).squeeze(0).numpy()
+            probs = F.softmax(logits, dim=-1).squeeze(0).detach().cpu().numpy()
         t1 = time.perf_counter()
         inference_time_ms = (t1 - t0) * 1000.0
 

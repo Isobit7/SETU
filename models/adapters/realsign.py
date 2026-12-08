@@ -7,6 +7,7 @@ alphabet recognition (A–Z) from 21 3D hand landmarks.
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,13 +17,54 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from training.features.geometry import normalize_hand_landmarks, evaluate_alphabet_heuristics
+from training.features.geometry import (
+    evaluate_alphabet_heuristics,
+    normalize_hand_landmarks,
+    normalize_wrist_coordinates,
+)
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_REALSIGN_MODEL_PATH = Path("models/weights/realsign_26class_mlp.pth")
+CALIBRATION_METADATA_PATH = Path(__file__).resolve().parent.parent / "metadata" / "unified_calibration.json"
 
 CLASSES_26: List[str] = [chr(ord("A") + i) for i in range(26)]
+
+
+def load_calibrated_temperature(model_key: str, default_temp: float = 1.0) -> float:
+    """Load validation-fitted scalar temperature from unified_calibration.json if present."""
+    try:
+        if CALIBRATION_METADATA_PATH.exists():
+            with open(CALIBRATION_METADATA_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            t_val = data.get("models", {}).get(model_key, {}).get("temperature")
+            if isinstance(t_val, (int, float)) and 0.25 <= float(t_val) <= 5.0:
+                return float(t_val)
+    except Exception:
+        pass
+    return float(default_temp)
+
+
+def load_calibration_bounds() -> Dict[str, float]:
+    """Load validation-derived gating bounds from unified_calibration.json with safe defaults."""
+    defaults = {
+        "static_min_margin": 0.10,
+        "static_max_norm_entropy": 0.48,
+        "dynamic_min_confidence": 0.50,
+        "dynamic_min_margin": 0.14,
+        "dynamic_max_nosign_prob": 0.25,
+    }
+    try:
+        if CALIBRATION_METADATA_PATH.exists():
+            with open(CALIBRATION_METADATA_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            bounds = data.get("gating_bounds", {})
+            for k in defaults:
+                if isinstance(bounds.get(k), (int, float)):
+                    defaults[k] = float(bounds[k])
+    except Exception:
+        pass
+    return defaults
 
 
 @dataclass(frozen=True)
@@ -35,6 +77,8 @@ class RealSignPrediction:
     top_3: List[Tuple[str, float]]
     raw_class_idx: int
     logits: Optional[Dict[str, float]] = None
+    is_ambiguous: bool = False
+    ambiguity_candidates: Optional[Tuple[str, str]] = None
 
     @property
     def label(self) -> str:
@@ -131,6 +175,15 @@ class RealSignClassifier:
         self.ema_alpha = 0.40
         self._ema_probs: Optional[np.ndarray] = None
         self._last_mtime: float = self.weights_path.stat().st_mtime if self.weights_path.exists() else 0.0
+        self.calibration_temperature: float = self._resolve_calibration_temperature()
+
+    def _resolve_calibration_temperature(self) -> float:
+        wname = self.weights_path.name.lower()
+        if self.num_classes == 26 and ("multisigner" in wname or "26class" in wname):
+            return load_calibrated_temperature("alpha_26", default_temp=0.75)
+        if self.num_classes == 10 and "numerals" in wname:
+            return load_calibrated_temperature("num_10", default_temp=0.75)
+        return 0.75
 
         logger.info(
             "RealSignClassifier loaded from %s (Dim: %d, BN: %s). Supported classes: %d (%s..%s). Accuracy: %s",
@@ -179,6 +232,7 @@ class RealSignClassifier:
                 self.model.load_state_dict(state_dict)
                 self.model.eval()
                 self._last_mtime = current_mtime
+                self.calibration_temperature = self._resolve_calibration_temperature()
                 self.reset_smoothing()
                 logger.info("RealSign model successfully hot-reloaded! (Dim: %d, Accuracy: %s)", self.input_dim, f"{self.test_accuracy*100:.2f}%" if self.test_accuracy else "N/A")
         except Exception as e:
@@ -288,22 +342,27 @@ class RealSignClassifier:
             logits_arr = logits_tensor.numpy()[0].copy()
 
             # Dual-handed left-handed signer symmetry:
-            # If both hands are present, also evaluate mirrored-swapped configuration
-            # (dominant left hand mirrored -> right hand slot, base right hand mirrored -> left hand slot)
+            # 1) Both hands active -> also test mirrored-swapped slots
+            # 2) Single left-hand active only ([0:63] != 0, [63:126] == 0) -> mirror across X into trained [63:126] slot
             if self.input_dim == 126 and feat_vec.shape[0] == 126:
                 lh_energy = float(np.linalg.norm(feat_vec[0:63]))
                 rh_energy = float(np.linalg.norm(feat_vec[63:126]))
                 if lh_energy > 1e-3 and rh_energy > 1e-3:
-                    lh_pts = feat_vec[0:63].copy().reshape(21, 3)
-                    rh_pts = feat_vec[63:126].copy().reshape(21, 3)
-                    lh_mirrored = lh_pts.copy()
+                    lh_mirrored = feat_vec[0:63].copy().reshape(21, 3)
                     lh_mirrored[:, 0] = -lh_mirrored[:, 0]
-                    rh_mirrored = rh_pts.copy()
+                    rh_mirrored = feat_vec[63:126].copy().reshape(21, 3)
                     rh_mirrored[:, 0] = -rh_mirrored[:, 0]
                     feat_swapped = np.concatenate([rh_mirrored.flatten(), lh_mirrored.flatten()]).astype(np.float32)
                     logits_swapped = self.model(torch.from_numpy(feat_swapped).unsqueeze(0)).numpy()[0]
                     if float(np.max(logits_swapped)) > float(np.max(logits_arr)):
                         logits_arr = logits_swapped.copy()
+                elif lh_energy > 1e-3 and rh_energy <= 1e-3:
+                    lh_mirrored = feat_vec[0:63].copy().reshape(21, 3)
+                    lh_mirrored[:, 0] = -lh_mirrored[:, 0]
+                    feat_mirrored = np.concatenate([np.zeros(63, dtype=np.float32), lh_mirrored.flatten()]).astype(np.float32)
+                    logits_mirrored = self.model(torch.from_numpy(feat_mirrored).unsqueeze(0)).numpy()[0]
+                    if float(np.max(logits_mirrored)) > float(np.max(logits_arr)):
+                        logits_arr = logits_mirrored.copy()
 
         # Contextual Pairwise Geometric Disambiguation
         if apply_heuristic_boost:
@@ -350,8 +409,8 @@ class RealSignClassifier:
                 logsumexp_other = float(max_other + np.log(np.sum(np.exp(other_logits - max_other))))
                 logits_arr[target_idx] = max(float(logits_arr[target_idx]), logsumexp_other + 1.8)
 
-        # Calibrated Softmax with Temperature Scaling (T=0.75) for high-confidence discriminability
-        temperature = 0.75
+        # Calibrated Softmax using validation-fitted Temperature Scaling
+        temperature = getattr(self, "calibration_temperature", 0.75)
         scaled_logits = (logits_arr - np.max(logits_arr)) / temperature
         exp_logits = np.exp(scaled_logits)
         raw_probs = (exp_logits / np.sum(exp_logits)).astype(np.float32)

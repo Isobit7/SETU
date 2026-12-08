@@ -13,14 +13,19 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
+from backend.app.api.security import rate_limit_dependency, require_api_key_if_configured
 from training.features.extractor import FeatureExtractor158
 
 logger = logging.getLogger("setu.backend.api.dataset")
 
 router = APIRouter(prefix="/v1/dataset", tags=["dataset"])
+_WRITE_SECURITY_DEPS = [
+    Depends(require_api_key_if_configured),
+    Depends(rate_limit_dependency("dataset_write", default_limit=60)),
+]
 
 
 class RecordSamplePayload(BaseModel):
@@ -29,7 +34,7 @@ class RecordSamplePayload(BaseModel):
     landmarks_sequence: Optional[List[Dict[str, Any]]] = None
 
 
-@router.post("/record_sample")
+@router.post("/record_sample", dependencies=_WRITE_SECURITY_DEPS)
 async def record_sample(payload: RecordSamplePayload) -> Dict[str, Any]:
     """Accepts a 30-frame sequence of 164-D Holistic features or landmarks for custom sign collection.
     Saves as a compressed NPZ archive in data/processed/ for sequence model training.
@@ -96,6 +101,15 @@ async def record_sample(payload: RecordSamplePayload) -> Dict[str, Any]:
         label=clean_label,
         created_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
     )
+    try:
+        from backend.app.services.custom_sign_matcher import custom_sign_matcher
+        from backend.app.services.pipeline_manager import pipeline
+
+        custom_sign_matcher.reload()
+        if getattr(pipeline, "graph_custom_matcher", None) is not None:
+            pipeline.graph_custom_matcher.reload()
+    except Exception:
+        pass
     logger.info("Recorded custom sign sample '%s' saved to %s", clean_label, save_path)
 
     return {
@@ -152,7 +166,7 @@ class CaptureSessionPayload(BaseModel):
     user_permission_granted: bool = True
 
 
-@router.post("/capture_session")
+@router.post("/capture_session", dependencies=_WRITE_SECURITY_DEPS)
 async def capture_session(payload: CaptureSessionPayload) -> Dict[str, Any]:
     """Captures an active sign translation session for dataset expansion and fine-tuning."""
     if not payload.user_permission_granted:
@@ -164,17 +178,33 @@ async def capture_session(payload: CaptureSessionPayload) -> Dict[str, Any]:
         clean_label = "unknown"
 
     today_str = datetime.date.today().isoformat()
-    session_id = payload.session_id or f"session_{int(time.time())}"
+    raw_sid = (payload.session_id or f"session_{int(time.time())}").strip()
+    session_id = "".join(c for c in raw_sid if c.isalnum() or c in ("_", "-")) or f"session_{int(time.time())}"
     sample_id = f"{clean_label}_{int(time.time() * 1000)}"
+
+    # Validate feature array BEFORE creating directories on disk
+    arr = None
+    feat_dim = 164
+    if payload.sequence_features and len(payload.sequence_features) > 0:
+        try:
+            arr = np.array(payload.sequence_features, dtype=np.float32)
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid sequence_features shape or non-numeric entries: {exc}",
+            ) from exc
+        if arr.ndim not in (1, 2) or arr.size == 0 or not np.all(np.isfinite(arr)):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="sequence_features must be a finite 1D or 2D numeric array.",
+            )
+        feat_dim = arr.shape[1] if arr.ndim == 2 else arr.shape[0]
 
     dest_dir = Path("data/captured_sessions") / today_str / session_id / sample_id
     dest_dir.mkdir(parents=True, exist_ok=True)
 
-    # Save features if provided
-    feat_dim = 164
-    if payload.sequence_features and len(payload.sequence_features) > 0:
-        arr = np.array(payload.sequence_features, dtype=np.float32)
-        feat_dim = arr.shape[1] if arr.ndim == 2 else 164
+    # Save validated features if provided
+    if arr is not None:
         np.savez_compressed(
             dest_dir / "features.npz",
             features=arr,
@@ -269,7 +299,7 @@ class ActiveLearningFeedbackPayload(BaseModel):
     user_consent: bool = True
 
 
-@router.post("/feedback")
+@router.post("/feedback", dependencies=_WRITE_SECURITY_DEPS)
 async def record_active_learning_feedback(payload: ActiveLearningFeedbackPayload) -> Dict[str, Any]:
     """Records user-corrected hard ambiguous sign samples for continuous active learning (PROB-25)."""
     if not payload.user_consent:
@@ -349,7 +379,7 @@ class RetrainPayload(BaseModel):
     hot_reload: bool = True
 
 
-@router.post("/retrain")
+@router.post("/retrain", dependencies=_WRITE_SECURITY_DEPS)
 async def trigger_active_learning_retrain(payload: RetrainPayload) -> Dict[str, Any]:
     """Triggers the active learning continuous retraining pipeline and hot-swaps weights."""
     from scripts.retrain_feedback_loop import run_active_learning_retrain

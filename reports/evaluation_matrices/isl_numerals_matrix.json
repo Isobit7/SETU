@@ -1,22 +1,279 @@
 {
   "model_id": "isl_numerals",
-  "name": "isl_numerals.onnx",
-  "task": "General Sign / Multimodal Processing",
-  "architecture_type": ".ONNX Model",
+  "name": "ISL 10-Class Numerals ONNX Edge Model",
+  "task": "Edge-Optimized ISL Digit Recognition (0\u20139)",
+  "architecture_type": "ONNX Runtime Graph (126->256->128->10)",
   "file_name": "isl_numerals.onnx",
   "file_path": "models\\weights\\isl_numerals.onnx",
-  "file_size_bytes": 105301,
-  "file_size_formatted": "102.83 KB",
-  "last_modified": "2026-11-06T09:55:07.673671+00:00",
+  "file_size_bytes": 274524,
+  "file_size_formatted": "268.09 KB",
+  "last_modified": "2026-11-29T05:42:12.191816+00:00",
   "status": "active",
-  "total_parameters": 26972,
-  "weights_parameters": 26900,
-  "biases_parameters": 72,
-  "layers_count": 8,
-  "hyperparameters": {},
-  "evaluation_metrics": {},
-  "layers": [],
+  "total_parameters": 68234,
+  "weights_parameters": 67456,
+  "biases_parameters": 778,
+  "layers_count": 14,
+  "hyperparameters": {
+    "learning_rate": 0.001,
+    "optimizer": "AdamW",
+    "runtime": "ONNX Runtime"
+  },
+  "evaluation_metrics": {
+    "test_accuracy": 0.9617,
+    "macro_f1": 0.9619,
+    "macro_precision": 0.9628,
+    "macro_recall": 0.9628,
+    "latency_onnx_ms": 0.035
+  },
+  "layers": [
+    {
+      "name": "net.0.weight",
+      "param_type": "weight",
+      "shape": [
+        256,
+        126
+      ],
+      "dtype": "float32",
+      "numel": 32256,
+      "mean": 0.00159,
+      "std": 0.062446,
+      "min": -0.35586,
+      "max": 0.305867,
+      "l2_norm": 11.218699,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.0.bias",
+      "param_type": "bias",
+      "shape": [
+        256
+      ],
+      "dtype": "float32",
+      "numel": 256,
+      "mean": -0.002614,
+      "std": 0.051107,
+      "min": -0.088847,
+      "max": 0.094746,
+      "l2_norm": 0.817177,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.1.weight",
+      "param_type": "weight",
+      "shape": [
+        256
+      ],
+      "dtype": "float32",
+      "numel": 256,
+      "mean": 0.995102,
+      "std": 0.048357,
+      "min": 0.86887,
+      "max": 1.190457,
+      "l2_norm": 15.940342,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.1.bias",
+      "param_type": "bias",
+      "shape": [
+        256
+      ],
+      "dtype": "float32",
+      "numel": 256,
+      "mean": -0.094007,
+      "std": 0.051154,
+      "min": -0.250929,
+      "max": 0.046563,
+      "l2_norm": 1.711611,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.1.running_mean",
+      "param_type": "running_mean",
+      "shape": [
+        256
+      ],
+      "dtype": "float32",
+      "numel": 256,
+      "mean": -0.084701,
+      "std": 0.187625,
+      "min": -0.634003,
+      "max": 0.51767,
+      "l2_norm": 3.288377,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.1.running_var",
+      "param_type": "running_var",
+      "shape": [
+        256
+      ],
+      "dtype": "float32",
+      "numel": 256,
+      "mean": 0.03565,
+      "std": 0.046733,
+      "min": 0.005333,
+      "max": 0.474858,
+      "l2_norm": 0.939297,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.4.weight",
+      "param_type": "weight",
+      "shape": [
+        128,
+        256
+      ],
+      "dtype": "float32",
+      "numel": 32768,
+      "mean": -0.008628,
+      "std": 0.049111,
+      "min": -0.22621,
+      "max": 0.172522,
+      "l2_norm": 9.026017,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.4.bias",
+      "param_type": "bias",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": -0.002836,
+      "std": 0.039112,
+      "min": -0.063238,
+      "max": 0.059206,
+      "l2_norm": 0.441931,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.5.weight",
+      "param_type": "weight",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": 1.109273,
+      "std": 0.034005,
+      "min": 0.97699,
+      "max": 1.204779,
+      "l2_norm": 12.555844,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.5.bias",
+      "param_type": "bias",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": 0.045244,
+      "std": 0.026917,
+      "min": -0.047151,
+      "max": 0.134639,
+      "l2_norm": 0.595007,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.5.running_mean",
+      "param_type": "running_mean",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": -0.781156,
+      "std": 0.547007,
+      "min": -2.063101,
+      "max": 0.910142,
+      "l2_norm": 10.775279,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.5.running_var",
+      "param_type": "running_var",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": 0.82131,
+      "std": 0.199532,
+      "min": 0.399507,
+      "max": 1.284832,
+      "l2_norm": 9.560261,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.7.weight",
+      "param_type": "weight",
+      "shape": [
+        10,
+        128
+      ],
+      "dtype": "float32",
+      "numel": 1280,
+      "mean": -0.013604,
+      "std": 0.102125,
+      "min": -0.244261,
+      "max": 0.191841,
+      "l2_norm": 3.684606,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.7.bias",
+      "param_type": "bias",
+      "shape": [
+        10
+      ],
+      "dtype": "float32",
+      "numel": 10,
+      "mean": 0.025325,
+      "std": 0.031829,
+      "min": -0.036341,
+      "max": 0.058725,
+      "l2_norm": 0.124626,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    }
+  ],
   "checkpoint_metadata": {
-    "format": "ONNX Runtime Graph"
+    "format": "ONNX Runtime Graph",
+    "test_accuracy": 0.9617,
+    "macro_f1": 0.9619,
+    "macro_precision": 0.9628,
+    "macro_recall": 0.9628,
+    "num_classes": 10,
+    "classes": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9"
+    ],
+    "trained_at": "2026-11-29T05:42:12.166683+00:00",
+    "companion_checkpoint": "isl_numerals_mlp.pth"
   }
 }

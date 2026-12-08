@@ -1,0 +1,156 @@
+% ==============================================================================
+% PROJECT SETU -- EXTENDED JOURNAL MANUSCRIPT (LaTeX / pdfLaTeX)
+% Full-System Assistive Computing Submission (Single-Column Review Style)
+% ==============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+
+\definecolor{setuPrimary}{RGB}{24,78,119}
+\definecolor{setuAccent}{RGB}{22,138,173}
+\definecolor{setuSoft}{RGB}{236,244,249}
+
+\onehalfspacing
+
+\title{\textbf{A Unified Multimodal Architecture for Continuous Indian Sign Language Recognition, Meaning-Preserving Affective Translation, and Bidirectional 3D Signing}}
+\author{[Author Names Placeholder] \\ \textit{[Department and Institution Affiliation Placeholder]}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Bridging communication between Deaf Indian Sign Language (ISL) signers and hearing speakers requires resolving static fingerspelling, numerical digits, continuous motion gestures, non-manual facial grammar, regional Subject-Object-Verb (SOV) syntax, and bidirectional avatar synthesis inside one low-latency interactive loop. We present the complete architecture, empirical evaluation, and failure analysis of \textbf{SETU} (\texttt{SETU-MultiEngine-v1}). SETU consolidates a 36-class static Mixture-of-Experts (\texttt{UnifiedStaticMoE}, \texttt{693,743} params, \texttt{94.50\%} combined accuracy across six benchmarks, \texttt{1.34e-05} ONNX parity), a dual-stream masked-kinematic dynamic network (\texttt{AmritaHybridDynamicNet}, \texttt{2,262,301} params, \texttt{93.20\%} ensemble / \texttt{95.15\%} active-trimmed / \texttt{94.17\%} end-to-end \texttt{predict()}, \textbf{100.00\%} negative rejection), and AI4Bharat INCLUDE-263 (\texttt{7,245,575} params) into one lossless \texttt{10,201,619}-parameter \texttt{UnifiedMasterModule} (\texttt{39.01\,MB}, \texttt{0.00e+00} divergence). A monocular-Z-immune 2D kinematic and wrist-centered finger-articulation arbitrator switches seamlessly across static letters, numerals, and dynamic signs without mode buttons, supported by two-hand digit lockout (\texttt{Q->9} two-hand leaks \texttt{47 -> 0}) and Left/Right spatial homograph selection. Non-manual facial cues from 84-D landmarks (\texttt{61.90\%}) and \texttt{160x160} \texttt{EfficientNet-B0} (\texttt{79.85\%}) shift sentence politeness, urgency, and \texttt{edge-tts} vocal prosody across English and 5 Indic SOV languages (\texttt{hi, ta, te, kn, ml}) without inverting lexical meaning, complemented by asynchronous \texttt{YOLOv8s-Worldv2} Show-and-Sign grounding and a 52-bone Three.js \textbf{HumanForge} signing avatar.
+\end{abstract}
+
+\textbf{Keywords:} Assistive Technology, Indian Sign Language, Continuous Recognition, Mixture-of-Experts, Temporal Transformer, Multilingual Indic NLP, 3D Signing Avatar.
+
+\section{Introduction}
+Assistive sign recognition tools frequently fail outside controlled datasets because they treat static alphabet classification (\texttt{A--Z}), numeral recognition (\texttt{0--9}), dynamic sign trajectories, facial affect, and language synthesis as disconnected demonstrations. In ISL, this gap is compounded by two-handed alphabet prevalence alongside one-handed digits, overlapping single-handed homographs (\texttt{V/2, O/0, S/0, W/5, Q/9}), Subject-Object-Verb (SOV) word order, and the requirement that emotional facial markers adjust tone without distorting literal nouns or requests.
+
+SETU implements an end-to-end workstation across Python/PyTorch/FastAPI and React/Three.js/WebAssembly, rigorously verified on an NVIDIA RTX 3050 GPU with full disclosure of dataset scale, cross-source domain gaps, and single-frame ambiguity boundaries.
+
+\section{System Architecture and Feature Engineering}
+\subsection{Dual Compute Topology}
+SETU supports (1) a CUDA/CPU FastAPI WebSocket streaming server (\texttt{/api/v1/ws/recognize}) executing CLAHE low-light compensation ($<0.3\,$ms), MediaPipe landmarking, \texttt{OneEuroFilter} smoothing (\texttt{min\_cutoff=1.0\,Hz, beta=0.007, snap>0.28}), NMM pitch/yaw oscillation analysis, and \texttt{UnifiedMasterModule}; and (2) an offline browser WASM path via \texttt{onnxruntime-web} and \texttt{@mediapipe/tasks-vision}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.8cm,
+    box/.style={draw=setuPrimary,fill=setuSoft,rounded corners=3pt,minimum height=0.8cm,align=center,font=\footnotesize},
+    arr/.style={-{Stealth},thick}
+]
+    \node[box,minimum width=2.4cm] (in) at (0,0) {Video Frame \\ + CLAHE};
+    \node[box,minimum width=2.7cm] (ext) at (3.4,0) {MediaPipe Extract \\ 126D / 176D / 84D};
+    \node[box,minimum width=2.8cm] (rt) at (7.0,0) {2D Wrist + Finger \\ Unified Router};
+    \node[box,minimum width=2.8cm] (mod) at (11.0,0.85) {\texttt{UnifiedMasterModule} \\ (\texttt{10.20M} Params)};
+    \node[box,minimum width=2.8cm] (face) at (11.0,-0.85) {Facial Multimodal \\ (84D + EffNet-B0)};
+    \node[box,minimum width=6.2cm] (nlp) at (7.0,-2.3) {Debouncer $\rightarrow$ SpellCorrect (\texttt{179}) $\rightarrow$ Syntax/Qwen2.5 + Indic SOV (\texttt{5 langs}) $\rightarrow$ Edge-TTS / 3D Avatar};
+    \draw[arr] (in) -- (ext);
+    \draw[arr] (ext) -- (rt);
+    \draw[arr] (rt) |- (mod);
+    \draw[arr] (ext) |- (face);
+    \draw[arr] (mod.south) |- (nlp.east);
+    \draw[arr] (face.south) |- (nlp.east);
+\end{tikzpicture}
+\caption{Journal Overview of Continuous Recognition, Facial Modulation, and Multilingual Pipeline}
+\label{fig:journalarch}
+\end{figure}
+
+\subsection{Feature Representation Contracts}
+Static classification operates over translation- and scale-invariant \texttt{126-D} dual-hand vectors (\texttt{[0:63]} left, \texttt{[63:126]} right, augmented with sagittal mirroring). Sequence recognition uses \texttt{158-D} spatial vectors (wrist-centered coords, finger distances/angles per hand, presence flags \texttt{146:148}, and inter-hand relational distances + contact score $\sigma=0.05$) concatenated with frame deltas into \texttt{(20, 316)}. Multimodal frames also extract \texttt{6-D} facial ratios (\texttt{164-D}) and \texttt{12-D} body anchors (\texttt{176-D}). AI4Bharat INCLUDE runs over \texttt{(200, 134)} pixel-space pose+hand streams, while facial NMM consumes \texttt{84-D} symmetrized ARKit blendshapes (\texttt{52}) + FACS ratios (\texttt{32}).
+
+\section{Neural Components, Continuous Routing and Linguistic Engine}
+\begin{enumerate}
+    \item \textbf{\texttt{UnifiedStaticMoE} (\texttt{693,743} params):} Preserves frozen 26-class Alphabet (\texttt{69,530}) and 10-class Numeral (\texttt{67,466}) MLPs fused with a 198-D anatomical \texttt{JointResidualBlock36} head (\texttt{455,652}), learned Domain Router (\texttt{73,634}), and Static Validity Gate (\texttt{27,457}). Two-hand webcam lockout suppresses digits when both hands sign letters; Left/Right spatial selection handles competing 1-hand homographs.
+    \item \textbf{\texttt{AmritaHybridDynamicNet} (\texttt{2,262,301} params):} Uses presence masks $M_{158}$ to prevent missing-hand normalization drift, extracts speed-invariant displacement and RMS-normalized velocity direction, and blends Multi-Scale ResTCN+BiGRU with Positional Transformer via \texttt{\_CosineHybridHead}. Trained with vectorized GPU augmentations, hard stationary/lift/frozen negatives, Mixup, and EMA selection; fused at runtime with \texttt{INCLUDELstmModel} (\texttt{7,245,575} params) into 287 classes.
+    \item \textbf{Continuous 2D Arbitrator:} Uses monocular-Z-immune 2D \texttt{KineticEnergySegmenter}, entry-lift apron checks, wrist arc ($\ge 0.055$), intrinsic 2D finger articulation ($\ge 0.42$), parallel execution on settle, and 4-frame early cooldown breakout.
+    \item \textbf{Meaning-Preserving NLP, Show-and-Sign, Indic \& 3D Avatar:} Corrects spelling (\texttt{179} words), keeps isolated nouns semantically intact under emotion cues, aligns ISL SOV into Hindi, Tamil, Telugu, Kannada, and Malayalam (\texttt{94} idioms, \texttt{110} lexicon entries), refines optional English clauses via \texttt{Qwen2.5-0.5B-Instruct}, grounds \texttt{15} physical props via \texttt{YOLOv8s-Worldv2}, speaks via \texttt{edge-tts}, and animates reverse English gloss onto a 52-bone Three.js \textbf{HumanForge} avatar.
+\end{enumerate}
+
+\section{Experimental Results and System Verification}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Validation Temperature Calibration and ECE Reduction}
+\label{tab:cal}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Model Head} & \textbf{Val \texttt{n}} & \textbf{Temp $T$ (Before $\rightarrow$ After)} & \textbf{ECE (Before $\rightarrow$ After)} & \textbf{Val Acc} \\
+\midrule
+\texttt{alpha\_26} & 888 & 0.75 $\rightarrow$ 0.80 & 0.0275 $\rightarrow$ 0.0343 & 91.55\% \\
+\texttt{num\_10} & 282 & 0.75 $\rightarrow$ 0.70 & 0.0190 $\rightarrow$ 0.0166 & 97.87\% \\
+\texttt{static\_moe\_36} & 1,170 & 1.00 $\rightarrow$ 1.24 & 0.0367 $\rightarrow$ 0.0272 & 90.09\% \\
+\texttt{dynamic\_53} & 104 & 1.00 $\rightarrow$ 0.98 & 0.0549 $\rightarrow$ 0.0528 & 94.23\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Summary Evaluation Across All Recognition Modalities}
+\label{tab:jresults}
+\begin{tabularx}{\textwidth}{l r l r r X}
+\toprule
+\textbf{Model} & \textbf{Params} & \textbf{Test Corpus (\texttt{n})} & \textbf{Acc} & \textbf{F1} & \textbf{Key Reliability Note} \\
+\midrule
+\texttt{UnifiedStaticMoE} & 693.7K & 6 Static Sets (\texttt{7,858}) & 94.50\% & 0.9153 & \texttt{Q->9} 2H leaks \texttt{47->0}; ONNX diff \texttt{1.34e-05} \\
+Hindi Vowels MLP & 67.2K & Hindi Test (\texttt{208}) & 96.15\% & 0.9613 & Standalone ONNX/PyTorch \\
+\texttt{AmritaHybridDynamicNet} & 2.26M & Master 53 (\texttt{103} non-empty of \texttt{104}) & 93.20\% ens & 0.9252 & 95.15\% trim; 94.17\% \texttt{predict()}; \textbf{100\%} neg rej \\
+\texttt{FacialExpressionMLP} & 483.4K & RAF+Affect (\texttt{7,288}) & 61.90\% & 0.5915 & AffectNet \texttt{57.41\%}; RAF-DB \texttt{70.28\%} \\
+\texttt{FacialVisionNet} (EffNet) & 4.02M & Face Crops (\texttt{8,303}) & 79.85\% & 0.7613 & AffectNet \texttt{77.10\%}; RAF-DB \texttt{84.55\%} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Facial 84-D Residual MLP 6x6 Confusion Matrix (\texttt{n = 7,288})}
+\label{tab:jfacecm}
+\begin{tabular}{l rrrrrr r}
+\toprule
+\textbf{True \textbackslash\ Pred} & \textbf{Neu} & \textbf{Que} & \textbf{Hap} & \textbf{Ang} & \textbf{Dis} & \textbf{Sad} & \textbf{Recall} \\
+\midrule
+\texttt{neutral} & \textbf{948} & 123 & 78 & 157 & 32 & 167 & 62.99\% \\
+\texttt{question\_surprise} & 147 & \textbf{656} & 60 & 53 & 158 & 44 & 58.68\% \\
+\texttt{happy\_polite} & 121 & 55 & \textbf{1,441} & 64 & 11 & 54 & 82.53\% \\
+\texttt{angry\_negation} & 191 & 74 & 85 & \textbf{645} & 59 & 121 & 54.89\% \\
+\texttt{distress\_pain} & 65 & 145 & 36 & 54 & \textbf{332} & 64 & 47.70\% \\
+\texttt{sad\_unwell} & 231 & 54 & 82 & 137 & 55 & \textbf{489} & 46.66\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Consolidated checkpoint parity passed at \texttt{0.00e+00} max difference across all 6 sub-components. Full compilation (\texttt{compileall}) exited \texttt{0}, backend \texttt{pytest} achieved \textbf{325 passed, 2 skipped} (\texttt{145.93\,s}), and frontend \texttt{vitest} passed \textbf{7 files, 29 tests} (\texttt{7.47\,s}).
+
+\section{Discussion, Honest Limitations and Conclusion}
+Key open challenges remain for future journal extensions: (1) expanding raw dynamic signer cohorts beyond the ~15--20 clips/class in \texttt{isl\_dynamic\_master\_53class.npz}; (2) closing INCLUDE-263's \texttt{56.24\%} studio-to-webcam framing mismatch; (3) resolving physical 1-hand static homographs (\texttt{49} frame-level digit leaks) with optional adaptive context priors; (4) replacing heuristic segmentation thresholds with learned boundary spotters; and (5) improving distress/sadness facial robustness under manual occlusion. Despite these boundaries, SETU proves an end-to-end, verified baseline for continuous ISL assistive translation.
+
+\begin{thebibliography}{4}
+\bibitem{include} T. Sridhar et al., ``INCLUDE: A Large Scale Dataset for Indian Sign Language Recognition,'' \textit{ACM Multimedia}, 2020.
+\bibitem{oneeuro} G. Casiez, N. Roussel, and D. Vogel, ``$1$-Euro Filter: A Simple Speed-Based Low-Pass Filter for Noisy Input in Interactive Systems,'' \textit{ACM CHI}, pp. 2527--2530, 2012.
+\bibitem{mediapipe} C. Lugaresi et al., ``MediaPipe: A Framework for Building Perception Pipelines,'' \textit{arXiv:1906.08172}, 2019.
+\bibitem{qwen} Qwen Team, ``Qwen2.5 Technical Report,'' \textit{arXiv:2412.15115}, 2024.
+\end{thebibliography}
+
+\end{document}

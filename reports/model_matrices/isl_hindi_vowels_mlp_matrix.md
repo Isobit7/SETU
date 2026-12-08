@@ -1,11 +1,11 @@
-# Model Evaluation Matrix: isl_hindi_vowels_mlp.pth
+# Model Evaluation Matrix: ISL 8-Class Hindi Vowels MLP
 
 > **Model ID:** `isl_hindi_vowels_mlp`  
-> **Task:** General Sign / Multimodal Processing  
-> **Architecture:** .PTH Model  
-> **File:** `models\weights\isl_hindi_vowels_mlp.pth` (106.67 KB)  
-> **Last Modified:** 2026-11-06T09:56:14.922315+00:00  
-> **Total Parameters:** `25,802` (25,024 weights, 392 biases)  
+> **Task:** Indic Devanagari Vowel Fingerspelling (अ–ऐ)  
+> **Architecture:** 3-Layer BatchNorm MLP (126->256->128->8)  
+> **File:** `models\weights\isl_hindi_vowels_mlp.pth` (271.23 KB)  
+> **Last Modified:** 2026-11-29T05:42:17.151349+00:00  
+> **Total Parameters:** `67,978` (66,432 weights, 776 biases)  
 
 ---
 
@@ -13,6 +13,10 @@
 
 | Hyperparameter | Value | Description |
 | :--- | :--- | :--- |
+| **Learning Rate** | `0.001` | Training specification |
+| **Optimizer** | `AdamW` | Training specification |
+| **Dropout** | `0.22` | Training specification |
+| **Device** | `CUDA / CPU` | Training specification |
 
 ---
 
@@ -20,8 +24,11 @@
 
 | Metric | Empirical Result | Target Benchmark |
 | :--- | :--- | :--- |
-| **Test Accuracy** | **0.9471** | Production SLA Passed |
-| **Macro F1** | **0.9473** | Production SLA Passed |
+| **Test Accuracy** | **0.9615** | Production SLA Passed |
+| **Macro F1** | **0.9613** | Production SLA Passed |
+| **Macro Precision** | **0.9603** | Production SLA Passed |
+| **Macro Recall** | **0.9649** | Production SLA Passed |
+| **Latency Cpu Ms** | **0.0880** | Production SLA Passed |
 
 ---
 
@@ -29,23 +36,23 @@
 
 | Layer / Tensor Name | Type | Shape | Dtype | Parameters | Mean | Std | Min | Max | L2 Norm | Sparsity |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `net.0.weight` | `weight` | `[128, 126]` | `float32` | `16,128` | 0.0012 | 0.0545 | -0.1945 | 0.1667 | 6.9190 | 0.0% |
-| `net.0.bias` | `bias` | `[128]` | `float32` | `128` | 0.0001 | 0.0547 | -0.1085 | 0.0962 | 0.6168 | 0.0% |
-| `net.1.weight` | `weight` | `[128]` | `float32` | `128` | 1.0003 | 0.0317 | 0.9279 | 1.0999 | 11.3224 | 0.0% |
-| `net.1.bias` | `bias` | `[128]` | `float32` | `128` | -0.0138 | 0.0298 | -0.0816 | 0.0523 | 0.3707 | 0.0% |
-| `net.1.running_mean` | `running_mean` | `[128]` | `float32` | `128` | 0.0022 | 0.2876 | -0.9854 | 0.7396 | 3.2414 | 0.0% |
-| `net.1.running_var` | `running_var` | `[128]` | `float32` | `128` | 0.0208 | 0.0179 | 0.0024 | 0.1053 | 0.3099 | 0.0% |
-| `net.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 972.0000 | 0.0000 | 972.0000 | 972.0000 | 972.0000 | 0.0% |
-| `net.4.weight` | `weight` | `[64, 128]` | `float32` | `8,192` | -0.0076 | 0.0556 | -0.1990 | 0.1691 | 5.0746 | 0.0% |
-| `net.4.bias` | `bias` | `[64]` | `float32` | `64` | 0.0033 | 0.0536 | -0.0965 | 0.0881 | 0.4265 | 0.0% |
-| `net.5.weight` | `weight` | `[64]` | `float32` | `64` | 1.1300 | 0.0242 | 1.0738 | 1.1794 | 9.0424 | 0.0% |
-| `net.5.bias` | `bias` | `[64]` | `float32` | `64` | 0.0917 | 0.0288 | -0.0091 | 0.1538 | 0.7681 | 0.0% |
-| `net.5.running_mean` | `running_mean` | `[64]` | `float32` | `64` | -0.3816 | 0.3599 | -1.0897 | 0.4448 | 4.1809 | 0.0% |
-| `net.5.running_var` | `running_var` | `[64]` | `float32` | `64` | 0.3953 | 0.1379 | 0.2046 | 0.9446 | 3.3468 | 0.0% |
-| `net.5.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 972.0000 | 0.0000 | 972.0000 | 972.0000 | 972.0000 | 0.0% |
-| `net.7.weight` | `weight` | `[8, 64]` | `float32` | `512` | -0.0326 | 0.1298 | -0.2761 | 0.2414 | 3.0258 | 0.0% |
-| `net.7.bias` | `bias` | `[8]` | `float32` | `8` | -0.0035 | 0.0877 | -0.1050 | 0.0937 | 0.2322 | 0.0% |
+| `net.0.weight` | `weight` | `[256, 126]` | `float32` | `32,256` | 0.0016 | 0.0580 | -0.2466 | 0.2470 | 10.4263 | 0.0% |
+| `net.0.bias` | `bias` | `[256]` | `float32` | `256` | -0.0049 | 0.0515 | -0.0912 | 0.0898 | 0.8260 | 0.0% |
+| `net.1.weight` | `weight` | `[256]` | `float32` | `256` | 0.9983 | 0.0351 | 0.9228 | 1.1142 | 15.9822 | 0.0% |
+| `net.1.bias` | `bias` | `[256]` | `float32` | `256` | -0.0364 | 0.0426 | -0.1693 | 0.0715 | 0.8964 | 0.0% |
+| `net.1.running_mean` | `running_mean` | `[256]` | `float32` | `256` | -0.0647 | 0.2445 | -0.8697 | 1.1596 | 4.0400 | 0.0% |
+| `net.1.running_var` | `running_var` | `[256]` | `float32` | `256` | 0.0345 | 0.0228 | 0.0045 | 0.1350 | 0.6619 | 0.0% |
+| `net.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 111.0000 | 0.0000 | 111.0000 | 111.0000 | 111.0000 | 0.0% |
+| `net.4.weight` | `weight` | `[128, 256]` | `float32` | `32,768` | -0.0071 | 0.0460 | -0.1693 | 0.1826 | 8.4164 | 0.0% |
+| `net.4.bias` | `bias` | `[128]` | `float32` | `128` | 0.0001 | 0.0348 | -0.0604 | 0.0618 | 0.3919 | 0.0% |
+| `net.5.weight` | `weight` | `[128]` | `float32` | `128` | 1.0674 | 0.0239 | 0.9943 | 1.1254 | 12.0794 | 0.0% |
+| `net.5.bias` | `bias` | `[128]` | `float32` | `128` | 0.0441 | 0.0227 | -0.0116 | 0.0996 | 0.5610 | 0.0% |
+| `net.5.running_mean` | `running_mean` | `[128]` | `float32` | `128` | -0.6462 | 0.5690 | -2.1016 | 0.9738 | 9.7248 | 0.0% |
+| `net.5.running_var` | `running_var` | `[128]` | `float32` | `128` | 0.9200 | 0.3180 | 0.3894 | 1.8940 | 11.0085 | 0.0% |
+| `net.5.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 111.0000 | 0.0000 | 111.0000 | 111.0000 | 111.0000 | 0.0% |
+| `net.7.weight` | `weight` | `[8, 128]` | `float32` | `1,024` | -0.0113 | 0.0879 | -0.1957 | 0.1717 | 2.8347 | 0.0% |
+| `net.7.bias` | `bias` | `[8]` | `float32` | `8` | -0.0010 | 0.0382 | -0.0639 | 0.0407 | 0.1012 | 0.0% |
 
 ---
 
-<sub>Report auto-generated by SETU Model Evaluation Engine at 2026-11-14T07:29:22.131080+00:00.</sub>
+<sub>Report auto-generated by SETU Model Evaluation Engine at 2026-12-07T18:55:22.907867+00:00.</sub>

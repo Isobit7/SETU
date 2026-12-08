@@ -23,7 +23,7 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -134,9 +134,9 @@ def export_onnx_model(model: nn.Module, input_shape: Tuple[int, ...], output_pat
             cpu_model,
             dummy,
             str(output_path),
-            input_names=["input"],
-            output_names=["output"],
-            dynamic_axes={"input": {0: "batch"}, "output": {0: "batch"}},
+            input_names=["features_126d"],
+            output_names=["logits"],
+            dynamic_axes={"features_126d": {0: "batch_size"}, "logits": {0: "batch_size"}},
             opset_version=14,
         )
         logger.info("  ✓ Successfully exported ONNX: %s", output_path)

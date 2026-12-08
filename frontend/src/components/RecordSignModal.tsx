@@ -4,7 +4,7 @@ import {
   Video,
   Check,
   Loader2,
-  Sparkles,
+  Info,
   Database,
   AlertCircle,
   RotateCcw,
@@ -12,6 +12,7 @@ import {
   Layers,
 } from 'lucide-react';
 import type { LandmarkGroups } from '../types';
+import { ApiService } from '../services/apiService';
 
 interface RecordSignModalProps {
   isOpen: boolean;
@@ -43,6 +44,9 @@ export const RecordSignModal: React.FC<RecordSignModalProps> = ({
   const [existingSamples, setExistingSamples] = useState<CustomSampleItem[]>([]);
   const [totalSamplesCount, setTotalSamplesCount] = useState<number>(0);
   const [isLoadingSamples, setIsLoadingSamples] = useState<boolean>(false);
+  const [feedbackCount, setFeedbackCount] = useState<number>(0);
+  const [isRetraining, setIsRetraining] = useState<boolean>(false);
+  const [retrainMessage, setRetrainMessage] = useState<string>('');
 
   // Buffer to accumulate the 30 frames of landmarks
   const framesBufferRef = useRef<Array<{
@@ -52,17 +56,28 @@ export const RecordSignModal: React.FC<RecordSignModalProps> = ({
   }>>([]);
   const recordingTimerRef = useRef<number | null>(null);
   const countdownTimerRef = useRef<number | null>(null);
+  const currentLandmarksRef = useRef<LandmarkGroups | undefined>(currentLandmarks);
+  const labelRef = useRef<string>(label);
 
-  // Fetch list of custom samples from backend
+  useEffect(() => {
+    currentLandmarksRef.current = currentLandmarks;
+  }, [currentLandmarks]);
+
+  useEffect(() => {
+    labelRef.current = label;
+  }, [label]);
+
+  // Fetch list of custom samples & active learning feedback count from backend
   const fetchCustomSamples = async () => {
     setIsLoadingSamples(true);
     try {
-      const res = await fetch('/api/v1/dataset/custom_samples');
-      if (res.ok) {
-        const data = await res.json();
-        setExistingSamples(data.samples || []);
-        setTotalSamplesCount(data.total_samples || 0);
-      }
+      const [data, fb] = await Promise.all([
+        ApiService.fetchCustomSamples(),
+        ApiService.fetchFeedbackStatus().catch(() => ({ total_samples: 0 })),
+      ]);
+      setExistingSamples(data.samples || []);
+      setTotalSamplesCount(data.total_samples || 0);
+      setFeedbackCount(fb.total_samples || 0);
     } catch {
       // Backend may be offline or in mock test
     } finally {
@@ -70,17 +85,49 @@ export const RecordSignModal: React.FC<RecordSignModalProps> = ({
     }
   };
 
+  const handleRetrainActiveLearning = async () => {
+    setIsRetraining(true);
+    setRetrainMessage('');
+    try {
+      const res = await ApiService.triggerRetrain(5, 1, true);
+      setRetrainMessage(res?.message || 'Active learning weights updated & hot-reloaded.');
+      await fetchCustomSamples();
+    } catch (err: any) {
+      setRetrainMessage(err?.message || 'Retraining requires at least 1 feedback sample.');
+    } finally {
+      setIsRetraining(false);
+    }
+  };
+
   useEffect(() => {
-    if (isOpen) {
-      fetchCustomSamples();
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+      return;
+    }
+
+    let isMounted = true;
+    framesBufferRef.current = [];
+    Promise.resolve().then(() => {
+      if (!isMounted) return;
       setRecordingState('idle');
       setCapturedFrames(0);
       setStatusMessage('');
-      framesBufferRef.current = [];
-    } else {
-      if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
-      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
-    }
+      void fetchCustomSamples();
+    });
+
+    return () => {
+      isMounted = false;
+    };
   }, [isOpen]);
 
   // Start 3-2-1 Countdown
@@ -129,10 +176,11 @@ export const RecordSignModal: React.FC<RecordSignModalProps> = ({
     if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
 
     recordingTimerRef.current = window.setInterval(() => {
-      // Snapshot current landmarks from props/stream
-      const rh = currentLandmarks?.right_hand || null;
-      const lh = currentLandmarks?.left_hand || null;
-      const pose = currentLandmarks?.pose || null;
+      // Read latest streamed landmarks from ref to avoid capturing stale click-time frames
+      const latest = currentLandmarksRef.current;
+      const rh = latest?.right_hand || null;
+      const lh = latest?.left_hand || null;
+      const pose = latest?.pose || null;
 
       framesBufferRef.current.push({
         right_hand: rh,
@@ -156,12 +204,25 @@ export const RecordSignModal: React.FC<RecordSignModalProps> = ({
     setStatusMessage('Compressing and saving 30-frame sequence to data/processed/...');
 
     try {
+      const activeHandFrames = framesBufferRef.current.filter(
+        (f) =>
+          (Array.isArray(f.right_hand) && f.right_hand.length >= 21) ||
+          (Array.isArray(f.left_hand) && f.left_hand.length >= 21)
+      ).length;
+      if (activeHandFrames < 6) {
+        setRecordingState('error');
+        setStatusMessage(
+          `Only ${activeHandFrames}/30 frames detected hands. Keep hands clearly visible in frame and try again.`
+        );
+        return;
+      }
+
       const payload = {
-        label: label.trim().toLowerCase().replace(/\s+/g, '_'),
+        label: labelRef.current.trim().toLowerCase().replace(/\s+/g, '_'),
         landmarks_sequence: framesBufferRef.current,
       };
 
-      const res = await fetch('/api/v1/dataset/record_sample', {
+      const res = await fetch(`${ApiService.getBaseUrl()}/api/v1/dataset/record_sample`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -214,7 +275,7 @@ export const RecordSignModal: React.FC<RecordSignModalProps> = ({
         <div className="modal-body">
           {/* Instructions Card */}
           <div className="record-intro-card">
-            <Sparkles size={16} className="text-primary" />
+            <Info size={16} className="text-primary" />
             <p>
               Record a custom 30-frame ISL gesture (164-D Spatiotemporal representation).
               Samples are stored in <code>data/processed/</code> for training custom sequence models.
@@ -378,6 +439,26 @@ export const RecordSignModal: React.FC<RecordSignModalProps> = ({
             ) : (
               <span className="empty-samples-hint">No custom samples recorded yet. Record your first gesture above!</span>
             )}
+
+            <div className="dataset-drawer-header" style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle, rgba(255,255,255,0.08))' }}>
+              <div className="drawer-title-row">
+                <Layers size={14} className="text-primary" />
+                <span className="drawer-title">Active Learning Queue:</span>
+                <span className="dataset-count-badge">{feedbackCount} Corrections</span>
+              </div>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={handleRetrainActiveLearning}
+                disabled={isRetraining || feedbackCount === 0}
+                title="Fine-tune recognizer on collected user corrections"
+                style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+              >
+                {isRetraining ? <Loader2 size={12} className="spinner-icon" /> : <RotateCcw size={12} />}
+                <span>{isRetraining ? 'Retraining...' : 'Retrain Weights'}</span>
+              </button>
+            </div>
+            {retrainMessage && <span className="empty-samples-hint">{retrainMessage}</span>}
           </div>
         </div>
       </div>

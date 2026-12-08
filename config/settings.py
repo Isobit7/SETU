@@ -93,13 +93,19 @@ class SequenceSettings:
     cooldown_ms: int = field(default_factory=lambda: get_env_int("COOLDOWN_MS", 350))
 
 
+def _parse_cors_origins() -> list[str]:
+    raw = os.getenv("SETU_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+    origins = [o.strip() for o in raw.split(",") if o.strip()]
+    return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
 @dataclass(frozen=True)
 class ServerSettings:
     """Settings governing the FastAPI server and WebSocket connections."""
     host: str = field(default_factory=lambda: os.getenv("SETU_HOST", "127.0.0.1"))
     port: int = field(default_factory=lambda: get_env_int("SETU_PORT", 8000))
     log_level: str = field(default_factory=lambda: os.getenv("SETU_LOG_LEVEL", "INFO"))
-    cors_origins: list[str] = field(default_factory=lambda: ["*"])
+    cors_origins: list[str] = field(default_factory=_parse_cors_origins)
 
 
 @dataclass(frozen=True)

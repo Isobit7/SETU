@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Award,
   CheckCircle2,
   ChevronRight,
   RotateCcw,
   Target,
-  Sparkles,
+  Activity,
   Volume2,
   X,
   PlayCircle,
@@ -14,7 +14,6 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import type { RecognitionPayload } from '../types';
-import { Practice3DHandViewer } from './Practice3DHandViewer';
 import { Avatar3DViewer } from './Avatar3DViewer';
 
 export interface PracticeStudioProps {
@@ -27,113 +26,128 @@ const ALPHABET_LIST = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 const ALPHABET_GUIDES: Record<string, { desc: string; tips: string; isTwoHanded?: boolean }> = {
   A: {
-    desc: 'Form a closed fist with your dominant hand. Keep thumb straight upright against index knuckle.',
-    tips: 'Ensure other four fingers are completely folded into palm.',
+    desc: 'Dual-Hand ISL A: Form closed fists on both hands and press upright thumbs together at chest center.',
+    tips: 'Keep both hands visible inside the camera frame.',
+    isTwoHanded: true,
   },
   B: {
-    desc: 'Dual-Hand Sign: Hold left hand flat upright with palm facing you; tap flat right hand fingertips against left palm.',
-    tips: 'Bring both hands into camera view so contact is visible.',
+    desc: 'Dual-Hand ISL B: Curve both hands into thumb-index loops and bring fingertips together upright.',
+    tips: 'Drag the 3D Hand Close-Up model to see both thumb-index rings clearly.',
     isTwoHanded: true,
   },
   C: {
-    desc: 'Curve thumb and four fingers into an open semi-circular "C" arch facing forward.',
-    tips: 'Keep a clear 2-inch gap between fingertips and thumb tip. Use Side Profile view on 3D model to inspect curve!',
+    desc: 'Curve thumb and four fingers into an open semi-circular "C" arch facing sideways.',
+    tips: 'Keep a clear curved opening between fingertips and thumb tip.',
   },
   D: {
-    desc: 'Dual-Hand Sign: Left index points straight up (stem); right index and thumb touch left index to form the round loop.',
+    desc: 'Dual-Hand ISL D: Left index points straight up (stem); right index and thumb curve to enclose the D-bow.',
     tips: 'Hold both hands steady at chest height.',
     isTwoHanded: true,
   },
   E: {
-    desc: 'Curl all four fingers downward so tips rest lightly on top edge of folded thumb.',
-    tips: 'Keep fingers tightly grouped together.',
+    desc: 'Dual-Hand ISL E: Left index stands upright while right curved index hooks diagonally across top.',
+    tips: 'Keep the remaining fingers curled.',
+    isTwoHanded: true,
   },
   F: {
-    desc: 'Touch index fingertip to thumb tip forming a circle; keep middle, ring, and pinky standing tall.',
-    tips: 'Similar to the classic "OK" gesture.',
+    desc: 'Dual-Hand ISL F: Place right index and middle fingers perpendicularly across left index and middle fingers.',
+    tips: 'Rotate the 3D Hand Close-Up view to inspect the perpendicular crossing.',
+    isTwoHanded: true,
   },
   G: {
-    desc: 'Extend index and thumb horizontally forward in parallel, pointing sideways.',
-    tips: 'Keep middle, ring, and pinky folded.',
+    desc: 'Dual-Hand ISL G: Close both fists and stack your right fist on top of your left fist.',
+    tips: 'Keep thumbs facing upward/inward cleanly.',
+    isTwoHanded: true,
   },
   H: {
-    desc: 'Extend index and middle fingers together horizontally forward like a horizontal bar.',
-    tips: 'Keep both fingers closed side-by-side.',
+    desc: 'Dual-Hand ISL H: Hold left palm open facing upward and sweep right flat palm smoothly across it.',
+    tips: 'Keep both open palms clearly visible.',
+    isTwoHanded: true,
   },
   I: {
     desc: 'Form a closed fist with dominant hand and extend only the pinky straight up.',
-    tips: 'Thumb folds across index and middle fingers.',
+    tips: 'Tuck thumb over folded index, middle, and ring fingers.',
   },
   J: {
-    desc: 'Extend pinky straight up, then trace a gentle "J" curve in the air.',
-    tips: 'Keep wrist relaxed.',
+    desc: 'Dual-Hand ISL J: Trace a curved J arc with right index finger down onto open left palm.',
+    tips: 'Follow the 3D motion trail curve.',
+    isTwoHanded: true,
   },
   K: {
-    desc: 'Extend index straight up; angle middle finger forward with thumb placed between them.',
-    tips: 'Thumb supports middle finger joint.',
+    desc: 'Dual-Hand ISL K: Point left index straight upright; hook right index knuckle against mid-stem.',
+    tips: 'Keep left index vertical as anchor.',
+    isTwoHanded: true,
   },
   L: {
     desc: 'Extend index finger straight up and thumb outward at 90 degrees to form an "L".',
-    tips: 'Fingers should form a sharp right angle.',
+    tips: 'Form a crisp 90-degree corner.',
   },
   M: {
-    desc: 'Fold three fingers (index, middle, ring) tightly over tucked thumb.',
-    tips: 'Only thumb tip peeks out beneath ring finger.',
+    desc: 'Dual-Hand ISL M: Lay three right fingers (index, middle, ring) diagonally across flat open left palm.',
+    tips: 'Three fingers = M; two fingers = N.',
+    isTwoHanded: true,
   },
   N: {
-    desc: 'Fold two fingers (index and middle) tightly over tucked thumb.',
-    tips: 'Thumb tip peeks out between middle and ring finger.',
+    desc: 'Dual-Hand ISL N: Lay two right fingers (index, middle) diagonally across flat open left palm.',
+    tips: 'Only index & middle rest on the palm (contrast with M).',
+    isTwoHanded: true,
   },
   O: {
-    desc: 'Curve all fingertips to meet thumb tip, forming a hollow circle ("O").',
-    tips: 'Fingers should touch gently without collapsing.',
+    desc: 'Curve all fingertips smoothly to touch thumb tip, forming a hollow circle ("O").',
+    tips: 'Fingertips meet thumb cleanly at center.',
   },
   P: {
-    desc: 'Dual-Hand Sign: Left index points straight up; right index and thumb form an upper loop touching left fingertip.',
-    tips: 'Keep left index steady as the vertical anchor.',
+    desc: 'Dual-Hand ISL P: Left index points straight up; right thumb-index loop touches left fingertip.',
+    tips: 'Keep left index upright and steady.',
     isTwoHanded: true,
   },
   Q: {
-    desc: 'Dual-Hand Sign: Left hand forms a circle; right index points straight down through the circle.',
-    tips: 'Align right finger through the center of left loop.',
+    desc: 'Dual-Hand ISL Q: Form an O-ring with your left hand and hook right index into the base of the ring.',
+    tips: 'Keep both hands clearly centered.',
     isTwoHanded: true,
   },
   R: {
-    desc: 'Cross middle finger over index finger; fold ring and pinky into palm.',
-    tips: 'Keep thumb folded over ring finger.',
+    desc: 'Dual-Hand ISL R: Curl right index into a hook and place it inside your flat upward-facing left palm.',
+    tips: 'Inspect the 3D Side angle to see the hooked index on palm.',
+    isTwoHanded: true,
   },
   S: {
-    desc: 'Make a tight fist with thumb wrapped across the front of all folded fingers.',
-    tips: 'Contrast with "A" where thumb is beside the fingers.',
+    desc: 'Dual-Hand ISL S: Form loose fists on both hands and interlock both pinky fingers cleanly.',
+    tips: 'Hold fists level at chest height.',
+    isTwoHanded: true,
   },
   T: {
-    desc: 'Dual-Hand Sign: Left index stands straight up; right index rests horizontally across top of left index.',
-    tips: 'Forms a clean cross/T-bar.',
+    desc: 'Dual-Hand ISL T: Point left index straight up; place horizontal right index across top tip forming a T.',
+    tips: 'Keep right index horizontal over left index tip.',
     isTwoHanded: true,
   },
   U: {
-    desc: 'Hold index and middle fingers together pointing straight up, closed side-by-side.',
-    tips: 'Ensure fingers are touching, not spread.',
+    desc: 'Extend index and middle fingers straight up pressed tightly together.',
+    tips: 'Keep fingers touching together (contrast with spread V).',
   },
   V: {
-    desc: 'Extend index and middle fingers straight up and spread apart in a "V" shape (peace sign).',
-    tips: 'Spread fingers wide apart.',
+    desc: 'Extend index and middle fingers straight up and spread wide apart into a sharp "V".',
+    tips: 'Keep clear V separation between index and middle.',
   },
   W: {
-    desc: 'Extend index, middle, and ring fingers upright and spread apart in a "W" shape.',
-    tips: 'Thumb holds pinky tip down.',
+    desc: 'Dual-Hand ISL W: Angle both open hands outward and interlock splayed fingers cleanly at chest center.',
+    tips: 'Keep fingers visibly spread and interlaced.',
+    isTwoHanded: true,
   },
   X: {
-    desc: 'Curl index finger into a hooked shape; keep other fingers closed.',
-    tips: 'Looks like a small pirate hook.',
+    desc: 'Dual-Hand ISL X: Extend both index fingers and cross them diagonally at center forming an X.',
+    tips: 'Curl middle, ring, and pinky fingers inward.',
+    isTwoHanded: true,
   },
   Y: {
-    desc: 'Extend thumb and pinky outwards (shaka sign); fold middle three fingers into palm.',
-    tips: 'Keep wrist centered in camera.',
+    desc: 'Dual-Hand ISL Y: Spread left thumb and index wide; place right index into the web between them.',
+    tips: 'Keep left palm open toward camera.',
+    isTwoHanded: true,
   },
   Z: {
-    desc: 'Extend index finger and trace the letter "Z" in the air.',
-    tips: 'Draw two horizontal lines connected by a diagonal.',
+    desc: 'Dual-Hand ISL Z: Hold left flat palm upright and touch slanted right flat palm edge against it.',
+    tips: 'Inspect the 3D Hand Close-Up to see the slanted contact.',
+    isTwoHanded: true,
   },
 };
 
@@ -188,13 +202,15 @@ const playSuccessChime = () => {
   }
 };
 
+const NUMERALS_LIST = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
 export const PracticeStudio: React.FC<PracticeStudioProps> = ({
   currentResult,
   onSpeak,
   onClose,
 }) => {
-  const [mode, setMode] = useState<'alphabet' | 'phrases'>('alphabet');
-  const [viewerMode, setViewerMode] = useState<'hand' | 'avatar'>('hand');
+  const [mode, setMode] = useState<'alphabet' | 'phrases' | 'numerals'>('alphabet');
+  const [viewerMode, setViewerMode] = useState<'hand_3d' | 'avatar'>('hand_3d');
   const [selectedTarget, setSelectedTarget] = useState<string>('A');
   const [streak, setStreak] = useState<number>(0);
   const [holdProgress, setHoldProgress] = useState<number>(0);
@@ -219,29 +235,25 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
 
   // Hold timer: User must hold the correct sign steady for ~1.0s to score
   useEffect(() => {
-    let timer: number | null = null;
-    if (isMatch && !isSuccess) {
-      timer = window.setInterval(() => {
-        setHoldProgress((prev) => {
-          if (prev >= 100) {
-            setIsSuccess(true);
-            setStreak((s) => s + 1);
-            playSuccessChime();
-            if (onSpeak) onSpeak(`Correct! That is ${selectedTarget}!`);
-            return 100;
-          }
-          return prev + 20;
-        });
-      }, 140);
-    } else if (!isMatch && !isSuccess) {
-      setHoldProgress(0);
-    }
+    if (!isMatch || isSuccess) return;
+    let progress = 0;
+    const timer = window.setInterval(() => {
+      progress = Math.min(100, progress + 20);
+      setHoldProgress(progress);
+      if (progress >= 100) {
+        window.clearInterval(timer);
+        setIsSuccess(true);
+        setStreak((s) => s + 1);
+        playSuccessChime();
+        if (onSpeak) onSpeak(`Correct! That is ${selectedTarget}!`);
+      }
+    }, 140);
     return () => {
-      if (timer) clearInterval(timer);
+      window.clearInterval(timer);
     };
   }, [isMatch, isSuccess, selectedTarget, onSpeak]);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     if (autoAdvanceTimeoutRef.current) {
       clearTimeout(autoAdvanceTimeoutRef.current);
       autoAdvanceTimeoutRef.current = null;
@@ -249,15 +261,16 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
     setIsSuccess(false);
     setHoldProgress(0);
 
-    if (mode === 'alphabet') {
+    if (mode === 'alphabet' || mode === 'numerals') {
+      const pool = mode === 'alphabet' ? ALPHABET_LIST : NUMERALS_LIST;
       if (isShuffle) {
-        const nextLetters = ALPHABET_LIST.filter((l) => l !== selectedTarget);
-        const randomLetter = nextLetters[Math.floor(Math.random() * nextLetters.length)];
-        setSelectedTarget(randomLetter);
+        const nextItems = pool.filter((l) => l !== selectedTarget);
+        const randomItem = nextItems[Math.floor(Math.random() * nextItems.length)];
+        setSelectedTarget(randomItem);
       } else {
-        const idx = ALPHABET_LIST.indexOf(selectedTarget);
-        const nextIdx = (idx + 1) % ALPHABET_LIST.length;
-        setSelectedTarget(ALPHABET_LIST[nextIdx]);
+        const idx = pool.indexOf(selectedTarget);
+        const nextIdx = (idx + 1) % pool.length;
+        setSelectedTarget(pool[nextIdx]);
       }
     } else {
       if (isShuffle) {
@@ -270,7 +283,7 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
         setSelectedTarget(COMMON_SIGNS[nextIdx].label);
       }
     }
-  };
+  }, [mode, isShuffle, selectedTarget]);
 
   // Auto-advance trigger after success
   useEffect(() => {
@@ -284,7 +297,9 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
         clearTimeout(autoAdvanceTimeoutRef.current);
       }
     };
-  }, [isSuccess, autoAdvance]);
+  }, [isSuccess, autoAdvance, handleNext]);
+
+  const displayHoldProgress = isSuccess ? 100 : isMatch ? holdProgress : 0;
 
   const handleReset = () => {
     setStreak(0);
@@ -292,7 +307,8 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
     setHoldProgress(0);
   };
 
-  const isDualHandedAlphabet = mode === 'alphabet' && 'BDPTQ'.includes(selectedTarget);
+  const isDualHandedAlphabet =
+    mode === 'alphabet' && Boolean(ALPHABET_GUIDES[selectedTarget]?.isTwoHanded);
 
   return (
     <div className={`practice-studio-card ${isSuccess ? 'practice-success-state' : ''}`}>
@@ -300,18 +316,17 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
       <div className="practice-header">
         <div className="practice-header-left">
           <div className="practice-icon-wrap" aria-hidden="true">
-            <Target size={16} className="text-cyan" />
+            <Target size={15} />
           </div>
           <div className="practice-title-group">
             <h3 className="practice-title">Practice Studio</h3>
-            <span className="practice-badge">Live AI Scoring</span>
           </div>
         </div>
 
         <div className="practice-header-right">
-          <div className="practice-streak-pill" title="Consecutive correct signs held">
-            <Award size={13} className="text-amber" />
-            <span>Streak: <strong>{streak}</strong></span>
+          <div className="practice-streak-pill" title="Consecutive matched signs">
+            <Award size={13} />
+            <span className="metric-value">Streak {streak}</span>
           </div>
 
           <button
@@ -369,6 +384,20 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
           >
             Conversational Signs
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'numerals'}
+            className={`practice-tab-btn ${mode === 'numerals' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('numerals');
+              setSelectedTarget('0');
+              setIsSuccess(false);
+              setHoldProgress(0);
+            }}
+          >
+            Numbers (0–9)
+          </button>
         </div>
 
         <div className="practice-toggles-group">
@@ -398,21 +427,21 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
 
       {/* 3. Horizontal Target Selector Carousel */}
       <div className="practice-chips-scroll" role="radiogroup" aria-label="Select Target Sign">
-        {mode === 'alphabet'
-          ? ALPHABET_LIST.map((letter) => (
+        {mode === 'alphabet' || mode === 'numerals'
+          ? (mode === 'alphabet' ? ALPHABET_LIST : NUMERALS_LIST).map((item) => (
               <button
-                key={letter}
+                key={item}
                 type="button"
                 role="radio"
-                aria-checked={selectedTarget === letter}
+                aria-checked={selectedTarget === item}
                 onClick={() => {
-                  setSelectedTarget(letter);
+                  setSelectedTarget(item);
                   setIsSuccess(false);
                   setHoldProgress(0);
                 }}
-                className={`practice-chip ${selectedTarget === letter ? 'active' : ''}`}
+                className={`practice-chip ${selectedTarget === item ? 'active' : ''}`}
               >
-                {letter}
+                {item}
               </button>
             ))
           : COMMON_SIGNS.map((s) => (
@@ -446,41 +475,49 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
         </div>
 
         <div className="challenge-target-name">
-          {mode === 'alphabet' ? `Letter ${selectedTarget}` : selectedTarget}
+          {mode === 'alphabet'
+            ? `Letter ${selectedTarget}`
+            : mode === 'numerals'
+            ? `Number ${selectedTarget}`
+            : selectedTarget}
         </div>
 
-        {/* 3D Skeletal Perspective Rigged Hand / Avatar Model Demonstration */}
+        {/* Interactive 3D WebGL Hand Close-Up & Upper-Body Signer Switcher */}
         <div className="practice-model-switcher">
-          <span className="practice-model-label">Model:</span>
+          <span className="practice-model-label">3D View:</span>
           <div className="practice-model-toggle-group">
             <button
               type="button"
-              className={`practice-model-btn ${viewerMode === 'hand' ? 'active' : ''}`}
-              onClick={() => setViewerMode('hand')}
+              className={`practice-model-btn ${viewerMode === 'hand_3d' ? 'active' : ''}`}
+              onClick={() => setViewerMode('hand_3d')}
             >
-              3D Hand Rig
+              3D Hand Close-Up
             </button>
             <button
               type="button"
               className={`practice-model-btn ${viewerMode === 'avatar' ? 'active' : ''}`}
               onClick={() => setViewerMode('avatar')}
             >
-              Humanoid Avatar
+              3D Signer Avatar
             </button>
           </div>
         </div>
 
-        {viewerMode === 'hand' ? (
-          <Practice3DHandViewer sign={selectedTarget} />
-        ) : (
-          <div className="practice-avatar-container">
-            <Avatar3DViewer currentSign={selectedTarget} isTwoHanded={isDualHandedAlphabet} />
-          </div>
-        )}
+        <div className="practice-avatar-container">
+          <Avatar3DViewer
+            currentSign={selectedTarget}
+            isTwoHanded={mode === 'alphabet' && isDualHandedAlphabet ? true : undefined}
+            cameraPreset={viewerMode === 'hand_3d' ? 'hand_zoom' : 'front'}
+            minHeight={290}
+            enableHeadMovement={true}
+          />
+        </div>
 
         <p className="challenge-instruction">
           {mode === 'alphabet'
             ? ALPHABET_GUIDES[selectedTarget]?.desc || `Hold your hand in canonical ISL pose for "${selectedTarget}".`
+            : mode === 'numerals'
+            ? `Form single-hand ISL numeral "${selectedTarget}" clearly in front of the camera.`
             : COMMON_SIGNS.find((s) => s.label === selectedTarget)?.desc}
         </p>
 
@@ -533,10 +570,10 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
         </div>
 
         {/* Dynamic Hold Gauge Progress Bar */}
-        <div className="practice-hold-bar" role="progressbar" aria-valuenow={holdProgress} aria-valuemin={0} aria-valuemax={100}>
+        <div className="practice-hold-bar" role="progressbar" aria-valuenow={displayHoldProgress} aria-valuemin={0} aria-valuemax={100}>
           <div
             className={`practice-hold-fill ${isSuccess ? 'completed' : isMatch ? 'filling' : 'empty'}`}
-            style={{ width: `${holdProgress}%` }}
+            style={{ width: `${displayHoldProgress}%` }}
           />
         </div>
 
@@ -545,12 +582,12 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
           {isSuccess ? (
             <div className="status-success-banner">
               <CheckCircle2 size={15} className="text-emerald" />
-              <span>Perfect! Streak +1 {autoAdvance ? '• Next sign in 1s...' : ''}</span>
+              <span>Matched — Streak +1{autoAdvance ? ' · Advancing' : ''}</span>
             </div>
           ) : isMatch ? (
             <div className="status-matching-banner">
-              <Sparkles size={14} className="text-cyan animate-spin" />
-              <span>Matching! Hold steady to score ({holdProgress}%)...</span>
+              <Activity size={14} className="text-primary" />
+              <span className="metric-value">Hold steady to score ({displayHoldProgress}%)</span>
             </div>
           ) : (
             <span className="status-waiting-text">

@@ -73,7 +73,7 @@ export class ApiService {
           : 'http://localhost:8000');
 
   public static setBaseUrl(url: string) {
-    this.baseUrl = url.replace(/\/$/, '');
+    this.baseUrl = url.replace(/\/+$/, '');
   }
 
   public static getBaseUrl(): string {
@@ -185,7 +185,7 @@ export class ApiService {
           try {
             const data = JSON.parse(xhr.responseText);
             resolve(data);
-          } catch (e) {
+          } catch {
             reject(new Error('Failed to parse server response.'));
           }
         } else {
@@ -238,17 +238,72 @@ export class ApiService {
   /**
    * Translate ISL gloss tokens to fluent English and multilingual Indic text
    */
-  public static async translateGloss(tokens: string[], isQuestion: boolean = false): Promise<{
+  public static async translateGloss(
+    tokens: string[],
+    isQuestion: boolean = false,
+    facialIntent: string = 'neutral'
+  ): Promise<{
     input_tokens: string[];
     translations: Record<string, string>;
     canonical_match: boolean;
     fluent_english: string;
     rule_applied?: string;
+    facial_intent?: string;
   }> {
     return this.request<any>('/api/v1/nlp/translate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tokens, is_question: isQuestion }),
+      body: JSON.stringify({ tokens, is_question: isQuestion, facial_intent: facialIntent }),
     });
+  }
+
+  /**
+   * Lightweight model matrix summary without heavy per-layer weight arrays
+   */
+  public static async fetchMatricesSummary(): Promise<any> {
+    return this.request<any>('/api/v1/models/matrices?summary=true');
+  }
+
+  /**
+   * Submit active learning feedback correction sample (PROB-25)
+   */
+  public static async submitFeedback(payload: {
+    label: string;
+    predicted_label?: string;
+    feature_vector?: number[];
+    source?: string;
+    user_consent?: boolean;
+  }): Promise<{ success: boolean; message: string; label?: string; filename?: string }> {
+    return this.request<any>('/api/v1/dataset/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Fetch stored active learning feedback samples count & list
+   */
+  public static async fetchFeedbackStatus(): Promise<{
+    total_samples: number;
+    samples: Array<{ filename: string; label: string; predicted_label?: string; source?: string; created_time: number }>;
+    labels?: string[];
+  }> {
+    return this.request<any>('/api/v1/dataset/feedback');
+  }
+
+  /**
+   * Trigger active learning incremental retraining and weight hot-reload
+   */
+  public static async triggerRetrain(epochs = 5, minSamples = 1, hotReload = true): Promise<any> {
+    return this.request<any>(
+      '/api/v1/dataset/retrain',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ epochs, min_samples: minSamples, hot_reload: hotReload }),
+      },
+      30000
+    );
   }
 }

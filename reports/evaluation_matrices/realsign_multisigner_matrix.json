@@ -1,22 +1,296 @@
 {
   "model_id": "realsign_multisigner",
-  "name": "realsign_multisigner.onnx",
-  "task": "General Sign / Multimodal Processing",
-  "architecture_type": ".ONNX Model",
+  "name": "RealSign Multi-Signer ONNX Edge Model",
+  "task": "Edge-Optimized Two-Handed ISL Alphabet (A\u2013Z)",
+  "architecture_type": "ONNX Runtime Graph (126->256->128->26, 276.2 KB)",
   "file_name": "realsign_multisigner.onnx",
   "file_path": "models\\weights\\realsign_multisigner.onnx",
-  "file_size_bytes": 109461,
-  "file_size_formatted": "106.90 KB",
-  "last_modified": "2026-11-06T09:49:58.703538+00:00",
+  "file_size_bytes": 282780,
+  "file_size_formatted": "276.15 KB",
+  "last_modified": "2026-12-02T14:24:08.757279+00:00",
   "status": "active",
-  "total_parameters": 26972,
-  "weights_parameters": 26900,
-  "biases_parameters": 72,
-  "layers_count": 8,
-  "hyperparameters": {},
-  "evaluation_metrics": {},
-  "layers": [],
+  "total_parameters": 70298,
+  "weights_parameters": 69504,
+  "biases_parameters": 794,
+  "layers_count": 14,
+  "hyperparameters": {
+    "learning_rate": 0.001,
+    "optimizer": "AdamW",
+    "runtime": "ONNX Runtime"
+  },
+  "evaluation_metrics": {
+    "test_accuracy": 0.9539,
+    "macro_f1": 0.9523,
+    "onnx_size_kb": 276.15,
+    "macro_precision": 0.9565,
+    "macro_recall": 0.9517,
+    "latency_onnx_ms": 0.046
+  },
+  "layers": [
+    {
+      "name": "net.0.weight",
+      "param_type": "weight",
+      "shape": [
+        256,
+        126
+      ],
+      "dtype": "float32",
+      "numel": 32256,
+      "mean": 0.01096,
+      "std": 0.205197,
+      "min": -1.370107,
+      "max": 1.497816,
+      "l2_norm": 36.905315,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.0.bias",
+      "param_type": "bias",
+      "shape": [
+        256
+      ],
+      "dtype": "float32",
+      "numel": 256,
+      "mean": 0.006454,
+      "std": 0.052174,
+      "min": -0.098032,
+      "max": 0.110892,
+      "l2_norm": 0.839529,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.1.weight",
+      "param_type": "weight",
+      "shape": [
+        256
+      ],
+      "dtype": "float32",
+      "numel": 256,
+      "mean": 0.844521,
+      "std": 0.083664,
+      "min": 0.60697,
+      "max": 1.061682,
+      "l2_norm": 13.578216,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.1.bias",
+      "param_type": "bias",
+      "shape": [
+        256
+      ],
+      "dtype": "float32",
+      "numel": 256,
+      "mean": -0.576101,
+      "std": 0.134126,
+      "min": -0.941589,
+      "max": -0.214419,
+      "l2_norm": 9.463189,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.1.running_mean",
+      "param_type": "running_mean",
+      "shape": [
+        256
+      ],
+      "dtype": "float32",
+      "numel": 256,
+      "mean": -0.582344,
+      "std": 0.242082,
+      "min": -2.016693,
+      "max": -0.131925,
+      "l2_norm": 10.08761,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.1.running_var",
+      "param_type": "running_var",
+      "shape": [
+        256
+      ],
+      "dtype": "float32",
+      "numel": 256,
+      "mean": 0.42666,
+      "std": 0.259931,
+      "min": 0.096868,
+      "max": 2.285156,
+      "l2_norm": 7.989411,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.4.weight",
+      "param_type": "weight",
+      "shape": [
+        128,
+        256
+      ],
+      "dtype": "float32",
+      "numel": 32768,
+      "mean": -0.04145,
+      "std": 0.191072,
+      "min": -1.278117,
+      "max": 0.601448,
+      "l2_norm": 35.391685,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.4.bias",
+      "param_type": "bias",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": -0.00423,
+      "std": 0.035595,
+      "min": -0.07557,
+      "max": 0.072439,
+      "l2_norm": 0.403981,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.5.weight",
+      "param_type": "weight",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": 1.655833,
+      "std": 0.120808,
+      "min": 1.339202,
+      "max": 1.914218,
+      "l2_norm": 18.78302,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.5.bias",
+      "param_type": "bias",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": -0.425778,
+      "std": 0.176489,
+      "min": -0.794863,
+      "max": 0.017962,
+      "l2_norm": 5.211578,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.5.running_mean",
+      "param_type": "running_mean",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": -1.210276,
+      "std": 0.577393,
+      "min": -2.252708,
+      "max": 0.537997,
+      "l2_norm": 15.160143,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.5.running_var",
+      "param_type": "running_var",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": 1.756968,
+      "std": 0.320388,
+      "min": 1.079758,
+      "max": 2.830929,
+      "l2_norm": 20.203075,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.7.weight",
+      "param_type": "weight",
+      "shape": [
+        26,
+        128
+      ],
+      "dtype": "float32",
+      "numel": 3328,
+      "mean": -0.04984,
+      "std": 0.293345,
+      "min": -0.987384,
+      "max": 0.837732,
+      "l2_norm": 17.162712,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "net.7.bias",
+      "param_type": "bias",
+      "shape": [
+        26
+      ],
+      "dtype": "float32",
+      "numel": 26,
+      "mean": -0.007575,
+      "std": 0.117642,
+      "min": -0.280964,
+      "max": 0.130351,
+      "l2_norm": 0.589479,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    }
+  ],
   "checkpoint_metadata": {
-    "format": "ONNX Runtime Graph"
+    "format": "ONNX Runtime Graph",
+    "test_accuracy": 0.9539,
+    "macro_f1": 0.9523,
+    "macro_precision": 0.9565,
+    "macro_recall": 0.9517,
+    "num_classes": 26,
+    "classes": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J",
+      "K",
+      "L",
+      "M",
+      "N",
+      "O",
+      "P",
+      "Q",
+      "R",
+      "S",
+      "T",
+      "U",
+      "V",
+      "W",
+      "X",
+      "Y",
+      "Z"
+    ],
+    "trained_at": "2026-12-02T14:24:08.659464+00:00",
+    "companion_checkpoint": "realsign_multisigner_mlp.pth"
   }
 }

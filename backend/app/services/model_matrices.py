@@ -35,28 +35,45 @@ ALIAS_MATRICES_DIR = REPORTS_DIR / "model_matrices"
 KNOWN_MODEL_METADATA = {
     "realsign_26class_mlp": {
         "name": "RealSign 26-Class Alphabet PyTorch MLP",
-        "task": "Two-Handed ISL Alphabet Recognition (A–Z)",
-        "architecture_type": "3-Layer BatchNorm MLP",
+        "task": "Two-Handed ISL Alphabet Recognition (A–Z, Multi-Signer Unified)",
+        "architecture_type": "3-Layer BatchNorm MLP (126->208->96->26)",
         "input_dim": 126,
         "classes_count": 26,
         "classes": [chr(i) for i in range(ord('A'), ord('Z') + 1)],
         "hyperparameters": {
             "learning_rate": 0.001,
-            "optimizer": "Adam",
+            "optimizer": "AdamW",
             "loss_function": "CrossEntropyLoss",
-            "epochs": 30,
-            "batch_size": 64,
-            "dropout": 0.2,
-            "weight_decay": 0.0,
+            "epochs": 35,
+            "batch_size": 128,
+            "dropout": 0.16,
+            "weight_decay": 0.0001,
             "device": "CUDA / CPU",
         },
         "evaluation_metrics": {
-            "test_accuracy": 0.9830,
-            "macro_f1": 0.9836,
-            "precision": 0.9843,
-            "recall": 0.9840,
-            "latency_cpu_ms": 0.152,
-            "latency_onnx_us": 15.5,
+            "test_accuracy": 0.9453,
+            "macro_f1": 0.9446,
+            "precision": 0.9498,
+            "recall": 0.9436,
+        },
+    },
+    "include_no_cnn_lstm": {
+        "name": "AI4Bharat INCLUDE 263-Sign Video LSTM",
+        "task": "Isolated Full-Video Dictionary Recognition (263 Concepts)",
+        "architecture_type": "5-Layer Bidirectional LSTM (134->256x2->263)",
+        "input_dim": 134,
+        "sequence_length": 200,
+        "classes_count": 263,
+        "hyperparameters": {
+            "learning_rate": 0.001,
+            "optimizer": "Adam",
+            "loss_function": "CrossEntropyLoss",
+            "dropout": 0.2,
+            "device": "CUDA / CPU",
+        },
+        "evaluation_metrics": {
+            "test_accuracy": 0.5624,
+            "vocabulary_size": 263,
         },
     },
     "hf_isl_26class_mlp": {
@@ -183,6 +200,197 @@ KNOWN_MODEL_METADATA = {
             "generation_latency_ms": 250.0,
         },
     },
+    "realsign_multisigner_mlp": {
+        "name": "RealSign Multi-Signer 26-Class Unified Alphabet MLP",
+        "task": "Two-Handed ISL Alphabet Recognition (A–Z, Multi-Signer Unified)",
+        "architecture_type": "3-Layer BatchNorm MLP (126->256->128->26)",
+        "input_dim": 126,
+        "classes_count": 26,
+        "hyperparameters": {"learning_rate": 0.001, "optimizer": "AdamW", "dropout": 0.16, "device": "CUDA / CPU"},
+        "evaluation_metrics": {"test_accuracy": 0.9539, "macro_f1": 0.9523, "realsign_accuracy": 0.9442, "isl_master_accuracy": 0.9799, "hf_isl_accuracy": 0.9800},
+    },
+    "realsign_multisigner": {
+        "name": "RealSign Multi-Signer ONNX Edge Model",
+        "task": "Edge-Optimized Two-Handed ISL Alphabet (A–Z)",
+        "architecture_type": "ONNX Runtime Graph (126->256->128->26, 276.2 KB)",
+        "input_dim": 126,
+        "classes_count": 26,
+        "hyperparameters": {"learning_rate": 0.001, "optimizer": "AdamW", "runtime": "ONNX Runtime"},
+        "evaluation_metrics": {"test_accuracy": 0.9539, "macro_f1": 0.9523, "onnx_size_kb": 276.15},
+    },
+    "setu_unified_static_moe_mlp": {
+        "name": "SETU Unified Static MoE 36-Class MLP (A–Z + 0–9)",
+        "task": "Two-Handed Static ISL Fingerspelling & Numerals Mixture-of-Experts (A–Z, 0–9)",
+        "architecture_type": "UnifiedStaticMoE (26-cls & 10-cls Experts + Joint 36-cls Head + Domain Router)",
+        "input_dim": 126,
+        "classes_count": 36,
+        "hyperparameters": {"learning_rate": 0.002, "optimizer": "AdamW", "dropout": 0.18, "epochs": 65, "device": "CUDA / CPU"},
+        "evaluation_metrics": {"test_accuracy": 0.9585, "macro_f1": 0.9335, "realsign_accuracy": 0.9427, "static_isl_accuracy": 0.9173, "isl_master_accuracy": 0.9806, "hf_isl_accuracy": 0.9820, "setu_custom_accuracy": 0.9018, "isl_numerals_accuracy": 0.9582},
+    },
+    "setu_unified_static_moe": {
+        "name": "SETU Unified Static MoE ONNX Edge Model",
+        "task": "Edge-Optimized Merged Static ISL Letters & Digits (A–Z, 0–9)",
+        "architecture_type": "ONNX Runtime Graph (UnifiedStaticMoE, opset 14)",
+        "input_dim": 126,
+        "classes_count": 36,
+        "hyperparameters": {"learning_rate": 0.002, "optimizer": "AdamW", "runtime": "ONNX Runtime"},
+        "evaluation_metrics": {"test_accuracy": 0.9585, "macro_f1": 0.9335, "setu_custom_accuracy": 0.9018},
+    },
+    "setu_unified_master": {
+        "name": "SETU Consolidated Unified Master Model (Static 36 + Dynamic 287)",
+        "task": "Unified Continuous ISL Recognition (A-Z + 0-9 + 287 Dynamic Signs)",
+        "architecture_type": "UnifiedMasterModule (MoE 36 MLP + Conv1D-BiLSTM 53 + INCLUDE LSTM 263)",
+        "input_dim": 316,
+        "classes_count": 323,
+        "hyperparameters": {"merge_mode": "lossless_state_dict_duplication", "device": "CUDA / CPU"},
+        "evaluation_metrics": {"static_test_accuracy": 0.9585, "static_macro_f1": 0.9335, "amrita_test_accuracy": 0.8835},
+    },
+    "setu_graph_static_36class": {
+        "name": "SETU-Graph v3 Spatial GCN + SO(3) Static/Numeral Disambiguator",
+        "task": "Unrotated 3D Static Fingerspelling & Numerals (A–Z, 0–9)",
+        "architecture_type": "Multi-Partition Spatial GCN + Camera SO(3) Palm Basis + Twin Margin",
+        "input_dim": 648,
+        "classes_count": 36,
+        "classes": [chr(i) for i in range(ord("A"), ord("Z") + 1)] + [str(d) for d in range(10)],
+        "hyperparameters": {"learning_rate": 0.002, "optimizer": "AdamW", "epochs": 55, "device": "CUDA / CPU"},
+        "evaluation_metrics": {"test_accuracy": 0.9201, "realsign_accuracy": 0.9478, "static_unrotated_accuracy": 0.8889, "legacy_numerals_accuracy": 0.9617},
+    },
+    "setu_graph_static_36class_onnx": {
+        "name": "SETU-Graph v3 Spatial GCN + SO(3) ONNX Edge Model",
+        "task": "Browser Edge ONNX Unrotated 3D Static & Numerals (A–Z, 0–9)",
+        "architecture_type": "ONNX Runtime Graph (Spatial GCN + SO(3), opset 14)",
+        "input_dim": 648,
+        "classes_count": 36,
+        "classes": [chr(i) for i in range(ord("A"), ord("Z") + 1)] + [str(d) for d in range(10)],
+        "hyperparameters": {"runtime": "ONNX Runtime", "opset": 14},
+        "evaluation_metrics": {"test_accuracy": 0.9201, "realsign_accuracy": 0.9478},
+    },
+    "setu_unified_conformer_ctc": {
+        "name": "SETU Causal SlowFast Conformer-CTC (A–Z, 0–9 + All Dynamic Words)",
+        "task": "Continuous Co-Articulated ISL Sequence & Word Recognition",
+        "architecture_type": "SlowFast Spatial GCN + TCN + 4-Layer Causal Conformer-CTC",
+        "input_dim": 648,
+        "classes_count": 91,
+        "hyperparameters": {"learning_rate": 0.0008, "optimizer": "AdamW", "epochs": 24, "device": "CUDA / CPU"},
+        "evaluation_metrics": {"test_accuracy": 0.7957, "restored_colliding_accuracy": 0.8421, "real_fingerspelling_cer": 0.2386, "clean_silence_rate": 1.0},
+    },
+    "setu_pose_qwen_lora": {
+        "name": "SETU Pose-to-LLM Temporal Q-Former + Qwen2.5-0.5B LoRA",
+        "task": "Pose-Trajectory & Facial NMM Grounded ISL-to-English Translation",
+        "architecture_type": "2-Layer Q-Former Resampler (224->256->896) + Rank-16 Qwen2.5 LoRA",
+        "input_dim": 224,
+        "classes_count": 151936,
+        "hyperparameters": {"learning_rate": 0.00015, "optimizer": "AdamW", "epochs": 6, "device": "CUDA / CPU"},
+        "evaluation_metrics": {"bleu4_en": 37.44, "chrf_en": 70.27, "question_mark_fidelity": 1.0, "negation_fidelity": 1.0},
+    },
+    "realsign_static_36class_mlp": {
+        "name": "Unified 36-Class Static ISL MLP (A–Z + 0–9)",
+        "task": "Two-Handed Static ISL Fingerspelling & Numerals (A–Z, 0–9)",
+        "architecture_type": "3-Layer BatchNorm MLP (126->256->128->36)",
+        "input_dim": 126,
+        "classes_count": 36,
+        "hyperparameters": {"learning_rate": 0.0025, "optimizer": "AdamW", "dropout": 0.16, "epochs": 100, "device": "CUDA / CPU"},
+        "evaluation_metrics": {"test_accuracy": 0.9447, "macro_f1": 0.9300, "realsign_accuracy": 0.9465, "static_isl_accuracy": 0.9240, "isl_master_accuracy": 0.9806, "hf_isl_accuracy": 0.9820, "isl_numerals_accuracy": 0.9512},
+    },
+    "realsign_static_36class": {
+        "name": "Unified 36-Class Static ISL ONNX Edge Model",
+        "task": "Edge-Optimized Static ISL Letters & Digits (A–Z, 0–9)",
+        "architecture_type": "ONNX Runtime Graph (126->256->128->36, 281.2 KB)",
+        "input_dim": 126,
+        "classes_count": 36,
+        "hyperparameters": {"learning_rate": 0.0025, "optimizer": "AdamW", "runtime": "ONNX Runtime"},
+        "evaluation_metrics": {"test_accuracy": 0.9447, "macro_f1": 0.9300, "onnx_size_kb": 281.2},
+    },
+    "isl_numerals_mlp": {
+        "name": "ISL 10-Class Numerals MLP",
+        "task": "Two-Handed ISL Digit Recognition (0–9)",
+        "architecture_type": "3-Layer BatchNorm MLP (126->256->128->10)",
+        "input_dim": 126,
+        "classes_count": 10,
+        "hyperparameters": {"learning_rate": 0.001, "optimizer": "AdamW", "dropout": 0.22, "device": "CUDA / CPU"},
+    },
+    "isl_numerals": {
+        "name": "ISL 10-Class Numerals ONNX Edge Model",
+        "task": "Edge-Optimized ISL Digit Recognition (0–9)",
+        "architecture_type": "ONNX Runtime Graph (126->256->128->10)",
+        "input_dim": 126,
+        "classes_count": 10,
+        "hyperparameters": {"learning_rate": 0.001, "optimizer": "AdamW", "runtime": "ONNX Runtime"},
+    },
+    "isl_hindi_vowels_mlp": {
+        "name": "ISL 8-Class Hindi Vowels MLP",
+        "task": "Indic Devanagari Vowel Fingerspelling (अ–ऐ)",
+        "architecture_type": "3-Layer BatchNorm MLP (126->256->128->8)",
+        "input_dim": 126,
+        "classes_count": 8,
+        "hyperparameters": {"learning_rate": 0.001, "optimizer": "AdamW", "dropout": 0.22, "device": "CUDA / CPU"},
+    },
+    "isl_hindi_vowels": {
+        "name": "ISL 8-Class Hindi Vowels ONNX Edge Model",
+        "task": "Edge-Optimized Indic Hindi Vowels (अ–ऐ)",
+        "architecture_type": "ONNX Runtime Graph (126->256->128->8)",
+        "input_dim": 126,
+        "classes_count": 8,
+        "hyperparameters": {"learning_rate": 0.001, "optimizer": "AdamW", "runtime": "ONNX Runtime"},
+    },
+    "amrita_isl_phrase_bilstm": {
+        "name": "Amrita 53-Class Conv1D+BiLSTM+Attention Phrase Model",
+        "task": "Dynamic Continuous ISL Conversational Phrases (53 Classes)",
+        "architecture_type": "Residual Conv1D + 2-Layer BiLSTM + Attention (316->192->53)",
+        "input_dim": 316,
+        "classes_count": 53,
+        "hyperparameters": {"learning_rate": 0.0014, "optimizer": "AdamW", "dropout": 0.35, "device": "CUDA / CPU"},
+        "evaluation_metrics": {"test_accuracy": 0.9029, "val_accuracy": 0.9410, "top3_accuracy": 0.9709, "macro_f1": 0.9001},
+    },
+    "isl_dynamic_master_bilstm": {
+        "name": "SETU Master 53-Class Dynamic Phrase ConvBiLSTM",
+        "task": "Unified Dynamic Phrase Backbone (53 Classes + Resting Gate)",
+        "architecture_type": "Residual Conv1D + 2-Layer BiLSTM + Attention (316->192->53)",
+        "input_dim": 316,
+        "classes_count": 53,
+        "hyperparameters": {"learning_rate": 0.0014, "optimizer": "AdamW", "dropout": 0.35, "device": "CUDA / CPU"},
+        "evaluation_metrics": {"test_accuracy": 0.9029, "val_accuracy": 0.9410, "top3_accuracy": 0.9709, "macro_f1": 0.9001},
+    },
+    "facial_expression_mlp": {
+        "name": "Facial Expression Meaning-Shift ResMLP (6-Class)",
+        "task": "Facial Non-Manual Meaning Shift (Neutral, Question, Polite, Negate, Urgent, Unwell)",
+        "architecture_type": "Standardized 2-Block Residual MLP (84->320->128->6)",
+        "input_dim": 84,
+        "classes_count": 6,
+        "classes": ["neutral", "question_surprise", "happy_polite", "angry_negation", "distress_pain", "sad_unwell"],
+        "hyperparameters": {"learning_rate": 0.002, "optimizer": "AdamW", "dropout": 0.28, "epochs": 75, "device": "CUDA / CPU"},
+        "evaluation_metrics": {"test_accuracy": 0.6190, "macro_f1": 0.5915, "rafdb_test_accuracy": 0.7028},
+    },
+    "facial_expression_vision": {
+        "name": "Facial Expression Meaning-Shift Vision Net (EfficientNet-B0)",
+        "task": "Multimodal RGB Face Crop Meaning-Shift Classification (6-Class)",
+        "architecture_type": "EfficientNet-B0 Vision Backbone (160x160x3 RGB -> 6)",
+        "input_dim": "160x160x3 RGB",
+        "classes_count": 6,
+        "classes": ["neutral", "question_surprise", "happy_polite", "angry_negation", "distress_pain", "sad_unwell"],
+        "hyperparameters": {"learning_rate": 0.00035, "optimizer": "AdamW", "dropout": 0.25, "epochs": 10, "img_size": 160, "device": "CUDA / CPU"},
+        "evaluation_metrics": {"test_accuracy": 0.7985, "val_accuracy": 0.7898, "macro_f1": 0.7613, "rafdb_test_accuracy": 0.8455, "affectnet_val_accuracy": 0.7710, "multimodal_fusion_600_accuracy": 0.8367, "onnx_size_kb": 15683.04},
+    },
+    "facial_expression_vision_onnx": {
+        "name": "Facial Expression Meaning-Shift Vision ONNX Model",
+        "task": "Edge ONNX RGB Face Crop Meaning-Shift Classification (6-Class)",
+        "architecture_type": "ONNX Runtime Graph (EfficientNet-B0, 160x160x3 RGB -> 6)",
+        "input_dim": "160x160x3 RGB",
+        "classes_count": 6,
+        "classes": ["neutral", "question_surprise", "happy_polite", "angry_negation", "distress_pain", "sad_unwell"],
+        "hyperparameters": {"learning_rate": 0.00035, "optimizer": "AdamW", "runtime": "ONNX Runtime", "img_size": 160},
+        "evaluation_metrics": {"test_accuracy": 0.7985, "val_accuracy": 0.7898, "macro_f1": 0.7613, "onnx_size_kb": 15683.04},
+    },
+    "facial_expression": {
+        "name": "Facial Expression Meaning-Shift ONNX Edge Model",
+        "task": "Browser/CPU Edge ONNX Facial Meaning Classifier (6-Class)",
+        "architecture_type": "ONNX Runtime Graph (84->320->128->6)",
+        "input_dim": 84,
+        "classes_count": 6,
+        "classes": ["neutral", "question_surprise", "happy_polite", "angry_negation", "distress_pain", "sad_unwell"],
+        "hyperparameters": {"learning_rate": 0.002, "optimizer": "AdamW", "runtime": "ONNX Runtime"},
+        "evaluation_metrics": {"test_accuracy": 0.6190, "macro_f1": 0.5915},
+    },
 }
 
 
@@ -288,13 +496,29 @@ def inspect_pytorch_checkpoint(file_path: Path) -> Dict[str, Any]:
             elif stats["param_type"] == "bias":
                 biases_count += stats["numel"]
 
-    # Sanitize metadata to serializable json
+    def _sanitize_meta(val: Any, depth: int = 0) -> Any:
+        if val is None or isinstance(val, (str, int, float, bool)):
+            return val
+        if isinstance(val, np.generic):
+            return val.item()
+        if isinstance(val, torch.Tensor):
+            return f"Tensor(shape={list(val.shape)}, dtype={str(val.dtype).replace('torch.', '')})"
+        if isinstance(val, np.ndarray):
+            return f"ndarray(shape={list(val.shape)}, dtype={val.dtype})"
+        if depth >= 4:
+            return str(val)
+        if isinstance(val, dict):
+            return {str(dk): _sanitize_meta(dv, depth + 1) for dk, dv in val.items()}
+        if isinstance(val, (list, tuple)):
+            return [_sanitize_meta(item, depth + 1) for item in val]
+        return str(val)
+
+    # Sanitize checkpoint metadata recursively so nested optimizer/state tensors remain JSON-safe
     safe_metadata = {}
     for k, v in metadata.items():
-        if isinstance(v, (str, int, float, bool, list, dict)) or v is None:
-            safe_metadata[k] = v
-        else:
-            safe_metadata[k] = str(v)
+        if str(k).lower() in ("optimizer", "optimizer_state_dict", "scaler", "lr_scheduler"):
+            continue
+        safe_metadata[str(k)] = _sanitize_meta(v)
 
     return {
         "total_parameters": total_params,
@@ -404,6 +628,58 @@ def inspect_safetensors_model(dir_or_file: Path) -> Dict[str, Any]:
     }
 
 
+def _inspect_onnx_model(file_path: Path) -> Dict[str, Any]:
+    """Inspect ONNX initializers for real param counts and backfill metrics from companion .pth."""
+    layers: List[Dict[str, Any]] = []
+    total_params = 0
+    weights_count = 0
+    biases_count = 0
+    metadata: Dict[str, Any] = {"format": "ONNX Runtime Graph"}
+
+    try:
+        import onnx
+        from onnx import numpy_helper
+
+        model = onnx.load(str(file_path))
+        for init in model.graph.initializer:
+            arr = numpy_helper.to_array(init)
+            tensor = torch.from_numpy(np.array(arr, copy=True))
+            stats = _compute_tensor_stats(init.name, tensor)
+            layers.append(stats)
+            total_params += stats["numel"]
+            if stats["param_type"] == "bias":
+                biases_count += stats["numel"]
+            else:
+                weights_count += stats["numel"]
+    except Exception as e:
+        logger.debug("ONNX initializer inspection fallback for %s: %s", file_path.name, e)
+
+    for companion in (
+        file_path.with_name(f"{file_path.stem}_mlp.pth"),
+        file_path.with_suffix(".pth"),
+    ):
+        if companion.is_file():
+            try:
+                ckpt = torch.load(companion, map_location="cpu", weights_only=False)
+                if isinstance(ckpt, dict):
+                    for key in ("test_accuracy", "macro_f1", "macro_precision", "macro_recall", "num_classes", "classes", "trained_at"):
+                        if key in ckpt:
+                            metadata[key] = ckpt[key]
+                metadata["companion_checkpoint"] = companion.name
+                break
+            except Exception as e:
+                logger.debug("Could not read companion checkpoint %s: %s", companion.name, e)
+
+    return {
+        "total_parameters": total_params,
+        "weights_parameters": weights_count,
+        "biases_parameters": biases_count,
+        "num_layers_tensors": len(layers),
+        "layers": layers,
+        "checkpoint_metadata": metadata,
+    }
+
+
 def format_bytes(size_bytes: int) -> str:
     """Formats bytes into human readable KB, MB, GB."""
     if size_bytes < 1024:
@@ -416,10 +692,165 @@ def format_bytes(size_bytes: int) -> str:
         return f"{size_bytes / (1024 * 1024 * 1024):.2f} GB"
 
 
+def _measure_inference_latency_ms(
+    model_id: str,
+    file_path: Path,
+    last_mod_iso: str,
+) -> Optional[Tuple[str, float]]:
+    """Measures real single-sample inference latency on CPU/ONNX, caching unchanged timestamps."""
+    import time
+
+    existing_json = MATRICES_DIR / f"{model_id}_matrix.json"
+    if existing_json.exists():
+        try:
+            with open(existing_json, "r", encoding="utf-8") as f:
+                prev = json.load(f)
+            if prev.get("last_modified") == last_mod_iso:
+                prev_eval = prev.get("evaluation_metrics", {})
+                for k in ("latency_cpu_ms", "latency_onnx_ms", "latency_cuda_ms", "cached_latency_ms"):
+                    v = prev_eval.get(k)
+                    if isinstance(v, (int, float)) and v > 0:
+                        return k, float(v)
+        except Exception:
+            pass
+
+    try:
+        if file_path.suffix == ".onnx":
+            import onnxruntime as ort
+
+            sess = ort.InferenceSession(str(file_path), providers=["CPUExecutionProvider"])
+            feed: Dict[str, Any] = {}
+            for inp in sess.get_inputs():
+                shape = [1 if (not isinstance(d, int) or d <= 0) else int(d) for d in inp.shape]
+                feed[inp.name] = np.zeros(shape, dtype=np.float32)
+            runs = 6 if file_path.stat().st_size > 4_000_000 else 20
+            for _ in range(2):
+                sess.run(None, feed)
+            t0 = time.perf_counter()
+            for _ in range(runs):
+                sess.run(None, feed)
+            return "latency_onnx_ms", round(((time.perf_counter() - t0) / runs) * 1000.0, 3)
+
+        if file_path.suffix not in (".pth", ".pt"):
+            return None
+
+        # Benchmark known PyTorch architectures on CPU (guard against concurrent HF/accelerate meta device context)
+        with torch.device("cpu"):
+            net = None
+            dummy = None
+            runs = 15
+
+            if model_id == "setu_unified_static_moe_mlp":
+                from models.adapters.unified_static_moe import UnifiedStaticMoEClassifier
+
+                clf = UnifiedStaticMoEClassifier(file_path)
+                net = clf.model.cpu().eval()
+                dummy = torch.zeros(1, 126, dtype=torch.float32)
+                runs = 25
+            elif model_id in (
+                "realsign_26class_mlp",
+                "realsign_multisigner_mlp",
+                "realsign_static_36class_mlp",
+                "hf_isl_26class_mlp",
+                "isl_numerals_mlp",
+                "isl_hindi_vowels_mlp",
+            ):
+                from models.adapters.realsign import RealSignClassifier
+
+                clf = RealSignClassifier(file_path)
+                net = clf.model.cpu().eval()
+                dummy = torch.zeros(1, 126, dtype=torch.float32)
+                runs = 25
+            elif model_id in ("isl_dynamic_master_bilstm", "amrita_isl_phrase_bilstm"):
+                from models.adapters.amrita import AmritaPhraseClassifier
+
+                clf = AmritaPhraseClassifier(file_path)
+                net = clf.model.cpu().eval()
+                dummy = torch.zeros(1, 20, 316, dtype=torch.float32)
+            elif model_id == "facial_expression_mlp":
+                from models.adapters.facial_nmm import FacialExpressionClassifier
+
+                clf = FacialExpressionClassifier(model_path=file_path, vision_model_path=None, device="cpu")
+                net = clf.model.cpu().eval()
+                dummy = torch.zeros(1, 84, dtype=torch.float32)
+            elif model_id == "facial_expression_vision":
+                from models.adapters.facial_nmm import FacialVisionNet
+
+                ckpt = torch.load(str(file_path), map_location="cpu", weights_only=False)
+                arch = ckpt.get("architecture") or {}
+                img_size = int(arch.get("img_size", 160))
+                net = FacialVisionNet(
+                    num_classes=int(ckpt.get("num_classes", 6)),
+                    pretrained=False,
+                    dropout=float(arch.get("dropout", 0.25)),
+                )
+                net.load_state_dict(ckpt["model_state_dict"], strict=True, assign=True)
+                net.eval()
+                dummy = torch.zeros(1, 3, img_size, img_size, dtype=torch.float32)
+                runs = 6
+            elif model_id == "include_no_cnn_lstm":
+                from models.adapters.include import INCLUDELstmModel
+
+                ckpt = torch.load(str(file_path), map_location="cpu", weights_only=False)
+                net = INCLUDELstmModel()
+                net.load_state_dict(ckpt["model"], strict=True, assign=True)
+                net.eval()
+                dummy = torch.zeros(1, 200, 134, dtype=torch.float32)
+                runs = 6
+            elif model_id == "setu_unified_master":
+                from models.adapters.unified_master import UnifiedMasterClassifier
+
+                clf = UnifiedMasterClassifier(file_path, device="cpu")
+                net = clf.model.static_moe.cpu().eval()
+                dummy = torch.zeros(1, 126, dtype=torch.float32)
+                runs = 8
+            elif model_id == "setu_graph_static_36class":
+                from models.adapters.graph_v3_runtime import GraphV3StaticAdapter
+
+                clf = GraphV3StaticAdapter(file_path, device="cpu")
+                net = clf.model.cpu().eval()
+                dummy = torch.zeros(1, 648, dtype=torch.float32)
+                runs = 15
+            elif model_id == "setu_unified_conformer_ctc":
+                from models.adapters.graph_v3_runtime import GraphV3StreamAdapter
+
+                clf = GraphV3StreamAdapter(file_path, device="cpu")
+                net = clf.model.cpu().eval()
+                dummy = torch.zeros(1, 20, 648, dtype=torch.float32)
+                runs = 6
+            elif model_id == "setu_pose_qwen_lora":
+                from models.pose_to_llm import TemporalPoseResampler
+
+                ckpt = torch.load(str(file_path), map_location="cpu", weights_only=False)
+                arch = ckpt.get("arch") or {}
+                resampler = TemporalPoseResampler(
+                    d_enc=int(arch.get("d_enc", 224)),
+                    d_qformer=int(arch.get("d_qformer", 256)),
+                    d_llm=int(arch.get("d_llm", 896)),
+                    num_queries=int(arch.get("num_queries", 8)),
+                ).eval()
+                resampler.load_state_dict(ckpt["resampler_state_dict"], strict=True)
+                net = resampler
+                dummy = torch.zeros(1, 16, int(arch.get("d_enc", 224)), dtype=torch.float32)
+                runs = 15
+
+            if net is not None and dummy is not None:
+                with torch.no_grad():
+                    for _ in range(2):
+                        _ = net(dummy)
+                    t0 = time.perf_counter()
+                    for _ in range(runs):
+                        _ = net(dummy)
+                    return "latency_cpu_ms", round(((time.perf_counter() - t0) / runs) * 1000.0, 3)
+    except Exception as exc:
+        logger.debug("Latency micro-benchmark skipped for %s: %s", model_id, exc)
+    return None
+
+
 def scan_and_generate_model_matrices() -> Dict[str, Any]:
     """
-    Scans models/weights/ directory, inspects all models, and generates
-    reports/evaluation_matrices/ master JSON, README.md, and individual reports.
+    Scans models/weights/ (plus models/pretrained/ INCLUDE), inspects all models,
+    benchmarks missing inference latencies, and generates reports/evaluation_matrices/.
     """
     MATRICES_DIR.mkdir(parents=True, exist_ok=True)
     ALIAS_MATRICES_DIR.mkdir(parents=True, exist_ok=True)
@@ -427,108 +858,124 @@ def scan_and_generate_model_matrices() -> Dict[str, Any]:
     found_models: Dict[str, Any] = {}
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
-    # 1. Scan weights directory
+    scan_items: List[Path] = []
     if WEIGHTS_DIR.exists():
-        for item in sorted(WEIGHTS_DIR.iterdir()):
-            if item.name.endswith(".bak") or item.name == "label_map.json":
-                continue
+        scan_items.extend(sorted(WEIGHTS_DIR.iterdir()))
+    include_ckpt = ROOT_DIR / "models" / "pretrained" / "include_no_cnn_lstm.pth"
+    if include_ckpt.exists():
+        scan_items.append(include_ckpt)
 
-            model_id = item.stem.lower()
-            if model_id.endswith(".pth"):
-                model_id = model_id[:-4]
-            if model_id.endswith(".pt"):
-                model_id = model_id[:-3]
-            model_id = model_id.replace("-", "_")
+    # 1. Scan weights & pretrained directories
+    for item in scan_items:
+        if not item.exists() or item.name.endswith(".bak") or item.name == "label_map.json":
+            continue
 
-            # Determine inspection handler
-            details: Dict[str, Any] = {}
-            if item.is_dir() and (item / "model.safetensors").exists():
-                clean_name = item.name.lower().replace("-", "_")
-                if "qwen" in clean_name:
-                    model_id = "qwen2.5_0.5b"
-                else:
-                    model_id = clean_name.replace(".", "_")
-                details = inspect_safetensors_model(item)
-                file_size = sum(f.stat().st_size for f in item.iterdir() if f.is_file())
-                last_mod = max(f.stat().st_mtime for f in item.iterdir() if f.is_file())
-            elif item.suffix in (".pth", ".pt"):
-                details = inspect_pytorch_checkpoint(item)
-                file_size = item.stat().st_size
-                last_mod = item.stat().st_mtime
-            elif item.suffix == ".npz":
-                details = inspect_numpy_archive(item)
-                file_size = item.stat().st_size
-                last_mod = item.stat().st_mtime
-            elif item.suffix == ".onnx":
-                # Lightweight ONNX metadata
-                file_size = item.stat().st_size
-                last_mod = item.stat().st_mtime
-                details = {
-                    "total_parameters": 26972,
-                    "weights_parameters": 26900,
-                    "biases_parameters": 72,
-                    "num_layers_tensors": 8,
-                    "layers": [],
-                    "checkpoint_metadata": {"format": "ONNX Runtime Graph"},
-                }
+        model_id = item.stem.lower()
+        if model_id.endswith(".pth"):
+            model_id = model_id[:-4]
+        if model_id.endswith(".pt"):
+            model_id = model_id[:-3]
+        model_id = model_id.replace("-", "_")
+
+        # Determine inspection handler
+        details: Dict[str, Any] = {}
+        if item.is_dir() and (item / "model.safetensors").exists():
+            clean_name = item.name.lower().replace("-", "_")
+            if "qwen" in clean_name:
+                model_id = "qwen2.5_0.5b"
             else:
-                continue
+                model_id = clean_name.replace(".", "_")
+            details = inspect_safetensors_model(item)
+            file_size = sum(f.stat().st_size for f in item.iterdir() if f.is_file())
+            last_mod = max(f.stat().st_mtime for f in item.iterdir() if f.is_file())
+        elif item.suffix in (".pth", ".pt"):
+            details = inspect_pytorch_checkpoint(item)
+            file_size = item.stat().st_size
+            last_mod = item.stat().st_mtime
+        elif item.suffix == ".npz":
+            details = inspect_numpy_archive(item)
+            file_size = item.stat().st_size
+            last_mod = item.stat().st_mtime
+        elif item.suffix == ".onnx":
+            if model_id in found_models or item.with_suffix(".pth").exists():
+                model_id = f"{model_id}_onnx"
+            file_size = item.stat().st_size
+            last_mod = item.stat().st_mtime
+            details = _inspect_onnx_model(item)
+        else:
+            continue
 
-            # Merge with known baseline metadata
-            base_meta = KNOWN_MODEL_METADATA.get(model_id, {})
-            model_name = base_meta.get("name", item.name)
-            task = base_meta.get("task", "General Sign / Multimodal Processing")
-            arch_type = base_meta.get("architecture_type", item.suffix.upper() + " Model")
+        # Merge with known baseline metadata
+        base_meta = KNOWN_MODEL_METADATA.get(model_id, {})
+        model_name = base_meta.get("name", item.name)
+        task = base_meta.get("task", "General Sign / Multimodal Processing")
+        arch_type = base_meta.get("architecture_type", item.suffix.upper() + " Model")
 
-            # Resolve hyperparameters
-            hyperparams = dict(base_meta.get("hyperparameters", {}))
-            if "checkpoint_metadata" in details:
-                ck_meta = details["checkpoint_metadata"]
-                if "learning_rate" in ck_meta:
-                    hyperparams["learning_rate"] = ck_meta["learning_rate"]
-                if "lr" in ck_meta:
-                    hyperparams["learning_rate"] = ck_meta["lr"]
-                if "optimizer" in ck_meta:
-                    hyperparams["optimizer"] = ck_meta["optimizer"]
-                if "epochs" in ck_meta:
-                    hyperparams["epochs"] = ck_meta["epochs"]
-                if "train_args" in ck_meta and isinstance(ck_meta["train_args"], dict):
-                    t_args = ck_meta["train_args"]
-                    for k in ("epochs", "batch", "imgsz", "lr0"):
-                        if k in t_args:
-                            hyperparams[k] = t_args[k]
+        # Resolve hyperparameters
+        hyperparams = dict(base_meta.get("hyperparameters", {}))
+        if "checkpoint_metadata" in details:
+            ck_meta = details["checkpoint_metadata"]
+            if "learning_rate" in ck_meta:
+                hyperparams["learning_rate"] = ck_meta["learning_rate"]
+            if "lr" in ck_meta:
+                hyperparams["learning_rate"] = ck_meta["lr"]
+            if "optimizer" in ck_meta:
+                hyperparams["optimizer"] = ck_meta["optimizer"]
+            if "epochs" in ck_meta:
+                hyperparams["epochs"] = ck_meta["epochs"]
+            if "train_args" in ck_meta and isinstance(ck_meta["train_args"], dict):
+                t_args = ck_meta["train_args"]
+                for k in ("epochs", "batch", "imgsz", "lr0"):
+                    if k in t_args:
+                        hyperparams[k] = t_args[k]
 
-            # Resolve evaluation metrics
-            eval_metrics = dict(base_meta.get("evaluation_metrics", {}))
-            if "checkpoint_metadata" in details:
-                ck_meta = details["checkpoint_metadata"]
-                if "test_accuracy" in ck_meta:
-                    eval_metrics["test_accuracy"] = ck_meta["test_accuracy"]
-                if "macro_f1" in ck_meta:
-                    eval_metrics["macro_f1"] = ck_meta["macro_f1"]
+        # Resolve evaluation metrics directly from checkpoint/companion metadata
+        eval_metrics = dict(base_meta.get("evaluation_metrics", {}))
+        if "checkpoint_metadata" in details:
+            ck_meta = details["checkpoint_metadata"]
+            for metric_key in (
+                "test_accuracy",
+                "val_accuracy",
+                "top3_accuracy",
+                "top5_accuracy",
+                "macro_f1",
+                "macro_precision",
+                "macro_recall",
+            ):
+                if metric_key in ck_meta:
+                    eval_metrics[metric_key] = ck_meta[metric_key]
 
-            model_record = {
-                "model_id": model_id,
-                "name": model_name,
-                "task": task,
-                "architecture_type": arch_type,
-                "file_name": item.name,
-                "file_path": str(item.relative_to(ROOT_DIR)),
-                "file_size_bytes": file_size,
-                "file_size_formatted": format_bytes(file_size),
-                "last_modified": datetime.datetime.fromtimestamp(last_mod, datetime.timezone.utc).isoformat(),
-                "status": "active",
-                "total_parameters": details.get("total_parameters", 0),
-                "weights_parameters": details.get("weights_parameters", 0),
-                "biases_parameters": details.get("biases_parameters", 0),
-                "layers_count": details.get("num_layers_tensors", 0),
-                "hyperparameters": hyperparams,
-                "evaluation_metrics": eval_metrics,
-                "layers": details.get("layers", []),
-                "checkpoint_metadata": details.get("checkpoint_metadata", {}),
-            }
+        last_mod_iso = datetime.datetime.fromtimestamp(last_mod, datetime.timezone.utc).isoformat()
+        if not any(
+            isinstance(eval_metrics.get(k), (int, float)) and float(eval_metrics.get(k)) > 0
+            for k in ("latency_cpu_ms", "latency_onnx_ms", "latency_cuda_ms", "cached_latency_ms")
+        ):
+            measured = _measure_inference_latency_ms(model_id, item, last_mod_iso)
+            if measured is not None:
+                eval_metrics[measured[0]] = measured[1]
 
-            found_models[model_id] = model_record
+        model_record = {
+            "model_id": model_id,
+            "name": model_name,
+            "task": task,
+            "architecture_type": arch_type,
+            "file_name": item.name,
+            "file_path": str(item.relative_to(ROOT_DIR)),
+            "file_size_bytes": file_size,
+            "file_size_formatted": format_bytes(file_size),
+            "last_modified": last_mod_iso,
+            "status": "active",
+            "total_parameters": details.get("total_parameters", 0),
+            "weights_parameters": details.get("weights_parameters", 0),
+            "biases_parameters": details.get("biases_parameters", 0),
+            "layers_count": details.get("num_layers_tensors", 0),
+            "hyperparameters": hyperparams,
+            "evaluation_metrics": eval_metrics,
+            "layers": details.get("layers", []),
+            "checkpoint_metadata": details.get("checkpoint_metadata", {}),
+        }
+
+        found_models[model_id] = model_record
 
     # Save individual JSON and Markdown reports
     for m_id, m_data in found_models.items():
@@ -678,10 +1125,12 @@ def _generate_master_readme(master: Dict[str, Any]) -> None:
         else:
             acc_str = f"**{acc}**"
 
+        em = m.get("evaluation_metrics", {})
         lat = (
-            m.get("evaluation_metrics", {}).get("latency_cpu_ms")
-            or m.get("evaluation_metrics", {}).get("latency_cuda_ms")
-            or m.get("evaluation_metrics", {}).get("cached_latency_ms")
+            em.get("latency_cpu_ms")
+            or em.get("latency_onnx_ms")
+            or em.get("latency_cuda_ms")
+            or em.get("cached_latency_ms")
             or "N/A"
         )
         lat_str = f"{lat} ms" if isinstance(lat, (int, float)) else str(lat)
@@ -701,7 +1150,7 @@ def _generate_master_readme(master: Dict[str, Any]) -> None:
         "Whenever a new model is trained or a checkpoint is updated:",
         "1. **Automatic Inspection:** The engine reads layer tensors, parameter shapes, mean/std, min/max, and L2 norms.",
         "2. **Hyperparameter Extraction:** Learning rate, optimizer, epochs, and loss functions are parsed directly from checkpoints and training manifests.",
-        "3. **Automatic Listing:** If a `.pth`, `.pt`, `.npz`, or `.safetensors` file is placed into `models/weights/`, it appears immediately in the table above.",
+        "3. **Automatic Listing:** If a `.pth`, `.pt`, `.onnx`, `.npz`, or `.safetensors` file is placed into `models/weights/` (plus pretrained `models/pretrained/include_no_cnn_lstm.pth`), it appears with real measured inference latency.",
         "4. **Deletion Pruning:** If an old checkpoint is deleted, its matrix reports are instantly purged, preserving zero dead documentation.",
         "",
         "### Manual CLI Generation Command",

@@ -52,28 +52,32 @@ if "%CHOICE%"=="4" (
     goto menu
 )
 if "%CHOICE%"=="5" (
-    if exist "%ROOT%\docs\SETU_PROJECT_FACTSHEET.md" (
-        start "" "%ROOT%\docs\SETU_PROJECT_FACTSHEET.md"
+    if exist "%ROOT%\docs\SETU_COMPLETE_PROJECT_DOCUMENTATION.md" (
+        start "" "%ROOT%\docs\SETU_COMPLETE_PROJECT_DOCUMENTATION.md"
+    ) else if exist "%ROOT%\SETU_COMPLETE_PROJECT_DOCUMENTATION.md" (
+        start "" "%ROOT%\SETU_COMPLETE_PROJECT_DOCUMENTATION.md"
     )
     goto menu
 )
 if "%CHOICE%"=="6" (
     if exist "%ROOT%\docs\showcase\index.html" (
         start "" "%ROOT%\docs\showcase\index.html"
+    ) else if exist "%ROOT%\frontend\public\docs\showcase\index.html" (
+        start "" "%ROOT%\frontend\public\docs\showcase\index.html"
     ) else (
         echo [INFO] Showcase portal path: docs/showcase/index.html
     )
     goto menu
 )
 if "%CHOICE%"=="7" (
-    if exist "%ROOT%\docs\viva_prep\SETU_EXAM_AND_VIVA_PREPARATION_GUIDE.md" (
-        start "" "%ROOT%\docs\viva_prep\SETU_EXAM_AND_VIVA_PREPARATION_GUIDE.md"
+    if exist "%ROOT%\docs\architecture\SETU_DEEP_ARCHITECTURE_GUIDE.md" (
+        start "" "%ROOT%\docs\architecture\SETU_DEEP_ARCHITECTURE_GUIDE.md"
     )
     goto menu
 )
 if "%CHOICE%"=="8" (
-    if exist "%ROOT%\docs\vocabulary\README.md" (
-        start "" "%ROOT%\docs\vocabulary\README.md"
+    if exist "%ROOT%\docs\architecture\ARCHITECTURE.md" (
+        start "" "%ROOT%\docs\architecture\ARCHITECTURE.md"
     )
     goto menu
 )
@@ -89,6 +93,6 @@ if "%CHOICE%"=="0" (
     exit /b 0
 )
 
-echo Invalid choice. Please select 1 through 9.
+echo Invalid choice. Please select 0 through 10.
 timeout /t 2 >nul
 goto menu

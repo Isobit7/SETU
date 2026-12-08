@@ -88,6 +88,10 @@ class OneEuroFilter:
         if prev_s is None:
             dx = np.zeros_like(x_arr)
         else:
+            # Snap immediately on scene cuts / hand swaps (> 28% frame jump) to prevent smearing
+            if prev_s.shape == x_arr.shape and float(np.mean(np.abs(x_arr - prev_s))) > 0.28:
+                self.dx_filter.reset()
+                return self.x_filter.filter(x_arr, alpha=1.0)
             dx = (x_arr - prev_s) / dt
 
         # Filter the derivative to get smooth speed estimate

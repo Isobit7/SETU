@@ -56,6 +56,9 @@ DEFAULT_ISL_RULES: Dict[Tuple[str, ...], str] = {
     ("MEDICINE", "NEED"): "I need medicine",
     ("DOCTOR",): "I need a doctor",
     ("MEDICINE",): "I need medicine",
+    ("PAIN",): "I am in pain",
+    ("DOCTOR", "PAIN"): "I am in pain and need a doctor",
+    ("PAIN", "DOCTOR"): "I am in pain and need a doctor",
 
     # Questions & Inquiries
     ("NAME", "WHAT"): "What is your name?",

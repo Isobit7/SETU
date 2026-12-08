@@ -38,9 +38,9 @@ def test_onnx_export_file_and_validity():
     assert ONNX_PATH.exists(), f"ONNX model file missing at {ONNX_PATH}"
     assert FRONTEND_ONNX_PATH.exists(), f"Frontend ONNX model missing at {FRONTEND_ONNX_PATH}"
 
-    # Size check: 116 KB ensures rapid client-side web loading
+    # Size check: upgraded 256->128 multi-signer MLP is ~276 KB (< 300 KB web edge budget)
     size_kb = ONNX_PATH.stat().st_size / 1024.0
-    assert size_kb < 200.0, f"ONNX model is too large for web edge: {size_kb:.1f} KB"
+    assert size_kb < 300.0, f"ONNX model is too large for web edge: {size_kb:.1f} KB"
 
     # ONNX schema validation
     onnx_model = onnx.load(str(ONNX_PATH))

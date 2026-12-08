@@ -9,7 +9,7 @@ import {
   Layers,
   FlipHorizontal,
   AlertCircle,
-  Sparkles,
+  BookOpen,
   Type,
   CornerDownLeft,
   Delete,
@@ -636,7 +636,7 @@ export const WebcamAlphabetRecognition: React.FC<WebcamAlphabetRecognitionProps>
             justifyContent: 'center',
             boxShadow: '0 1px 4px rgba(0, 0, 0, 0.3)',
           }}>
-            <Sparkles size={18} color="#EDEDED" />
+            <Activity size={18} color="#A8C1D8" />
           </div>
           <div>
             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, letterSpacing: '-0.3px' }}>
@@ -970,7 +970,7 @@ export const WebcamAlphabetRecognition: React.FC<WebcamAlphabetRecognitionProps>
                   cursor: 'pointer',
                 }}
               >
-                <Sparkles size={14} />
+                <BookOpen size={14} />
                 <span>Guide</span>
               </button>
 

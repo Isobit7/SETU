@@ -40,6 +40,7 @@ from backend.app.api.endpoints.nlp import router as nlp_router
 from backend.app.services.realsign_classifier_service import classifier_service
 from backend.app.services.pipeline_manager import pipeline
 from backend.app.websocket.recognize import websocket_recognize
+from config.settings import config
 
 # Configure structured system logging
 logger = logging.getLogger("setu.backend")
@@ -67,7 +68,6 @@ class HealthResponse(BaseModel):
         "realsign_multisigner_mlp",
         "realsign_26class_alphabet",
         "isl_numerals",
-        "isl_hindi_vowels",
         "isl_sequence_lstm",
         "isl_dynamic_unified_287",
     ]
@@ -95,6 +95,15 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error("Failed to load Vision pipeline on startup: %s", e)
 
+    import os
+    if not os.getenv("PYTEST_CURRENT_TEST") and os.getenv("SETU_PREWARM_QWEN", "0").strip().lower() in ("1", "true", "yes"):
+        try:
+            from backend.app.services.nlp.neural_translator import neural_translator
+            neural_translator.load(async_load=True)
+            logger.info("Triggered background pre-warming for NeuralGlossTranslator (Qwen2.5-0.5B).")
+        except Exception as e:
+            logger.warning("Could not start background Qwen pre-warming: %s", e)
+
     yield  # Application serves incoming HTTP requests and WebSockets here
 
     logger.info("Shutting down SETU ML Services...")
@@ -113,10 +122,11 @@ app = FastAPI(
 # Cross-Origin Resource Sharing (CORS) Middleware
 # Required so the frontend (http://localhost:5173) can communicate with backend (http://localhost:8000)
 # ---------------------------------------------------------------------------
+cors_origins = config.server.cors_origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials=("*" not in cors_origins),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -236,7 +246,6 @@ async def health_check():
         active_classifiers=[
             "realsign_26class_alphabet",
             "isl_numerals",
-            "isl_hindi_vowels",
             "isl_sequence_lstm",
             "isl_dynamic_unified_287",
         ],

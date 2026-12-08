@@ -1,0 +1,287 @@
+/* ==========================================================================
+   SETU — Indian Sign Language (ISL) Translation Engine
+   Design System: "Radical Authenticity" & Dignified Utilitarianism
+   Curated by: Principal Frontend Engineer & Senior Design Director
+   ========================================================================== */
+
+:root {
+  /* ==========================================================================
+     SETU Human-Crafted Design System: Charcoal + Muted Steel Blue
+     Tactile, Clinical, High-Contrast Assistive Instrument
+     ========================================================================== */
+  --setu-bg-base: #20252B;       /* Primary dark surface (Charcoal) */
+  --setu-bg-surface: #282F37;    /* Secondary panels, cards, inputs (Graphite) */
+  --setu-border-subtle: rgba(255, 255, 255, 0.08); /* Crisp 1px hairline divider */
+  --setu-accent-primary: #A8C1D8;/* Muted Steel Blue for focused controls & primary actions */
+  --setu-accent-hover: #BDD4E7;  /* Hover highlight state */
+  --setu-text-main: #F5F5F0;     /* Primary text (Warm White) */
+  --setu-text-muted: #C5CBD2;    /* Secondary text (Soft Grey) */
+
+  /* --------------------------------------------------------------------------
+     1. Surface & Elevation Layers (Tactile Paper & Matte Finishes)
+     -------------------------------------------------------------------------- */
+  --bg-app: var(--setu-bg-base);
+  --bg-surface: var(--setu-bg-surface);
+  --bg-surface-elevated: #313A44;
+  --bg-surface-hover: #37414D;
+  --bg-surface-active: #3E4956;
+  --bg-inset: #181C21;
+  --bg-inset-subtle: #1D2228;
+  --bg-navbar: var(--setu-bg-surface);
+
+  /* --------------------------------------------------------------------------
+     2. Border & Divider System
+     -------------------------------------------------------------------------- */
+  --border-subtle: var(--setu-border-subtle);
+  --border-strong: #3D4651;
+  --border-focus: var(--setu-accent-primary);
+  --border-highlight: #4B5663;
+
+  /* --------------------------------------------------------------------------
+     3. Primary & Semantic Accents
+     -------------------------------------------------------------------------- */
+  --color-primary: var(--setu-accent-primary);
+  --color-accent: var(--setu-accent-primary);
+  --color-cyan: var(--setu-accent-primary);
+  --color-primary-text: #20252B;
+  --color-primary-hover: var(--setu-accent-hover);
+  --color-primary-dim: rgba(168, 193, 216, 0.12);
+  --color-primary-glow: none;
+  --color-primary-border: rgba(168, 193, 216, 0.28);
+
+  /* HUD / Floating Overlay Glass Surfaces */
+  --hud-bg: rgba(20, 24, 29, 0.86);
+  --hud-border: rgba(255, 255, 255, 0.14);
+  --hud-text: #F5F5F0;
+  --hud-text-muted: #C5CBD2;
+
+  /* Secondary Neutral Slate / Zinc Accent */
+  --color-slate-blue: #C5CBD2;
+  --color-slate-blue-muted: #8B95A0;
+  --color-slate-blue-dim: rgba(255, 255, 255, 0.04);
+  --color-slate-blue-border: var(--setu-border-subtle);
+
+  /* Semantic Feedback States (Subdued, Natural, Non-Neon) */
+  --color-emerald: #7FA88B;          /* Calm natural sage green */
+  --color-emerald-dim: rgba(127, 168, 139, 0.14);
+  --color-emerald-border: rgba(127, 168, 139, 0.28);
+
+  --color-amber: #D4A373;            /* Natural warm amber */
+  --color-amber-dim: rgba(212, 163, 115, 0.14);
+  --color-amber-border: rgba(212, 163, 115, 0.28);
+
+  --color-rose: #C97064;             /* Natural subdued coral */
+  --color-rose-dim: rgba(201, 112, 100, 0.14);
+  --color-rose-border: rgba(201, 112, 100, 0.28);
+
+  /* --------------------------------------------------------------------------
+     4. High-Contrast Typography Hierarchy
+     -------------------------------------------------------------------------- */
+  --color-text-main: var(--setu-text-main);
+  --color-text-secondary: var(--setu-text-muted);
+  --color-text-muted: #8B95A0;
+  --color-text-dim: #6B7682;
+
+  /* Font Families - Clean, Natural, Human (Unified Inter) */
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-ui: var(--font-display);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Typographic Scale */
+  --font-size-2xs: 0.6875rem; /* 11px */
+  --font-size-xs: 0.75rem;    /* 12px */
+  --font-size-sm: 0.8125rem;  /* 13px */
+  --font-size-base: 0.875rem; /* 14px */
+  --font-size-md: 1rem;       /* 16px */
+  --font-size-lg: 1.125rem;   /* 18px */
+  --font-size-xl: 1.5rem;     /* 24px */
+  --font-size-2xl: 2.25rem;   /* 36px */
+
+  /* --------------------------------------------------------------------------
+     5. Spatial Metrics & Shadows (Clean & Matte)
+     -------------------------------------------------------------------------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-full: 9999px;
+
+  --shadow-sm: none;
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-surface: var(--shadow-card);
+  --shadow-elevated: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-modal: var(--shadow-elevated);
+
+  /* Landmark Skeletons (Natural Muted Sage & Warm Slate) */
+  --lm-left-hand: #4E9F76;
+  --lm-right-hand: #94A3B8;
+
+  /* --------------------------------------------------------------------------
+     6. Motion & Physics Tokens
+     -------------------------------------------------------------------------- */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --duration-instant: 120ms;
+  --duration-state: 180ms;
+  --duration-motion: 240ms;
+  --duration-entrance: 300ms;
+}
+
+/* Monospace & Tabular Numbers for exact scientific and assistive metrics */
+.confidence-value,
+.metric-value,
+.fps-counter,
+.latency-counter,
+.buffer-counter,
+.top3-prob,
+.benchmark-stat,
+.countdown-number-display,
+.readiness-latency,
+.prediction-score {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Theme Mode: Warm Cream Light Mode
+   ========================================================================== */
+[data-theme="light"] {
+  --setu-bg-base: #F3ECE0;
+  --setu-bg-surface: #FBF7EF;
+  --setu-border-subtle: #DDD2BE;
+  --setu-accent-primary: #1F5E8C;
+  --setu-accent-hover: #174B72;
+  --setu-text-main: #231F1A;
+  --setu-text-muted: #595045;
+
+  --bg-app: #F3ECE0;
+  --bg-surface: #FBF7EF;
+  --bg-surface-elevated: #EFE7D6;
+  --bg-surface-hover: #E5DBC7;
+  --bg-surface-active: #DAD0BA;
+  --bg-inset: #EAE1CF;
+  --bg-inset-subtle: #E1D6C1;
+  --bg-navbar: #FBF7EF;
+
+  --border-subtle: #DDD2BE;
+  --border-strong: #C5B69D;
+  --border-focus: #1F5E8C;
+  --border-highlight: #AD9C80;
+
+  --color-primary: #1F5E8C;
+  --color-accent: #1F5E8C;
+  --color-cyan: #1A6D8F;
+  --color-primary-text: #FAF6EE;
+  --color-primary-hover: #174B72;
+  --color-primary-dim: rgba(31, 94, 140, 0.11);
+  --color-primary-glow: rgba(31, 94, 140, 0.18);
+  --color-primary-border: rgba(31, 94, 140, 0.28);
+
+  --color-emerald: #1B6E3D;
+  --color-emerald-dim: rgba(27, 110, 61, 0.12);
+  --color-emerald-border: rgba(27, 110, 61, 0.28);
+
+  --color-amber: #A6560E;
+  --color-amber-dim: rgba(166, 86, 14, 0.12);
+  --color-amber-border: rgba(166, 86, 14, 0.28);
+
+  --color-rose: #A92727;
+  --color-rose-dim: rgba(169, 39, 39, 0.12);
+  --color-rose-border: rgba(169, 39, 39, 0.28);
+
+  --hud-bg: rgba(251, 247, 239, 0.92);
+  --hud-border: rgba(35, 31, 26, 0.14);
+  --hud-text: #231F1A;
+  --hud-text-muted: #595045;
+
+  --color-slate-blue: #3F372E;
+  --color-slate-blue-muted: #595045;
+  --color-slate-blue-dim: rgba(35, 31, 26, 0.05);
+  --color-slate-blue-border: #DDD2BE;
+
+  --color-text-main: #231F1A;
+  --color-text-secondary: #595045;
+  --color-text-muted: #74695B;
+  --color-text-dim: #8E8272;
+
+  --shadow-card: 0 1px 3px rgba(60, 48, 30, 0.08), 0 1px 2px rgba(60, 48, 30, 0.05);
+  --shadow-surface: var(--shadow-card);
+  --shadow-elevated: 0 6px 20px rgba(60, 48, 30, 0.14);
+  --shadow-modal: var(--shadow-elevated);
+
+  --lm-left-hand: #157F47;
+  --lm-right-hand: #1F5E8C;
+}
+
+/* ==========================================================================
+   Global Reset & Baseline Constraints
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--bg-app);
+  color: var(--color-text-main);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Accessibility: Keyboard Focus Indicators */
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Accessibility: Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* App Viewport Container (Locked 100vh) */
+.app-container {
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--bg-app);
+}

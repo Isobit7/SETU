@@ -104,9 +104,9 @@ class COCOObjectDetector:
         self._model_name = "None"
         self.categories: List[str] = []
 
-        # 1. Attempt loading lightweight Open-Vocabulary YOLO-World only if explicitly enabled
-        # (Default is fast, zero-network torchvision FasterRCNN to ensure <5s instant cold-start)
-        enable_yolo = os.environ.get("SETU_ENABLE_YOLOWORLD", "0").lower() in ("1", "true")
+        # 1. Attempt loading lightweight Open-Vocabulary YOLO-World when weights exist locally unless explicitly disabled
+        yolo_env = os.environ.get("SETU_ENABLE_YOLOWORLD", "auto").strip().lower()
+        enable_yolo = yolo_env not in ("0", "false", "no")
         if enable_yolo:
             try:
                 from ultralytics import YOLOWorld

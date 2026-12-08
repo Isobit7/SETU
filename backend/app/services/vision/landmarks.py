@@ -96,7 +96,7 @@ class HolisticLandmarkerWrapper:
         }
         self._filters: dict[str, OneEuroFilter] = {
             "pose": OneEuroFilter(min_cutoff=1.5, beta=4.0),
-            "face": OneEuroFilter(min_cutoff=1.5, beta=4.0),
+            "face": OneEuroFilter(min_cutoff=4.0, beta=12.0),
             "left_hand": OneEuroFilter(min_cutoff=1.5, beta=4.0),
             "right_hand": OneEuroFilter(min_cutoff=1.5, beta=4.0),
         }
@@ -431,3 +431,66 @@ class HandednessTracker:
         else:
             # Suppress single-frame flapping! Retain previous stable label
             return self.stable_label
+
+
+class FaceExpressionTracker:
+    """Lightweight MediaPipe FaceLandmarker wrapper extracting 52 ARKit blendshapes + 478 landmarks."""
+
+    def __init__(
+        self,
+        task_model_path: Optional[Union[str, Path]] = None,
+        min_detection_confidence: float = 0.35,
+    ) -> None:
+        self.task_model_path = Path(task_model_path or "models/tasks/face_landmarker.task")
+        self.min_detection_confidence = float(min_detection_confidence)
+        self._landmarker: Optional[Any] = None
+        self.last_face_landmarks: Optional[Any] = None
+
+    def initialize(self) -> None:
+        if self._landmarker is not None:
+            return
+        if not self.task_model_path.exists():
+            raise ModelArtifactError(
+                f"FaceLandmarker task bundle not found at {self.task_model_path}."
+            )
+        from mediapipe.tasks import python
+        from mediapipe.tasks.python import vision
+
+        task_bytes = self.task_model_path.read_bytes()
+        opts = vision.FaceLandmarkerOptions(
+            base_options=python.BaseOptions(model_asset_buffer=task_bytes),
+            running_mode=vision.RunningMode.IMAGE,
+            num_faces=1,
+            min_face_detection_confidence=self.min_detection_confidence,
+            min_face_presence_confidence=self.min_detection_confidence,
+            output_face_blendshapes=True,
+        )
+        self._landmarker = vision.FaceLandmarker.create_from_options(opts)
+
+    def detect_84d(self, bgr_image: np.ndarray) -> tuple[Optional[np.ndarray], Optional[Any]]:
+        """Extracts canonical 84-D vector and raw blendshapes for one BGR frame."""
+        from training.features.facial_geometry import extract_facial_84d
+
+        if self._landmarker is None:
+            self.initialize()
+        if not isinstance(bgr_image, np.ndarray) or bgr_image.ndim != 3:
+            return None, None
+        rgb_frame = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+        res = self._landmarker.detect(mp_image)
+        if not res or not getattr(res, "face_landmarks", None):
+            self.last_face_landmarks = None
+            return None, None
+        lms = res.face_landmarks[0]
+        self.last_face_landmarks = lms
+        bs = res.face_blendshapes[0] if getattr(res, "face_blendshapes", None) else None
+        return extract_facial_84d(lms, bs), bs
+
+    def close(self) -> None:
+        self.last_face_landmarks = None
+        if self._landmarker is not None:
+            try:
+                self._landmarker.close()
+            finally:
+                self._landmarker = None
+

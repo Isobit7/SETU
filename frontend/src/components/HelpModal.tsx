@@ -46,10 +46,10 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
           <div className="help-section">
             <div className="help-icon-title">
               <Hand size={18} className="text-secondary" />
-              <h4>2. Hand-Only Landmarks</h4>
+              <h4>2. Hand & Head Tracking</h4>
             </div>
             <p>
-              SETU renders only your left hand (emerald green) and right hand (amber orange) skeleton joints. To protect privacy and reduce clutter, facial mesh and torso outlines are not displayed.
+              SETU tracks both hands along with brow elevation and head movement. Enable Head Lock in the lower camera bar to commit signs with a downward head nod, undo with a sideways head shake, or add question grammar by raising your eyebrows.
             </p>
           </div>
 
@@ -59,7 +59,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
               <h4>3. Signing & Resting Behavior</h4>
             </div>
             <p>
-              When your hands are relaxed or resting below your chest, the system shows <strong>Waiting for a sign</strong>. When you raise your hands to sign one of the 5 supported gestures, the recognized text appears immediately in the movie subtitle and translation card.
+              When your hands rest below chest height, detection pauses automatically. Raise your hands to sign ISL letters (A–Z), numerals (0–9), or any of the 287 dynamic signs and phrases.
             </p>
           </div>
 

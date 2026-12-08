@@ -6,9 +6,15 @@ interface SavedModalProps {
   isOpen: boolean;
   onClose: () => void;
   history: HistoryItem[];
+  onToggleBookmark?: (id: string) => void;
 }
 
-export const SavedModal: React.FC<SavedModalProps> = ({ isOpen, onClose, history }) => {
+export const SavedModal: React.FC<SavedModalProps> = ({
+  isOpen,
+  onClose,
+  history,
+  onToggleBookmark,
+}) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Dismiss on Escape key
@@ -91,6 +97,15 @@ export const SavedModal: React.FC<SavedModalProps> = ({ isOpen, onClose, history
                     >
                       <Volume2 size={14} />
                     </button>
+                    {onToggleBookmark && (
+                      <button
+                        className="icon-mini-btn bookmarked"
+                        onClick={() => onToggleBookmark(item.id)}
+                        title="Remove bookmark"
+                      >
+                        <Bookmark size={14} />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

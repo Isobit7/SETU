@@ -1,0 +1,45 @@
+{
+  "feature_dim": 84,
+  "classes": [
+    "neutral",
+    "question_surprise",
+    "happy_polite",
+    "angry_negation",
+    "distress_pain",
+    "sad_unwell"
+  ],
+  "sources": [
+    "elipaluma/RAF-DB_Kaggle",
+    "Mauregato/affectnet_short"
+  ],
+  "train_candidates": 29744,
+  "train_extracted": 25354,
+  "val_extracted": 3458,
+  "test_candidates": 7544,
+  "test_extracted": 7288,
+  "train_class_counts": {
+    "neutral": 5075,
+    "question_surprise": 3904,
+    "happy_polite": 6009,
+    "angry_negation": 4168,
+    "distress_pain": 2447,
+    "sad_unwell": 3751
+  },
+  "val_class_counts": {
+    "neutral": 692,
+    "question_surprise": 532,
+    "happy_polite": 820,
+    "angry_negation": 569,
+    "distress_pain": 334,
+    "sad_unwell": 511
+  },
+  "test_class_counts": {
+    "neutral": 1505,
+    "question_surprise": 1118,
+    "happy_polite": 1746,
+    "angry_negation": 1175,
+    "distress_pain": 696,
+    "sad_unwell": 1048
+  },
+  "output_path": "data\\processed\\facial_expressions_84d.npz"
+}

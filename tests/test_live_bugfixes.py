@@ -161,7 +161,7 @@ def test_object_detector_filters_watches_and_noise():
     assert detector.confidence_threshold >= 0.65
 
 
-def test_yolo_world_classes_and_watch_normalization():
+def test_yolo_world_classes_and_watch_normalization(monkeypatch):
     """Verify YOLO-World classes, watch/phone disambiguation, and Multimodal Fuser integration."""
     from backend.app.services.vision.object_detector import (
         LABEL_NORMALIZATION,
@@ -182,6 +182,7 @@ def test_yolo_world_classes_and_watch_normalization():
     assert LABEL_NORMALIZATION["cell phone"] == "phone"
 
     # 3. Detector loads with YOLO-World
+    monkeypatch.setenv("SETU_ENABLE_YOLOWORLD", "1")
     detector = COCOObjectDetector()
     assert "watch" in [LABEL_NORMALIZATION.get(c, c) for c in detector.categories]
 

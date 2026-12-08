@@ -1,25 +1,26 @@
-import React, { useRef, useState, useCallback, useEffect } from 'react';
+import React, { Suspense, useRef, useState, useCallback, useEffect } from 'react';
 import { TopNavbar } from './components/TopNavbar';
 import { CameraWorkspace } from './components/CameraWorkspace';
 import { CameraControls } from './components/CameraControls';
 import { TranslationPanel } from './components/TranslationPanel';
-import { VocabularyModal } from './components/VocabularyModal';
-import { AlphabetModal } from './components/AlphabetModal';
-import { SettingsModal } from './components/SettingsModal';
-import { HistoryModal } from './components/HistoryModal';
-import { SavedModal } from './components/SavedModal';
-import { HelpModal } from './components/HelpModal';
-import { IncludeVideoModal } from './components/IncludeVideoModal';
-import { RecordSignModal } from './components/RecordSignModal';
-import { TextToSignWorkspace } from './components/TextToSignWorkspace';
-import { PracticeStudio } from './components/PracticeStudio';
-import { ConversationStudio } from './components/ConversationStudio';
-import { EvaluationDashboard } from './components/EvaluationDashboard';
+
+// ponytail: lazy-load heavy route and modal components to keep main chunk lean
+const AlphabetModal = React.lazy(() => import('./components/AlphabetModal').then(m => ({ default: m.AlphabetModal })));
+const TextToSignWorkspace = React.lazy(() => import('./components/TextToSignWorkspace').then(m => ({ default: m.TextToSignWorkspace })));
+const PracticeStudio = React.lazy(() => import('./components/PracticeStudio').then(m => ({ default: m.PracticeStudio })));
+const ConversationStudio = React.lazy(() => import('./components/ConversationStudio').then(m => ({ default: m.ConversationStudio })));
+const EvaluationDashboard = React.lazy(() => import('./components/EvaluationDashboard').then(m => ({ default: m.EvaluationDashboard })));
+const VocabularyModal = React.lazy(() => import('./components/VocabularyModal').then(m => ({ default: m.VocabularyModal })));
+const SettingsModal = React.lazy(() => import('./components/SettingsModal').then(m => ({ default: m.SettingsModal })));
+const HistoryModal = React.lazy(() => import('./components/HistoryModal').then(m => ({ default: m.HistoryModal })));
+const SavedModal = React.lazy(() => import('./components/SavedModal').then(m => ({ default: m.SavedModal })));
+const HelpModal = React.lazy(() => import('./components/HelpModal').then(m => ({ default: m.HelpModal })));
+const IncludeVideoModal = React.lazy(() => import('./components/IncludeVideoModal').then(m => ({ default: m.IncludeVideoModal })));
+const RecordSignModal = React.lazy(() => import('./components/RecordSignModal').then(m => ({ default: m.RecordSignModal })));
 import { useRecognitionStream } from './hooks/useRecognitionStream';
 import { useTTS } from './hooks/useTTS';
 import { useSentenceBuilder } from './hooks/useSentenceBuilder';
-import type { BufferInsertionMode, FramingFeedback, LandmarkStyles, SubtitleSize } from './types';
-import './index.css';
+import type { BufferInsertionMode, FacialIntentType, FramingFeedback, HeadSensitivityPreset, LandmarkStyles, SubtitleSize } from './types';
 
 export const App: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -38,6 +39,7 @@ export const App: React.FC = () => {
 
   // Modals
   const [isVocabModalOpen, setIsVocabModalOpen] = useState<boolean>(initialModal === 'vocab');
+  const [contextPriorEnabled, setContextPriorEnabled] = useState<boolean>(true);
   const [isAlphabetModalOpen, setIsAlphabetModalOpen] = useState<boolean>(initialModal === 'alphabet');
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(initialModal === 'settings');
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState<boolean>(initialModal === 'history');
@@ -69,7 +71,7 @@ export const App: React.FC = () => {
   // Subtitle & Overlay Preferences
   const [subtitleVisible, setSubtitleVisible] = useState<boolean>(true);
   const [subtitleSize, setSubtitleSize] = useState<SubtitleSize>('medium');
-  const [confidenceThreshold, setConfidenceThreshold] = useState<number>(0.35);
+  const [confidenceThreshold, setConfidenceThreshold] = useState<number>(0.55);
 
   // Proactive Framing Guide & Recognition Gating State
   const [showFramingGuide, setShowFramingGuide] = useState<boolean>(false);
@@ -112,13 +114,23 @@ export const App: React.FC = () => {
     stop,
     targetLanguage,
     onClearBackend: () => clearSentence(),
-    onBackspaceBackend: () => {
-      backspaceSentence();
-      undoLastToken();
-    },
+    onBackspaceBackend: () => backspaceSentence(),
   });
 
   // Filtered prediction callback: passes clean predictions to sentence builder
+  const activeSpeechMetaRef = React.useRef<{ text: string; langCode: string; facialIntent: FacialIntentType }>({
+    text: '',
+    langCode: targetLanguage,
+    facialIntent: 'neutral',
+  });
+
+  const handleActiveSpeechStateChange = useCallback(
+    (meta: { text: string; langCode: string; facialIntent: FacialIntentType }) => {
+      activeSpeechMetaRef.current = meta;
+    },
+    []
+  );
+
   const handleFilteredPredictionChange = useCallback(
     (pred: any) => {
       handlePredictionChange(pred);
@@ -126,13 +138,17 @@ export const App: React.FC = () => {
     [handlePredictionChange]
   );
 
-  // Hand-only landmark layer styles (Pose and Face permanently excluded)
+  // Hand + minimal Head/Brow NMM overlay styles
   const [landmarkStyles, setLandmarkStyles] = useState<LandmarkStyles>({
     showLeftHand: true,
     showRightHand: true,
-    showFace: false,
+    showFace: true,
     mirrored: true,
   });
+
+  // Sentence Buffer Insertion Mode ('head_nod' strict default so stray letters don't enter buffer)
+  const [bufferInsertionMode, setBufferInsertionMode] = useState<BufferInsertionMode>('head_nod');
+  const [headSensitivity, setHeadSensitivity] = useState<HeadSensitivityPreset>('balanced');
 
   // Connect to Live Recognition Pipeline Hook
   const {
@@ -142,6 +158,7 @@ export const App: React.FC = () => {
     activeModel,
     switchModel,
     currentResult,
+    latestResultRef,
     history,
     availableCameras,
     selectedCameraId,
@@ -153,27 +170,62 @@ export const App: React.FC = () => {
     resetSession,
     clearSentence,
     backspaceSentence,
+    addSpaceSentence,
     clearHistory,
     resolveDisambiguation,
     acceptPrediction,
     setBufferMode,
-    undoLastToken,
+    setHeadThresholdPreset,
+    activeDomain,
+    setDomain,
+    objectDetectionEnabled,
+    setObjectDetection,
+    calibratedRestY,
+    setCalibration,
+    facialMeaningMode,
+    setFacialMeaningMode,
+    overrideFacialIntent,
+    edgeOfflineMode,
+    setEdgeOffline,
+    feedbackConsent,
+    setFeedbackConsent,
+    toggleBookmarkHistory,
+    sendSetMirror,
+    sendSetContextPrior,
+    submitCorrectionFeedback,
   } = useRecognitionStream({
     videoRef,
     confidenceThreshold,
+    bufferInsertionMode,
+    headSensitivity,
     onPredictionChange: handleFilteredPredictionChange,
     isFramingGated,
   });
 
-  // Sentence Buffer Insertion Mode ('auto' stream vs 'head_nod' confirmed)
-  const [bufferInsertionMode, setBufferInsertionMode] = useState<BufferInsertionMode>('head_nod');
+  const handleResolveDisambiguationWithFeedback = useCallback(
+    (selectedLabel: string) => {
+      resolveDisambiguation(selectedLabel);
+      if (feedbackConsent) {
+        void submitCorrectionFeedback(selectedLabel, currentResult?.label);
+      }
+    },
+    [resolveDisambiguation, feedbackConsent, submitCorrectionFeedback, currentResult?.label]
+  );
 
   const handleSetBufferInsertionMode = useCallback(
     (mode: BufferInsertionMode) => {
       setBufferInsertionMode(mode);
       setBufferMode(mode);
     },
-    [setBufferMode]
+    [setBufferInsertionMode, setBufferMode]
+  );
+
+  const handleSetHeadSensitivity = useCallback(
+    (preset: HeadSensitivityPreset) => {
+      setHeadSensitivity(preset);
+      setHeadThresholdPreset(preset);
+    },
+    [setHeadSensitivity, setHeadThresholdPreset]
   );
 
   // Toggle hand landmarks on/off together
@@ -183,15 +235,26 @@ export const App: React.FC = () => {
       ...prev,
       showLeftHand: !anyActive,
       showRightHand: !anyActive,
-      showFace: false,
+    }));
+  };
+
+  // Toggle minimal Head & Brow tracking reticle independently
+  const handleToggleFace = () => {
+    setLandmarkStyles((prev: LandmarkStyles) => ({
+      ...prev,
+      showFace: !prev.showFace,
     }));
   };
 
   const handleToggleMirror = () => {
-    setLandmarkStyles((prev: LandmarkStyles) => ({
-      ...prev,
-      mirrored: !prev.mirrored,
-    }));
+    setLandmarkStyles((prev: LandmarkStyles) => {
+      const nextMirrored = !prev.mirrored;
+      sendSetMirror(nextMirrored);
+      return {
+        ...prev,
+        mirrored: nextMirrored,
+      };
+    });
   };
 
   const handleNavSelect = (tab: string) => {
@@ -221,8 +284,9 @@ export const App: React.FC = () => {
   };
 
   const handleAddSpaceSentence = useCallback(() => {
+    addSpaceSentence();
     setSentence((prev) => (prev.length > 0 && !prev.endsWith(' ') ? prev + ' ' : prev));
-  }, [setSentence]);
+  }, [addSpaceSentence, setSentence]);
 
   // Global assistive keyboard shortcuts (Space to separate words, Backspace to delete, S to speak)
   React.useEffect(() => {
@@ -253,12 +317,13 @@ export const App: React.FC = () => {
         handleBackspaceSentence();
       } else if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        const textToSpeak = (currentResult?.translated_text || sentence || '').trim();
+        const meta = activeSpeechMetaRef.current;
+        const textToSpeak = (meta.text || currentResult?.translated_text || sentence || '').trim();
         if (textToSpeak) {
           if (isSpeaking) {
             stop();
           } else {
-            speak(textToSpeak);
+            speak(textToSpeak, meta.langCode || targetLanguage, meta.facialIntent || currentResult?.facial_intent || 'neutral');
           }
         }
       }
@@ -269,6 +334,8 @@ export const App: React.FC = () => {
   }, [
     sentence,
     currentResult?.translated_text,
+    currentResult?.facial_intent,
+    targetLanguage,
     isSpeaking,
     speak,
     stop,
@@ -303,6 +370,7 @@ export const App: React.FC = () => {
         onOpenHelp={() => setIsHelpModalOpen(true)}
         onOpenIncludeModal={() => setIsIncludeModalOpen(true)}
         onOpenRecordModal={() => setIsRecordModalOpen(true)}
+        onOpenEvaluation={() => setActiveTab('evaluation')}
         historyCount={history.length}
         autoSpeakEnabled={autoSpeakEnabled}
         onToggleAutoSpeak={toggleAutoSpeak}
@@ -315,15 +383,19 @@ export const App: React.FC = () => {
 
       {/* Main Workspace Layout (Zero-Scroll 100vh Locked Grid) */}
       <main className={`workspace-grid ${translationDirection === 'en-to-isl' ? 'bidirectional-active' : ''} ${activeTab === 'practice' || activeTab === 'evaluation' ? 'practice-mode-active' : ''}`} role="main">
+        <Suspense fallback={<div className="workspace-loading" style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100%',color:'var(--color-text-muted)'}}>Loading…</div>}>
         {activeTab === 'evaluation' ? (
           <EvaluationDashboard
             currentResult={currentResult}
+            onClose={() => setActiveTab('translator')}
             onOpenFactsheet={() => window.open('docs/showcase/index.html', '_blank')}
           />
         ) : activeTab === 'conversation' ? (
           <ConversationStudio
             currentResult={currentResult}
             onSpeak={speak}
+            onClearSentence={handleClearSentence}
+            onClose={() => setActiveTab('translator')}
             videoRef={videoRef}
             isCameraActive={cameraStatus === 'detecting' || cameraStatus === 'ready'}
             onStartCamera={startCamera}
@@ -338,9 +410,12 @@ export const App: React.FC = () => {
                 cameraStatus={cameraStatus}
                 errorMessage={errorMessage}
                 currentResult={currentResult}
+                latestResultRef={latestResultRef}
+                activeModel={activeModel}
                 landmarkStyles={landmarkStyles}
                 subtitleVisible={subtitleVisible}
                 subtitleSize={subtitleSize}
+                bufferInsertionMode={bufferInsertionMode}
                 showFramingGuide={showFramingGuide}
                 onToggleFramingGuide={() => setShowFramingGuide((prev) => !prev)}
                 enforceFraming={enforceFraming}
@@ -349,7 +424,7 @@ export const App: React.FC = () => {
                 onStartCamera={startCamera}
                 onRetry={startCamera}
                 onOpenVocabulary={() => setIsVocabModalOpen(true)}
-                onResolveDisambiguation={resolveDisambiguation}
+                onResolveDisambiguation={handleResolveDisambiguationWithFeedback}
                 onAcceptPrediction={acceptPrediction}
               />
 
@@ -366,6 +441,10 @@ export const App: React.FC = () => {
                 onToggleAutoSpeak={toggleAutoSpeak}
                 landmarkStyles={landmarkStyles}
                 subtitleVisible={subtitleVisible}
+                bufferInsertionMode={bufferInsertionMode}
+                onToggleBufferInsertionMode={() =>
+                  handleSetBufferInsertionMode(bufferInsertionMode === 'head_nod' ? 'auto' : 'head_nod')
+                }
                 showFramingGuide={showFramingGuide}
                 onToggleFramingGuide={() => setShowFramingGuide((prev) => !prev)}
                 enforceFraming={enforceFraming}
@@ -377,10 +456,18 @@ export const App: React.FC = () => {
                 onReset={handleResetSession}
                 onSwitchCamera={(id) => setSelectedCameraId(id)}
                 onToggleLandmarks={handleToggleLandmarks}
+                onToggleFace={handleToggleFace}
                 onToggleMirror={handleToggleMirror}
                 onToggleSubtitles={() => setSubtitleVisible(!subtitleVisible)}
                 onOpenIncludeModal={() => setIsIncludeModalOpen(true)}
                 onOpenRecordModal={() => setIsRecordModalOpen(true)}
+                onOpenPractice={() => setActiveTab(activeTab === 'practice' ? 'translator' : 'practice')}
+                onOpenConversation={() => setActiveTab(activeTab === 'conversation' ? 'translator' : 'conversation')}
+                activeTab={activeTab}
+                objectDetectionEnabled={objectDetectionEnabled}
+                onToggleObjectDetection={() => setObjectDetection(!objectDetectionEnabled)}
+                edgeOfflineMode={edgeOfflineMode}
+                onToggleEdgeOfflineMode={() => setEdgeOffline(!edgeOfflineMode)}
               />
             </section>
 
@@ -406,8 +493,13 @@ export const App: React.FC = () => {
                   isSpeaking={isSpeaking}
                   onSpeak={speak}
                   onStopSpeak={stop}
-                  bufferInsertionMode={bufferInsertionMode}
-                  onSetBufferInsertionMode={handleSetBufferInsertionMode}
+                  onAcceptPrediction={acceptPrediction}
+                  activeDomain={activeDomain}
+                  onSetDomain={setDomain}
+                  facialMeaningMode={facialMeaningMode}
+                  onSetFacialMeaningMode={setFacialMeaningMode}
+                  onOverrideFacialIntent={overrideFacialIntent}
+                  onActiveSpeechStateChange={handleActiveSpeechStateChange}
                 />
               )}
             </aside>
@@ -415,9 +507,11 @@ export const App: React.FC = () => {
         ) : (
           <TextToSignWorkspace onSpeak={speak} isSpeaking={isSpeaking} />
         )}
+        </Suspense>
       </main>
 
       {/* Modals */}
+      <Suspense fallback={null}>
       <AlphabetModal
         isOpen={isAlphabetModalOpen}
         onClose={() => setIsAlphabetModalOpen(false)}
@@ -437,6 +531,27 @@ export const App: React.FC = () => {
         setConfidenceThreshold={setConfidenceThreshold}
         bufferInsertionMode={bufferInsertionMode}
         onSetBufferInsertionMode={handleSetBufferInsertionMode}
+        headSensitivity={headSensitivity}
+        onSetHeadSensitivity={handleSetHeadSensitivity}
+        calibratedRestY={calibratedRestY}
+        onSetCalibration={setCalibration}
+        currentLandmarks={currentResult?.landmarks}
+        activeDomain={activeDomain}
+        onSetDomain={setDomain}
+        onSendSetMirror={sendSetMirror}
+        contextPriorEnabled={contextPriorEnabled}
+        onSetContextPrior={(enabled) => {
+          setContextPriorEnabled(enabled);
+          sendSetContextPrior(enabled);
+        }}
+        facialMeaningMode={facialMeaningMode}
+        onSetFacialMeaningMode={setFacialMeaningMode}
+        objectDetectionEnabled={objectDetectionEnabled}
+        onToggleObjectDetection={() => setObjectDetection(!objectDetectionEnabled)}
+        edgeOfflineMode={edgeOfflineMode}
+        onToggleEdgeOfflineMode={() => setEdgeOffline(!edgeOfflineMode)}
+        feedbackConsent={feedbackConsent}
+        onToggleFeedbackConsent={() => setFeedbackConsent(!feedbackConsent)}
         availableCameras={availableCameras}
         selectedCameraId={selectedCameraId}
         onSelectCamera={setSelectedCameraId}
@@ -457,6 +572,7 @@ export const App: React.FC = () => {
         onToggleEnforceFraming={() => setEnforceFraming((prev) => !prev)}
         showFramingGuide={showFramingGuide}
         onToggleFramingGuide={() => setShowFramingGuide((prev) => !prev)}
+        onOpenEvaluation={() => setActiveTab('evaluation')}
       />
 
       <HistoryModal
@@ -464,12 +580,14 @@ export const App: React.FC = () => {
         onClose={() => setIsHistoryModalOpen(false)}
         history={history}
         onClearHistory={clearHistory}
+        onToggleBookmark={toggleBookmarkHistory}
       />
 
       <SavedModal
         isOpen={isSavedModalOpen}
         onClose={() => setIsSavedModalOpen(false)}
         history={history}
+        onToggleBookmark={toggleBookmarkHistory}
       />
 
       <HelpModal
@@ -488,6 +606,7 @@ export const App: React.FC = () => {
         currentLandmarks={currentResult?.landmarks}
         isCameraActive={cameraStatus === 'detecting'}
       />
+      </Suspense>
     </div>
   );
 };

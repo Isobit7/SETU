@@ -12,9 +12,9 @@ export interface LandmarkGroups {
 }
 
 export type ActiveModelType =
+  | 'unified'
   | 'realsign'
   | 'isl_numerals'
-  | 'isl_hindi_vowels'
   | 'dynamic_unified'
   | 'amrita_phrase'
   | 'isl_dynamic_master_bilstm'
@@ -28,6 +28,7 @@ export interface Candidate {
 export interface RecognitionPayload {
   type: 'prediction' | 'error' | 'info';
   active_model?: ActiveModelType | string;
+  unified_branch?: 'static' | 'dynamic' | 'idle' | null;
   label?: string;
   display_name?: string;
   confidence?: number;
@@ -97,6 +98,7 @@ export interface RecognitionPayload {
     }>;
     top1?: string;
     top2?: string;
+    hovered_hand?: 'left' | 'right' | null;
   };
   lighting?: {
     score: number;
@@ -106,9 +108,39 @@ export interface RecognitionPayload {
   head_gesture?: 'nod' | 'shake' | 'none';
   awaiting_nod?: boolean;
   require_head_nod_confirm?: boolean;
+  inference_mode?: 'backend_ws' | 'edge_onnx';
+  active_domain?: DomainType;
+  domain_suggestions?: string[];
+  object_detection_enabled?: boolean;
+  rest_y?: number;
+  facial_intent?: FacialIntentType;
+  facial_intent_confidence?: number;
+  facial_meaning_mode?: FacialMeaningMode;
+  facial_probabilities?: Partial<Record<FacialIntentType, number>>;
+  facial_explanation?: string;
+  facial_override_active?: boolean;
+  facial_emotion?: {
+    intent: FacialIntentType;
+    confidence: number;
+    explanation?: string;
+  };
 }
 
+export type FacialIntentType =
+  | 'neutral'
+  | 'question_surprise'
+  | 'happy_polite'
+  | 'angry_negation'
+  | 'distress_pain'
+  | 'sad_unwell';
+
+export type FacialMeaningMode = 'auto' | 'literal';
+
+export type DomainType = 'general' | 'healthcare' | 'banking';
+
 export type BufferInsertionMode = 'auto' | 'head_nod';
+
+export type HeadSensitivityPreset = 'relaxed' | 'balanced' | 'strict';
 
 export interface HistoryItem {
   id: string;
@@ -148,7 +180,7 @@ export interface TTSState {
 }
 
 export interface TTSControls {
-  speak: (text: string, language?: string) => void;
+  speak: (text: string, language?: string, facialIntent?: FacialIntentType) => void;
   stop: () => void;
   toggleAutoSpeak: () => void;
   setSelectedVoice: (voice: SpeechSynthesisVoice | null) => void;

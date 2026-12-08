@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sliders } from 'lucide-react';
 
 export interface DisambiguationOption {
   label: string;
@@ -11,12 +11,14 @@ export interface DisambiguationOverlayProps {
   options: DisambiguationOption[];
   onSelect: (label: string) => void;
   active: boolean;
+  hoveredHand?: 'left' | 'right' | null;
 }
 
 export const DisambiguationOverlay: React.FC<DisambiguationOverlayProps> = ({
   options,
   onSelect,
   active,
+  hoveredHand = null,
 }) => {
   if (!active || options.length < 2) return null;
 
@@ -24,32 +26,34 @@ export const DisambiguationOverlay: React.FC<DisambiguationOverlayProps> = ({
   const rightOption = options.find((o) => o.hand === 'right') || options[1];
 
   return (
-    <div className="disambiguation-top-pill" role="region" aria-label="Sign Suggestions">
-      <div className="disambiguation-pill-title">
-        <Sparkles size={12} className="disambiguation-sparkle" />
-        <span>Suggested:</span>
-      </div>
-      <div className="disambiguation-pill-options">
-        <button
-          type="button"
-          className="disambiguation-mini-chip chip-left"
-          onClick={() => onSelect(leftOption.label)}
-          title={`Select ${leftOption.display}`}
-        >
-          <span className="hand-tag">L</span>
-          <span className="chip-sign">{leftOption.display}</span>
-        </button>
-        <span className="disambiguation-divider">/</span>
-        <button
-          type="button"
-          className="disambiguation-mini-chip chip-right"
-          onClick={() => onSelect(rightOption.label)}
-          title={`Select ${rightOption.display}`}
-        >
-          <span className="hand-tag">R</span>
-          <span className="chip-sign">{rightOption.display}</span>
-        </button>
-      </div>
+    <div className="disambiguation-side-layer" role="region" aria-label="Sign Suggestions">
+      <button
+        type="button"
+        className={`disambiguation-side-box box-left ${hoveredHand === 'left' ? 'is-hovered' : ''}`}
+        onClick={() => onSelect(leftOption.label)}
+        title={`Point on screen or click to choose ${leftOption.display}`}
+      >
+        <div className="side-box-header">
+          <span className="hand-tag">LEFT</span>
+          <Sliders size={11} className="disambiguation-sparkle" />
+        </div>
+        <span className="side-box-sign">{leftOption.display}</span>
+        <span className="side-box-hint">Point finger here ←</span>
+      </button>
+
+      <button
+        type="button"
+        className={`disambiguation-side-box box-right ${hoveredHand === 'right' ? 'is-hovered' : ''}`}
+        onClick={() => onSelect(rightOption.label)}
+        title={`Point on screen or click to choose ${rightOption.display}`}
+      >
+        <div className="side-box-header">
+          <Sliders size={11} className="disambiguation-sparkle" />
+          <span className="hand-tag">RIGHT</span>
+        </div>
+        <span className="side-box-sign">{rightOption.display}</span>
+        <span className="side-box-hint">Point finger here →</span>
+      </button>
     </div>
   );
 };

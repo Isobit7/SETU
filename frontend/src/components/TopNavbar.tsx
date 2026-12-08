@@ -8,15 +8,16 @@ import {
   Menu,
   X,
   ChevronDown,
-  ArrowRight,
   ArrowLeftRight,
   Target,
   Users,
   Sun,
   Moon,
-  Contrast,
   BarChart3,
-  Sparkles,
+  Languages,
+  BookOpen,
+  FileVideo,
+  Type,
 } from 'lucide-react';
 
 interface TopNavbarProps {
@@ -34,6 +35,7 @@ interface TopNavbarProps {
   onOpenHelp: () => void;
   onOpenIncludeModal?: () => void;
   onOpenRecordModal?: () => void;
+  onOpenEvaluation?: () => void;
   historyCount?: number;
   autoSpeakEnabled?: boolean;
   onToggleAutoSpeak?: () => void;
@@ -50,10 +52,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   fps = 0,
   latencyMs = 0,
   onOpenSettings,
+  onOpenVocabulary,
+  onOpenAlphabetModal,
   onOpenHistory,
   onOpenSaved,
   onOpenHelp,
+  onOpenIncludeModal,
   onOpenRecordModal,
+  onOpenEvaluation,
   historyCount = 0,
   translationDirection = 'isl-to-en',
   onToggleDirection,
@@ -63,11 +69,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
   const resourcesRef = useRef<HTMLDivElement | null>(null);
 
-  // Theme & High-Contrast A11y State
-  const [theme, setTheme] = useState<'dark' | 'light' | 'high-contrast'>(() => {
+  // Theme State (Dark & Warm Cream Light)
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     if (typeof window === 'undefined') return 'dark';
     try {
-      return (localStorage.getItem('setu_theme') as 'dark' | 'light' | 'high-contrast') || 'dark';
+      return localStorage.getItem('setu_theme') === 'light' ? 'light' : 'dark';
     } catch {
       return 'dark';
     }
@@ -80,12 +86,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
     } catch {}
   }, [theme]);
 
-  const cycleTheme = () => {
-    setTheme((prev) => {
-      if (prev === 'dark') return 'light';
-      if (prev === 'light') return 'high-contrast';
-      return 'dark';
-    });
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
   // Close dropdown when clicking outside
@@ -113,104 +115,36 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           </div>
         </div>
 
-        {/* 2-Way Direction Pill */}
-        <button
-          type="button"
-          className="navbar-direction-toggle compact"
-          onClick={onToggleDirection}
-          title={`Click to switch: ${
-            translationDirection === 'isl-to-en'
-              ? 'ISL → English (Sign Recognition)'
-              : 'English → ISL (Sign Avatar Translation)'
-          }`}
-          aria-label="Toggle translation direction"
-        >
-          <span className={`dir-lang ${translationDirection === 'isl-to-en' ? 'active-source' : ''}`}>
-            {translationDirection === 'isl-to-en' ? 'ISL' : 'EN'}
-          </span>
-          <div className={`dir-arrow-wrap ${translationDirection === 'en-to-isl' ? 'rotated' : ''}`}>
-            <ArrowRight size={12} className={`dir-arrow-icon ${translationDirection === 'en-to-isl' ? 'rotated' : ''}`} />
-          </div>
-          <span className={`dir-lang ${translationDirection === 'en-to-isl' ? 'active-source' : ''}`}>
-            {translationDirection === 'isl-to-en' ? 'EN' : 'ISL'}
-          </span>
-          <ArrowLeftRight size={10} className="dir-swap-hint" />
-        </button>
+        {/* Clean 2-Way Direction Mode Selector */}
+        <div className="navbar-mode-segmented" role="group" aria-label="Translation Direction">
+          <button
+            type="button"
+            className={`mode-tab-btn ${translationDirection === 'isl-to-en' && activeTab === 'translator' ? 'active' : ''}`}
+            onClick={() => {
+              if (activeTab !== 'translator') setActiveTab('translator');
+              if (translationDirection !== 'isl-to-en' && onToggleDirection) onToggleDirection();
+            }}
+            title="Camera Sign Language Recognition (ISL to Text & Speech)"
+          >
+            <Video size={14} />
+            <span>Sign to Text</span>
+          </button>
+          <button
+            type="button"
+            className={`mode-tab-btn ${translationDirection === 'en-to-isl' && activeTab === 'translator' ? 'active' : ''}`}
+            onClick={() => {
+              if (activeTab !== 'translator') setActiveTab('translator');
+              if (translationDirection !== 'en-to-isl' && onToggleDirection) onToggleDirection();
+            }}
+            title="3D Interpreter Sign Synthesis (English Text to ISL)"
+          >
+            <Languages size={14} />
+            <span>Text to Sign</span>
+          </button>
+        </div>
       </div>
 
-      {/* 2. Center: Core Navigation Links (Only 3 Primary Workspace Tabs) */}
-      <nav className="navbar-links" aria-label="Main Navigation">
-        <button
-          className={`nav-link-btn ${activeTab === 'translator' && translationDirection === 'isl-to-en' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('translator');
-            if (translationDirection !== 'isl-to-en' && onToggleDirection) {
-              onToggleDirection();
-            }
-            setMobileMenuOpen(false);
-          }}
-          aria-current={activeTab === 'translator' && translationDirection === 'isl-to-en' ? 'page' : undefined}
-          title="Sign Language Recognition (Camera to Text)"
-        >
-          <Video size={14} className="nav-icon" />
-          <span>Sign to Text</span>
-        </button>
-
-        <button
-          className={`nav-link-btn ${activeTab === 'translator' && translationDirection === 'en-to-isl' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('translator');
-            if (translationDirection !== 'en-to-isl' && onToggleDirection) {
-              onToggleDirection();
-            }
-            setMobileMenuOpen(false);
-          }}
-          aria-current={activeTab === 'translator' && translationDirection === 'en-to-isl' ? 'page' : undefined}
-          title="Sign Language Generation (Text to 3D Avatar)"
-        >
-          <Sparkles size={14} className="nav-icon" />
-          <span>Text to Sign</span>
-        </button>
-
-        <button
-          className={`nav-link-btn ${activeTab === 'practice' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('practice');
-            setMobileMenuOpen(false);
-          }}
-          aria-current={activeTab === 'practice' ? 'page' : undefined}
-        >
-          <Target size={14} className="nav-icon" />
-          <span>Practice</span>
-        </button>
-
-        <button
-          className={`nav-link-btn ${activeTab === 'conversation' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('conversation');
-            setMobileMenuOpen(false);
-          }}
-          aria-current={activeTab === 'conversation' ? 'page' : undefined}
-        >
-          <Users size={14} className="nav-icon" />
-          <span>Conversation</span>
-        </button>
-
-        <button
-          className={`nav-link-btn ${activeTab === 'evaluation' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('evaluation');
-            setMobileMenuOpen(false);
-          }}
-          aria-current={activeTab === 'evaluation' ? 'page' : undefined}
-          title="Model Accuracy & System Evaluation Metrics"
-        >
-          <BarChart3 size={14} className="nav-icon" />
-          <span>Evaluation</span>
-        </button>
-      </nav>
-
-      {/* 3. Right: Single Consolidated Dropdown + Theme + Status + Settings */}
+      {/* 2. Right: Consolidated Dropdown + Theme + Status + Settings */}
       <div className="navbar-actions">
         {/* Consolidated "Records & Tools ▾" Dropdown */}
         <div className="nav-dropdown-wrapper" ref={resourcesRef}>
@@ -272,6 +206,25 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               {/* Creator Tools & Help */}
               <div className="dropdown-section-title">Tools & Support</div>
 
+              <button
+                className="dropdown-item"
+                role="menuitem"
+                onClick={() => {
+                  if (onOpenEvaluation) {
+                    onOpenEvaluation();
+                  } else {
+                    setActiveTab('evaluation');
+                  }
+                  setResourcesOpen(false);
+                }}
+              >
+                <BarChart3 size={14} className="dropdown-item-icon text-cyan" />
+                <div className="dropdown-item-text">
+                  <span className="item-title">Evaluation & Benchmarks</span>
+                  <span className="item-desc">Accuracy metrics and latency logs</span>
+                </div>
+              </button>
+
               {onOpenRecordModal && (
                 <button
                   className="dropdown-item"
@@ -285,6 +238,57 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   <div className="dropdown-item-text">
                     <span className="item-title">Record Custom Sign</span>
                     <span className="item-desc">Capture custom gestures & poses</span>
+                  </div>
+                </button>
+              )}
+
+              {onOpenIncludeModal && (
+                <button
+                  className="dropdown-item"
+                  role="menuitem"
+                  onClick={() => {
+                    onOpenIncludeModal();
+                    setResourcesOpen(false);
+                  }}
+                >
+                  <FileVideo size={14} className="dropdown-item-icon text-cyan" />
+                  <div className="dropdown-item-text">
+                    <span className="item-title">Video Sign Recognition</span>
+                    <span className="item-desc">Upload video for INCLUDE classification</span>
+                  </div>
+                </button>
+              )}
+
+              {onOpenVocabulary && (
+                <button
+                  className="dropdown-item"
+                  role="menuitem"
+                  onClick={() => {
+                    onOpenVocabulary();
+                    setResourcesOpen(false);
+                  }}
+                >
+                  <BookOpen size={14} className="dropdown-item-icon text-cyan" />
+                  <div className="dropdown-item-text">
+                    <span className="item-title">ISL Vocabulary</span>
+                    <span className="item-desc">Supported sign phrases & categories</span>
+                  </div>
+                </button>
+              )}
+
+              {onOpenAlphabetModal && (
+                <button
+                  className="dropdown-item"
+                  role="menuitem"
+                  onClick={() => {
+                    onOpenAlphabetModal();
+                    setResourcesOpen(false);
+                  }}
+                >
+                  <Type size={14} className="dropdown-item-icon text-cyan" />
+                  <div className="dropdown-item-text">
+                    <span className="item-title">Fingerspelling Alphabet</span>
+                    <span className="item-desc">A-Z handshape reference guide</span>
                   </div>
                 </button>
               )}
@@ -307,19 +311,15 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           )}
         </div>
 
-        {/* Theme Icon Button (Compact) */}
+        {/* Theme Icon Button (Compact Dark/Light Toggle) */}
         <button
           type="button"
           className="nav-icon-btn"
-          onClick={cycleTheme}
-          title={`Theme: ${
-            theme === 'dark' ? 'Dark' : theme === 'light' ? 'Light' : 'High-Contrast A11y'
-          }. Click to switch.`}
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Switch to Light (Cream) Mode' : 'Switch to Dark Mode'}
           aria-label="Toggle Theme"
         >
-          {theme === 'dark' && <Moon size={14} />}
-          {theme === 'light' && <Sun size={14} />}
-          {theme === 'high-contrast' && <Contrast size={14} className="a11y-gold" />}
+          {theme === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
         </button>
 
         {/* Minimal Live Status Indicator (Clean Dot with Tooltip) */}
@@ -336,8 +336,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           }${fps > 0 ? ` · ${fps} FPS` : ''}${latencyMs > 0 ? ` · ${latencyMs}ms` : ''}`}
         >
           <span className="connection-status-dot" aria-hidden="true" />
-          <span className="status-label-minimal">
-            {isBackendConnected ? (fps > 0 ? `${fps} FPS` : 'Live') : backendReady ? 'Ready' : 'Offline'}
+          <span className="status-label-minimal metric-value">
+            {translationDirection === 'isl-to-en' && isBackendConnected && fps > 0
+              ? `${fps} FPS`
+              : isBackendConnected || backendReady
+              ? 'Ready'
+              : 'Offline'}
           </span>
         </div>
 
@@ -368,24 +372,21 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           <button
             type="button"
             className={`mobile-nav-item theme-mobile-item ${theme}`}
-            onClick={cycleTheme}
+            onClick={toggleTheme}
           >
-            {theme === 'dark' && <Moon size={16} />}
-            {theme === 'light' && <Sun size={16} />}
-            {theme === 'high-contrast' && <Contrast size={16} className="a11y-gold" />}
-            <span>
-              Theme: {theme === 'dark' ? 'Dark Mode' : theme === 'light' ? 'Light Mode' : 'High-Contrast A11y'}
-            </span>
+            {theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+            <span>Theme: {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}</span>
           </button>
           <button
-            className={`mobile-nav-item ${activeTab === 'translator' ? 'active' : ''}`}
+            className="mobile-nav-item"
             onClick={() => {
               setActiveTab('translator');
+              if (onToggleDirection) onToggleDirection();
               setMobileMenuOpen(false);
             }}
           >
-            <Video size={16} />
-            <span>Translator</span>
+            <ArrowLeftRight size={16} />
+            <span>Switch Mode: {translationDirection === 'isl-to-en' ? 'Sign to Text' : 'Text to Sign'}</span>
           </button>
           <button
             className={`mobile-nav-item ${activeTab === 'practice' ? 'active' : ''}`}
@@ -408,14 +409,18 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <span>Conversation</span>
           </button>
           <button
-            className={`mobile-nav-item ${activeTab === 'evaluation' ? 'active' : ''}`}
+            className="mobile-nav-item"
             onClick={() => {
-              setActiveTab('evaluation');
+              if (onOpenEvaluation) {
+                onOpenEvaluation();
+              } else {
+                setActiveTab('evaluation');
+              }
               setMobileMenuOpen(false);
             }}
           >
             <BarChart3 size={16} />
-            <span>Evaluation</span>
+            <span>Evaluation & Benchmarks</span>
           </button>
           {onOpenHistory && (
             <button

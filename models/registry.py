@@ -13,12 +13,16 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Type
 
 from models.adapters.realsign import RealSignClassifier, RealSignMLP, RealSignPrediction
+from models.adapters.unified_master import UnifiedMasterClassifier
+from models.adapters.unified_static_moe import UnifiedStaticMoEClassifier
 from models.adapters.mvp import ISLMvpClassifier
 from models.adapters.sequence_lstm import ISLSequenceLSTMClassifier
 from models.adapters.include import IncludeClassifier
 from models.adapters.rf_uv11 import RFUV11Adapter
 from models.adapters.amrita import AmritaPhraseClassifier
 from models.adapters.dynamic_unified import UnifiedDynamicAdapter
+from models.adapters.facial_nmm import FacialExpressionClassifier
+from models.adapters.graph_v3_runtime import GraphV3StaticAdapter, GraphV3StreamAdapter
 
 logger = logging.getLogger("setu.models.registry")
 
@@ -27,6 +31,7 @@ class ModelType(str, Enum):
     STREAMING_ALPHABET = "streaming_alphabet"
     STREAMING_PHRASE = "streaming_phrases"
     STREAMING_SEQUENCE = "streaming_sequence"
+    STREAMING_UNIFIED = "streaming_unified"
     ISOLATED_VIDEO = "isolated_video"
     VISION_TRACKER = "vision_tracker"
 
@@ -91,6 +96,8 @@ class ModelRegistry:
     def get(cls, model_id: str) -> Optional[Any]:
         """Retrieves or instantiates the singleton instance for a given model ID or alias."""
         ALIASES = {
+            "unified": "setu_unified_static_moe",
+            "unified_master": "setu_unified_master",
             "realsign": "realsign_multisigner_mlp",
             "realsign_alphabet": "realsign_26class_alphabet",
             "amrita": "amrita_isl_phrase_bilstm",
@@ -151,15 +158,15 @@ class ModelRegistry:
 # Register production model engines
 ModelRegistry.register(
     model_id="realsign_multisigner_mlp",
-    name="RealSign ISL 26-Class Multi-Signer Augmented MLP",
+    name="RealSign ISL 26-Class Multi-Signer Unified MLP",
     model_type=ModelType.STREAMING_ALPHABET,
     input_dim=126,
     num_classes=26,
     weights_path=Path("models/weights/realsign_multisigner_mlp.pth"),
-    description="Multi-signer augmented 26-class ISL alphabet model trained on 42,867 spatial-augmented samples with anthropometric scale and camera-tilt invariance.",
+    description="Unified multi-dataset 26-class ISL alphabet model trained on 49,601 samples across RealSign, Static ISL, ISL Master Clean, HF ISL, and SETU custom recordings with canonical RH mirroring.",
     factory=lambda: RealSignClassifier(Path("models/weights/realsign_multisigner_mlp.pth")),
-    version="2.0.0",
-    metrics={"test_accuracy": 0.9737, "macro_f1": 0.9742, "dataset_samples": 42867},
+    version="2.1.0",
+    metrics={"test_accuracy": 0.9453, "macro_f1": 0.9446, "realsign_test_accuracy": 0.9442, "isl_master_test_accuracy": 0.9799, "hf_isl_test_accuracy": 0.9800, "static_isl_test_accuracy": 0.9227, "setu_custom_test_accuracy": 0.7373, "dataset_samples": 49601},
 )
 
 ModelRegistry.register(
@@ -231,6 +238,32 @@ ModelRegistry.register(
 )
 
 ModelRegistry.register(
+    model_id="setu_unified_static_moe",
+    name="SETU Unified Static Mixture-of-Experts (A–Z + 0–9)",
+    model_type=ModelType.STREAMING_ALPHABET,
+    input_dim=126,
+    num_classes=36,
+    weights_path=Path("models/weights/setu_unified_static_moe_mlp.pth"),
+    description="Merged Mixture-of-Experts unifying the 26-class Alphabet expert (A–Z) and 10-class Numerals expert (0–9) via a learned invariant Domain Router and context homograph arbitration.",
+    factory=lambda: UnifiedStaticMoEClassifier(Path("models/weights/setu_unified_static_moe_mlp.pth")),
+    version="2.0.0",
+    metrics={"test_accuracy": 0.9422, "macro_f1": 0.9313, "setu_custom_accuracy": 0.7512, "numerals_test_accuracy": 0.9582},
+)
+
+ModelRegistry.register(
+    model_id="realsign_static_36class",
+    name="SETU Unified 36-Class Static ISL MLP (A–Z + 0–9)",
+    model_type=ModelType.STREAMING_ALPHABET,
+    input_dim=126,
+    num_classes=36,
+    weights_path=Path("models/weights/realsign_static_36class_mlp.pth"),
+    description="Unified static ISL classifier supporting all 26 letters (A–Z) and all 10 numerals (0–9) simultaneously without switching.",
+    factory=lambda: RealSignClassifier(Path("models/weights/realsign_static_36class_mlp.pth")),
+    version="1.0.0",
+    metrics={"test_accuracy": 0.9447, "macro_f1": 0.9300, "numerals_test_accuracy": 0.9512},
+)
+
+ModelRegistry.register(
     model_id="isl_numerals",
     name="ISL 10-Class Numerals MLP",
     model_type=ModelType.STREAMING_ALPHABET,
@@ -244,29 +277,16 @@ ModelRegistry.register(
 )
 
 ModelRegistry.register(
-    model_id="isl_hindi_vowels",
-    name="ISL 8-Class Indic Hindi Vowels MLP",
-    model_type=ModelType.STREAMING_ALPHABET,
-    input_dim=126,
-    num_classes=8,
-    weights_path=Path("models/weights/isl_hindi_vowels_mlp.pth"),
-    description="Authentic ISL Indic Hindi vowels (अ to ऐ) recognition model trained on dual-hand 126-D normalized MediaPipe landmarks.",
-    factory=lambda: RealSignClassifier(Path("models/weights/isl_hindi_vowels_mlp.pth")),
-    version="1.0.0",
-    metrics={"test_accuracy": 0.9471, "macro_f1": 0.9473},
-)
-
-ModelRegistry.register(
     model_id="isl_dynamic_master_bilstm",
-    name="SETU Master 53-Class Dynamic Sequence BiLSTM",
+    name="SETU Master 53-Class Conv1D+BiLSTM+Attention",
     model_type=ModelType.STREAMING_PHRASE,
     input_dim=316,
     num_classes=53,
     weights_path=Path("models/weights/isl_dynamic_master_bilstm.pth"),
-    description="Unified 2-Layer Bidirectional PyTorch LSTM with Temporal Attention merging 49 conversational phrases, namaste, pronouns (I, You), and resting hand detection (no_sign).",
+    description="Unified Residual Temporal Conv1D + 2-Layer Bidirectional LSTM with Attention/Max Pool merging 49 conversational phrases, namaste, pronouns (I, You), and resting hand detection (no_sign).",
     factory=lambda: AmritaPhraseClassifier(Path("models/weights/isl_dynamic_master_bilstm.pth")),
-    version="2.0.0",
-    metrics={"test_accuracy": 0.88, "top3_accuracy": 0.95},
+    version="2.1.0",
+    metrics={"test_accuracy": 0.8558, "val_accuracy": 0.9135, "top3_accuracy": 0.9712, "top5_accuracy": 0.9904, "macro_f1": 0.8491},
 )
 
 ModelRegistry.register(
@@ -276,10 +296,10 @@ ModelRegistry.register(
     input_dim=316,
     num_classes=53,
     weights_path=Path("models/weights/amrita_isl_phrase_bilstm.pth"),
-    description="2-Layer Bidirectional PyTorch LSTM with Temporal Attention for continuous dynamic ISL conversational phrase recognition from 316-D spatio-temporal features.",
+    description="Residual Temporal Conv1D + 2-Layer Bidirectional LSTM with Attention for continuous dynamic ISL conversational phrase recognition from 316-D spatio-temporal features.",
     factory=lambda: AmritaPhraseClassifier(Path("models/weights/amrita_isl_phrase_bilstm.pth")),
-    version="2.0.0",
-    metrics={"test_accuracy": 0.88, "top3_accuracy": 0.95},
+    version="2.1.0",
+    metrics={"test_accuracy": 0.8558, "val_accuracy": 0.9135, "top3_accuracy": 0.9712, "top5_accuracy": 0.9904, "macro_f1": 0.8491},
 )
 
 ModelRegistry.register(
@@ -306,6 +326,62 @@ ModelRegistry.register(
     factory=lambda: UnifiedDynamicAdapter.get_instance(),
     version="1.0.0",
     metrics={"vocabulary_size": 287, "deduplicated_overlapping_signs": 29},
+)
+
+ModelRegistry.register(
+    model_id="setu_unified_master",
+    name="SETU Consolidated Unified Static + Dynamic ISL Master",
+    model_type=ModelType.STREAMING_UNIFIED,
+    input_dim=316,
+    num_classes=323,
+    weights_path=Path("models/weights/setu_unified_master.pth"),
+    description=(
+        "Losslessly merged unified checkpoint bundling static A-Z/0-9 MoE and "
+        "287-class Amrita+INCLUDE dynamic BiLSTM/CNN weights in a single model "
+        "without altering standalone weights."
+    ),
+    factory=lambda: UnifiedMasterClassifier(Path("models/weights/setu_unified_master.pth")),
+    version="1.0.0",
+    metrics={"static_classes": 36, "dynamic_classes": 287, "total_classes": 323},
+)
+
+ModelRegistry.register(
+    model_id="setu_graph_static_36class",
+    name="SETU-Graph v3 Spatial GCN + SO(3) Static/Numeral Disambiguator (36 Classes)",
+    model_type=ModelType.STREAMING_ALPHABET,
+    input_dim=648,
+    num_classes=36,
+    weights_path=Path("models/weights/setu_graph_static_36class.pth"),
+    description="Multi-partition Spatial GCN over 48 hand+torso nodes + camera-space SO(3) palm basis and twin margin loss separating A-Z and 0-9 without pre-rotation distortion.",
+    factory=lambda: GraphV3StaticAdapter(Path("models/weights/setu_graph_static_36class.pth")),
+    version="3.0.0",
+    metrics={"combined_unrotated_test_accuracy": 0.9201, "realsign_test_accuracy": 0.9478, "legacy_numerals_test_accuracy": 0.9617},
+)
+
+ModelRegistry.register(
+    model_id="setu_unified_conformer_ctc",
+    name="SETU Causal SlowFast Conformer-CTC (A-Z, 0-9, All Dynamic Words)",
+    model_type=ModelType.STREAMING_UNIFIED,
+    input_dim=648,
+    num_classes=91,
+    weights_path=Path("models/weights/setu_unified_conformer_ctc.pth"),
+    description="Causal SlowFast Graph Conformer-CTC with boundary state supervision and un-suppressed dynamic vocabulary over continuous Graph v3 streams.",
+    factory=lambda: GraphV3StreamAdapter(Path("models/weights/setu_unified_conformer_ctc.pth")),
+    version="3.0.0",
+    metrics={"real_fingerspelling_cer_beam": 0.2386, "isolated_dynamic_accuracy": 0.7957, "restored_colliding_accuracy": 0.8421, "clean_silence_rate": 1.0},
+)
+
+ModelRegistry.register(
+    model_id="facial_expression_nmm",
+    name="Facial Expression Meaning-Shift Multimodal (6-Class)",
+    model_type=ModelType.VISION_TRACKER,
+    input_dim=84,
+    num_classes=6,
+    weights_path=Path("models/weights/facial_expression_mlp.pth"),
+    description="Multimodal fusion combining EfficientNet-B0 (160x160 RGB face crop, 79.85% test / 84.55% RAF-DB) and 84-D ARKit blendshape + FACS geometric ResMLP with neutral baseline calibration (83.67% calibrated multimodal fusion accuracy on 600 held-out faces).",
+    factory=lambda: FacialExpressionClassifier(Path("models/weights/facial_expression_mlp.pth")),
+    version="2.0.0",
+    metrics={"test_accuracy": 0.7985, "macro_f1": 0.7613, "rafdb_test_accuracy": 0.8455, "affectnet_val_accuracy": 0.7710, "multimodal_fusion_600_accuracy": 0.8367, "mlp_84d_test_accuracy": 0.6190},
 )
 
 __all__ = [

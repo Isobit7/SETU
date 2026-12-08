@@ -7,11 +7,16 @@ import {
   AlertCircle,
   Focus,
   BookOpen,
-  Sparkles,
+  Info,
+  Layers,
   X,
+  Moon,
 } from 'lucide-react';
 import type {
+  ActiveModelType,
+  BufferInsertionMode,
   CameraStatus,
+  FacialIntentType,
   FramingFeedback,
   LandmarkStyles,
   RecognitionPayload,
@@ -21,15 +26,19 @@ import { drawLandmarksOnCanvas } from '../utils/landmarksDrawer';
 import { evaluateFraming } from '../utils/framingEvaluator';
 import { VisualFramingGuide } from './VisualFramingGuide';
 import { DisambiguationOverlay } from './DisambiguationOverlay';
+import { ConceptPictogram } from './ConceptPictogram';
 
 interface CameraWorkspaceProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   cameraStatus: CameraStatus;
   errorMessage: string | null;
   currentResult: RecognitionPayload | null;
+  latestResultRef?: React.RefObject<RecognitionPayload | null>;
+  activeModel?: ActiveModelType;
   landmarkStyles: LandmarkStyles;
   subtitleVisible?: boolean;
   subtitleSize?: SubtitleSize;
+  bufferInsertionMode?: BufferInsertionMode;
   onStartCamera: () => void;
   onRetry: () => void;
   // Proactive Framing Guide & Gating
@@ -48,9 +57,12 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
   cameraStatus,
   errorMessage,
   currentResult,
+  latestResultRef,
+  activeModel = 'realsign',
   landmarkStyles,
   subtitleVisible = true,
   subtitleSize: _subtitleSize = 'medium',
+  bufferInsertionMode: _bufferInsertionMode = 'auto',
   onStartCamera,
   onRetry,
   showFramingGuide,
@@ -96,27 +108,59 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
   }, [cameraStatus, currentResult?.landmarks, landmarkStyles.mirrored]);
 
   // Real-time client-side guidance feedback computation (<0.02ms, zero lag)
-  const guidanceMessage = useMemo(() => {
+  const { guidanceMessage, guidanceNeedsAdjustment } = useMemo(() => {
     if (currentResult?.lighting?.score !== undefined && currentResult.lighting.score < 0.38) {
-      return 'Low Light — Turn on front light';
+      return {
+        guidanceMessage: 'Low Light — Turn on front light',
+        guidanceNeedsAdjustment: true,
+      };
     }
     const raw = currentResult?.guidance || framingFeedback.message;
-    if (!raw) return 'Optimal Framing (50–70 cm)';
+    if (
+      !raw ||
+      raw.includes('Position good') ||
+      raw.includes('Framing Optimal') ||
+      raw.includes('Ready to sign')
+    ) {
+      return {
+        guidanceMessage: 'Optimal Framing (50–70 cm)',
+        guidanceNeedsAdjustment: false,
+      };
+    }
     const hasHands = Boolean(currentResult?.hand_detected || framingFeedback.handsDetected);
     if (hasHands && (raw.includes('Tilt Camera Down') || raw.includes('Tilt camera down'))) {
-      return 'Optimal Framing (50–70 cm)';
+      return {
+        guidanceMessage: 'Optimal Framing (50–70 cm)',
+        guidanceNeedsAdjustment: false,
+      };
     }
-    if (raw.includes('Too close') || raw.includes('step back')) return 'Move Back (50–70 cm)';
-    if (raw.includes('Too far') || raw.includes('closer')) return 'Move Closer (50–70 cm)';
-    if (raw.includes('Camera too low')) return 'Tilt Camera Up';
-    if (raw.includes('Camera too high')) return 'Tilt Camera Down';
-    if (raw.includes('Raise your hands')) return 'Raise Hands into View';
-    if (raw.includes('Position good')) return 'Optimal Framing (50–70 cm)';
-    return raw;
-  }, [currentResult?.lighting?.score, currentResult?.guidance, framingFeedback.message]);
+    if (raw.includes('Too close') || raw.includes('step back') || raw.includes('Step back')) {
+      return { guidanceMessage: 'Move Back (50–70 cm)', guidanceNeedsAdjustment: true };
+    }
+    if (raw.includes('Too far') || raw.includes('closer')) {
+      return { guidanceMessage: 'Move Closer (50–70 cm)', guidanceNeedsAdjustment: true };
+    }
+    if (raw.includes('Camera too low') || raw.includes('Tilt Camera Up')) {
+      return { guidanceMessage: 'Tilt Camera Up', guidanceNeedsAdjustment: true };
+    }
+    if (raw.includes('Camera too high') || raw.includes('Head too low')) {
+      return { guidanceMessage: 'Tilt Camera Down', guidanceNeedsAdjustment: true };
+    }
+    if (raw.includes('Raise your hands') || raw.includes('Raise Hands')) {
+      return { guidanceMessage: 'Raise Hands into View', guidanceNeedsAdjustment: true };
+    }
+    return {
+      guidanceMessage: raw,
+      guidanceNeedsAdjustment: !framingFeedback.isOptimal,
+    };
+  }, [currentResult, framingFeedback]);
 
-  // Notify parent of framing adjustments
+  // Notify parent of framing changes only when state or guidance text actually transitions
+  const lastSentFramingKeyRef = useRef<string>('');
   useEffect(() => {
+    const key = `${framingFeedback.status}|${framingFeedback.isOptimal}|${framingFeedback.handsDetected}|${framingFeedback.message}`;
+    if (key === lastSentFramingKeyRef.current) return;
+    lastSentFramingKeyRef.current = key;
     onFramingChange?.(framingFeedback);
   }, [framingFeedback, onFramingChange]);
 
@@ -152,9 +196,11 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
 
   // Ref-decoupled 60 FPS landmark drawing loop with continuous client-side lerp for buttery-smooth tracking
   const currentResultRef = useRef<RecognitionPayload | null>(currentResult);
-  currentResultRef.current = currentResult;
   const landmarkStylesRef = useRef<LandmarkStyles>(landmarkStyles);
-  landmarkStylesRef.current = landmarkStyles;
+  useEffect(() => {
+    currentResultRef.current = currentResult;
+    landmarkStylesRef.current = landmarkStyles;
+  }, [currentResult, landmarkStyles]);
   const displayedLandmarksRef = useRef<{
     left_hand?: Array<{ x: number; y: number; z: number }>;
     right_hand?: Array<{ x: number; y: number; z: number }>;
@@ -177,12 +223,13 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
         }
 
         const ctx = canvas.getContext('2d');
-        const res = currentResultRef.current;
+        const res = latestResultRef?.current ?? currentResultRef.current;
         if (ctx) {
           const targetLandmarks = res?.landmarks;
           const hasLandmarks = targetLandmarks && (
             (targetLandmarks.left_hand && targetLandmarks.left_hand.length > 0) ||
-            (targetLandmarks.right_hand && targetLandmarks.right_hand.length > 0)
+            (targetLandmarks.right_hand && targetLandmarks.right_hand.length > 0) ||
+            (landmarkStylesRef.current.showFace && targetLandmarks.face && targetLandmarks.face.length > 0)
           );
 
           if (hasLandmarks || res?.detected_objects) {
@@ -190,7 +237,7 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
             const lerpFactor = 0.72;
             const disp = displayedLandmarksRef.current;
 
-            const updateGroup = (key: 'left_hand' | 'right_hand') => {
+            const updateGroup = (key: 'left_hand' | 'right_hand' | 'face') => {
               const target = targetLandmarks?.[key];
               if (target && target.length > 0) {
                 if (!disp[key] || disp[key]!.length !== target.length) {
@@ -216,6 +263,7 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
 
             updateGroup('left_hand');
             updateGroup('right_hand');
+            updateGroup('face');
 
             drawLandmarksOnCanvas(
               ctx,
@@ -223,7 +271,14 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
               height,
               disp,
               landmarkStylesRef.current,
-              res?.detected_objects
+              res?.detected_objects,
+              res?.non_manual_markers
+                ? {
+                    head_gesture: res.head_gesture ?? res.non_manual_markers.head_gesture,
+                    is_question: res.non_manual_markers.is_question,
+                  }
+                : undefined,
+              Boolean(res?.disambiguation?.active)
             );
           } else {
             displayedLandmarksRef.current = {};
@@ -255,8 +310,13 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
     if (currentResult?.display_name && currentResult.display_name !== 'Awaiting Sign Input') {
       subtitleText = currentResult.display_name;
     } else if (isKnown && label !== 'no_sign' && label !== 'Awaiting Sign Input') {
-      if (currentResult?.active_model === 'realsign' && label.length === 1) {
-        subtitleText = `Letter ${label.toUpperCase()}`;
+      if (
+        (currentResult?.active_model === 'realsign' ||
+          currentResult?.active_model === 'isl_numerals' ||
+          currentResult?.active_model === 'unified') &&
+        label.length === 1
+      ) {
+        subtitleText = /^\d$/.test(label) ? `Number ${label}` : `Letter ${label.toUpperCase()}`;
       } else {
         subtitleText = label.replace('_', ' ').toUpperCase();
       }
@@ -266,6 +326,34 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
       subtitleText = 'Show hands to translate';
     }
   }
+
+  const guideModel = currentResult?.active_model || activeModel;
+  const guideInfo = (() => {
+    switch (guideModel) {
+      case 'dynamic_unified':
+      case 'amrita_phrase':
+      case 'include_stream':
+      case 'isl_dynamic_master_bilstm':
+        return {
+          title: 'Dynamic Vocabulary & Phrases (287 Signs)',
+          hint: 'Perform full bimanual dynamic signs with natural fluid motion in the frame.',
+          chips: ['HELLO', 'THANK YOU', 'GOOD MORNING', 'NAMASTE', 'HELP', 'WATER', 'FOOD', 'PLEASE'],
+        };
+      case 'unified':
+        return {
+          title: 'Unified (Normal A–Z + Dynamic Words)',
+          hint: 'Hold hand steady for Letters (A–Z) and Numbers (0–9), or perform sweeping gestures for Dynamic Words seamlessly.',
+          chips: ['HELLO', 'THANK YOU', 'NAMASTE', 'HELP', 'A–Z', '0–9'],
+        };
+      case 'realsign':
+      default:
+        return {
+          title: 'Normal — Static Alphabet (A–Z)',
+          hint: 'Authentic ISL fingerspelling. Letters B, D, P, Q, T require contact between both hands; A, C, L use one hand.',
+          chips: ['A (Single)', 'B (Dual-Hand)', 'C', 'D (Dual-Hand)', 'L', 'P (Dual-Hand)', 'Q (Dual)', 'T (Dual)'],
+        };
+    }
+  })();
 
   return (
     <div
@@ -283,10 +371,56 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
             </div>
           )}
           {cameraStatus === 'detecting' && (
-            <div className="camera-readiness-pill status-live" role="status">
-              <span className="readiness-dot live" aria-hidden="true" />
-              <span>Live ISL Recognition</span>
-            </div>
+            <>
+              <div
+                className={`camera-readiness-pill ${guidanceNeedsAdjustment ? 'status-adjust' : 'status-live'}`}
+                title="Real-time framing, distance, and lighting calibration"
+                role="status"
+                aria-live="polite"
+              >
+                <span
+                  className={`readiness-dot ${guidanceNeedsAdjustment ? 'adjust' : 'live'}`}
+                  aria-hidden="true"
+                />
+                <span>{guidanceMessage}</span>
+              </div>
+
+              {(() => {
+                if (currentResult?.facial_meaning_mode === 'literal') return null;
+                const intent = (currentResult?.facial_emotion?.intent || currentResult?.facial_intent) as
+                  | FacialIntentType
+                  | undefined;
+                if (!intent) return null;
+                const labelMap: Record<FacialIntentType, string> = {
+                  neutral: 'Neutral',
+                  happy_polite: 'Happy',
+                  question_surprise: 'Surprise',
+                  angry_negation: 'Angry',
+                  distress_pain: 'Pain',
+                  sad_unwell: 'Sad',
+                };
+                const rawConf =
+                  currentResult?.facial_emotion?.confidence ?? currentResult?.facial_intent_confidence ?? 0;
+                const confPct = Math.round(rawConf * 100);
+                const tip =
+                  currentResult?.facial_emotion?.explanation ||
+                  currentResult?.facial_explanation ||
+                  labelMap[intent];
+                return (
+                  <div
+                    className={`emotion-status-pill emotion-${intent}`}
+                    title={tip}
+                    role="status"
+                    aria-live="polite"
+                    data-testid="emotion-badge"
+                  >
+                    <span className="emotion-dot" aria-hidden="true" />
+                    <span>{labelMap[intent] || 'Neutral'}</span>
+                    {confPct > 0 && <span className="emotion-conf">{confPct}%</span>}
+                  </div>
+                );
+              })()}
+            </>
           )}
           {cameraStatus === 'paused' && (
             <div className="camera-readiness-pill status-paused" role="status">
@@ -364,14 +498,8 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
           <div className="reference-sign-guide-overlay" role="region" aria-label="Sign Language Reference Guide">
             <div className="guide-card-header">
               <div className="guide-card-title-group">
-                <Sparkles size={14} className="guide-sparkle-icon" />
-                <span className="guide-card-title">
-                  {currentResult?.active_model === 'include_stream'
-                    ? 'AI4Bharat INCLUDE (263 Signs)'
-                    : currentResult?.active_model === 'realsign'
-                    ? 'RealSign ISL Alphabet (26 Letters)'
-                    : 'ISL Conversational Signs'}
-                </span>
+                <Info size={14} className="guide-sparkle-icon" />
+                <span className="guide-card-title">{guideInfo.title}</span>
               </div>
               <button
                 type="button"
@@ -384,21 +512,10 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
             </div>
 
             <div className="guide-card-body">
-              <p className="guide-card-hint">
-                {currentResult?.active_model === 'include_stream'
-                  ? 'Dynamic 263-class bimanual vocabulary. Articulate signs with fluid continuous motion in the frame.'
-                  : currentResult?.active_model === 'realsign'
-                  ? 'Authentic ISL fingerspelling. Letters B, D, P, Q, T require contact between both hands; A, C, L use one hand.'
-                  : 'Core conversational gestures. Hold hand steady for recognition.'}
-              </p>
+              <p className="guide-card-hint">{guideInfo.hint}</p>
 
               <div className="guide-sample-chips">
-                {(currentResult?.active_model === 'include_stream'
-                  ? ['THANK YOU', 'HELLO', 'GOOD MORNING', 'NAMASTE', 'HELP', 'WATER', 'FOOD', 'PLEASE']
-                  : currentResult?.active_model === 'realsign'
-                  ? ['A (Single)', 'B (Dual-Hand)', 'C', 'D (Dual-Hand)', 'L', 'P (Dual-Hand)', 'Q (Dual)', 'T (Dual)']
-                  : ['HELLO', 'THANK YOU', 'GOOD MORNING', 'I', 'YOU']
-                ).map((chip) => (
+                {guideInfo.chips.map((chip) => (
                   <span key={chip} className="guide-chip">
                     {chip}
                   </span>
@@ -496,7 +613,7 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
         {/* Show-and-Sign Multimodal Fused Text Banner */}
         {currentResult?.fused_multimodal_text && (
           <div className="show-and-sign-pill">
-            <Sparkles size={14} className="sparkle-gold" />
+            <Layers size={14} className="sparkle-gold" />
             <span className="show-and-sign-label">Show-and-Sign:</span>
             <span className="show-and-sign-text">{currentResult.fused_multimodal_text}</span>
           </div>
@@ -507,7 +624,7 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
           <div className="detected-objects-bar">
             {currentResult.detected_objects.filter((o) => o.is_held).slice(0, 3).map((obj, idx) => (
               <span key={`${obj.label}-${idx}-${obj.confidence}`} className="object-chip held">
-                <span className="object-chip-dot" />
+                <ConceptPictogram concept={obj.label || obj.display_name} size={13} />
                 <span>{obj.display_name}</span>
                 <span className="held-badge">Held</span>
               </span>
@@ -518,16 +635,17 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
         {/* Low-Light Enhancement Chip */}
         {currentResult?.lighting?.enhanced && (
           <div className="low-light-chip" title="Adaptive CLAHE low-light enhancement active">
-            <span>🌙</span>
+            <Moon size={12} />
             <span>Low-Light Boost</span>
           </div>
         )}
 
-        {/* Low-Margin Sign Left/Right Disambiguation HUD */}
+        {/* Low-Margin Sign Left/Right Disambiguation Boxes */}
         {currentResult?.disambiguation?.active && currentResult.disambiguation.options && (
           <DisambiguationOverlay
             active={currentResult.disambiguation.active}
             options={currentResult.disambiguation.options}
+            hoveredHand={currentResult.disambiguation.hovered_hand}
             onSelect={(label) => onResolveDisambiguation?.(label)}
           />
         )}
@@ -540,30 +658,11 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
                 {subtitleText}
               </div>
               {confidencePercent > 0 && (
-                <div className="center-sign-confidence">
+                <div className="center-sign-confidence metric-value">
                   {confidencePercent}% match
                 </div>
               )}
             </div>
-          </div>
-        )}
-
-        {/* Subtle Repositioned Guidance Chip in Bottom Corner */}
-        {cameraStatus === 'detecting' && guidanceMessage && (
-          <div
-            className={`subtle-guidance-chip ${
-              (currentResult?.lighting?.score !== undefined && currentResult.lighting.score < 0.38)
-                ? 'adjust'
-                : framingFeedback.isOptimal
-                ? 'optimal'
-                : 'adjust'
-            }`}
-            title="Real-time distance and lighting calibration"
-            role="status"
-            aria-live="polite"
-          >
-            <span className="guidance-dot" aria-hidden="true" />
-            <span className="guidance-text">{guidanceMessage}</span>
           </div>
         )}
       </div>

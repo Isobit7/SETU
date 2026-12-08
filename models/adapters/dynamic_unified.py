@@ -30,6 +30,28 @@ from models.adapters.include import (
 
 logger = logging.getLogger("setu.models.dynamic_unified")
 
+# Dynamic actions removed from active emission because their pose/label strongly collides
+# with static A-Z letters or 0-9 numerals in continuous static+dynamic mode.
+STATIC_COLLIDING_DYNAMIC_EXCLUSIONS: frozenset[str] = frozenset({
+    "i",
+    "you_are_perfect",
+    "umbrella",
+    "hand",
+    "evening",
+    "afternoon",
+    "cow",
+    "fish",
+    "bird",
+    "monsoon",
+    "ring",
+    "second",
+    "secondnumber",
+    "it",
+    "temple",
+    "daughter",
+    "hat",
+})
+
 
 @dataclass
 class UnifiedDynamicResult:
@@ -89,8 +111,10 @@ class UnifiedDynamicAdapter:
         # (amrita_idx -> unified_idx) and (include_idx -> unified_idx)
         self.amrita_to_unified_idx: Dict[int, int] = {}
         self.include_to_unified_idx: Dict[int, int] = {}
+        self._amrita_unified_indices: set[int] = set()
         self.duplicate_unified_indices: set = set()
         self.no_sign_idx: int = 0
+        self._collision_exclusion_indices: List[int] = []
 
         self.is_loaded: bool = False
         self._load_metadata()
@@ -119,6 +143,40 @@ class UnifiedDynamicAdapter:
         if "no_sign" in self.label_to_index:
             self.no_sign_idx = self.label_to_index["no_sign"]
 
+        self._collision_exclusion_indices = [
+            idx
+            for idx, name in enumerate(self.classes)
+            if name.lower().strip() in STATIC_COLLIDING_DYNAMIC_EXCLUSIONS
+        ]
+
+    def _build_index_maps(self) -> None:
+        """Build fast cross-index lookups between Amrita/INCLUDE classes and unified 287 classes."""
+        self.amrita_to_unified_idx.clear()
+        self.include_to_unified_idx.clear()
+        self.duplicate_unified_indices.clear()
+
+        if self.amrita_service and self.amrita_service.class_names:
+            for a_idx, a_name in enumerate(self.amrita_service.class_names):
+                norm = a_name.lower().replace(" ", "").replace("_", "").replace("-", "")
+                for u_name, u_idx in self.label_to_index.items():
+                    u_norm = u_name.lower().replace(" ", "").replace("_", "").replace("-", "")
+                    if norm == u_norm:
+                        self.amrita_to_unified_idx[a_idx] = u_idx
+                        break
+
+        self._amrita_unified_indices = set(self.amrita_to_unified_idx.values())
+
+        if self.include_service and self.include_service.idx_to_label:
+            for inc_idx, inc_name in self.include_service.idx_to_label.items():
+                norm = inc_name.lower().replace(" ", "").replace("_", "").replace("-", "")
+                for u_name, u_idx in self.label_to_index.items():
+                    u_norm = u_name.lower().replace(" ", "").replace("_", "").replace("-", "")
+                    if norm == u_norm:
+                        self.include_to_unified_idx[inc_idx] = u_idx
+                        if u_idx in self.amrita_to_unified_idx.values():
+                            self.duplicate_unified_indices.add(u_idx)
+                        break
+
     def load(self) -> None:
         """Loads both neural submodules and builds fast index lookups."""
         if self.is_loaded:
@@ -138,33 +196,15 @@ class UnifiedDynamicAdapter:
         # 2. Load INCLUDE 263-class BiLSTM
         try:
             self.include_service = INCLUDEInferenceService.get_instance()
-            self.include_service.weights_path = self.include_weights_path
-            self.include_service.device = self.device
             self.include_service.load()
+            if self.include_service.model is not None:
+                self.include_service.model.to(self.device)
             logger.info("Loaded INCLUDE dynamic backbone on %s", self.device)
         except Exception as e:
             logger.error("Failed to load INCLUDE backbone: %s", e)
 
         # 3. Build fast cross-index maps
-        if self.amrita_service and self.amrita_service.class_names:
-            for a_idx, a_name in enumerate(self.amrita_service.class_names):
-                norm = a_name.lower().replace(" ", "").replace("_", "").replace("-", "")
-                for u_name, u_idx in self.label_to_index.items():
-                    u_norm = u_name.lower().replace(" ", "").replace("_", "").replace("-", "")
-                    if norm == u_norm:
-                        self.amrita_to_unified_idx[a_idx] = u_idx
-                        break
-
-        if self.include_service and self.include_service.idx_to_label:
-            for inc_idx, inc_name in self.include_service.idx_to_label.items():
-                norm = inc_name.lower().replace(" ", "").replace("_", "").replace("-", "")
-                for u_name, u_idx in self.label_to_index.items():
-                    u_norm = u_name.lower().replace(" ", "").replace("_", "").replace("-", "")
-                    if norm == u_norm:
-                        self.include_to_unified_idx[inc_idx] = u_idx
-                        if u_idx in self.amrita_to_unified_idx.values():
-                            self.duplicate_unified_indices.add(u_idx)
-                        break
+        self._build_index_maps()
 
         self.is_loaded = True
         logger.info(
@@ -175,11 +215,38 @@ class UnifiedDynamicAdapter:
             len(self.include_to_unified_idx),
         )
 
+    @classmethod
+    def from_loaded(
+        cls,
+        amrita_service: AmritaPhraseClassifier,
+        include_service: INCLUDEInferenceService,
+        label_map_path: Optional[Path] = None,
+        device: Optional[str] = None,
+    ) -> "UnifiedDynamicAdapter":
+        """Create UnifiedDynamicAdapter directly over pre-loaded module services."""
+        inst = cls(
+            label_map_path=label_map_path,
+            amrita_weights_path=Path("models/weights/setu_unified_master.pth"),
+            include_weights_path=Path("models/weights/setu_unified_master.pth"),
+            device=device,
+        )
+        inst.amrita_service = amrita_service
+        if inst.amrita_service and hasattr(inst.amrita_service.model, "to"):
+            inst.amrita_service.model.to(inst.device)
+        inst.include_service = include_service
+        if inst.include_service and inst.include_service.model is not None:
+            inst.include_service.model.to(inst.device)
+        inst._build_index_maps()
+        inst.is_loaded = True
+        return inst
+
     def predict(
         self,
         features_amrita_316: Optional[np.ndarray] = None,
         features_include_134: Optional[np.ndarray] = None,
         confidence_threshold: float = 0.35,
+        exclude_static_collisions: bool = True,
+        restrict_to_verified_master: bool = False,
     ) -> UnifiedDynamicResult:
         """
         Runs unified 287-class dynamic recognition.
@@ -214,8 +281,13 @@ class UnifiedDynamicAdapter:
             try:
                 arr = features_amrita_316
                 if arr.shape[1] < 316:
-                    pad = 316 - arr.shape[1]
-                    arr = np.pad(arr, ((0, 0), (0, pad)), mode="constant")
+                    if arr.shape[1] >= 158:
+                        # Raw position streams (158/164/176 cols) must compute real deltas instead of zero-padding velocities
+                        from training.build_unified_dynamic_dataset import resample_to_20x316
+                        arr = resample_to_20x316(arr[:, :158])
+                    else:
+                        pad = 316 - arr.shape[1]
+                        arr = np.pad(arr, ((0, 0), (0, pad)), mode="constant")
                 else:
                     arr = arr[:, :316]
                 res = self.amrita_service.predict(arr, confidence_threshold=0.0)
@@ -227,8 +299,22 @@ class UnifiedDynamicAdapter:
             except Exception as e:
                 logger.debug("Amrita forward error in unified model: %s", e)
 
-        # 2. Forward INCLUDE Model
-        if self.include_service and features_include_134 is not None and len(features_include_134) >= 12:
+        amrita_best_active = float(
+            max((p for idx, p in enumerate(amrita_probs) if self.amrita_service and self.amrita_service.class_names[idx] != "no_sign"), default=0.0)
+        ) if amrita_probs is not None else 0.0
+
+        # 2. Forward INCLUDE Model (skip expensive 200-step 5-layer LSTM when unified continuous gates out INCLUDE tails,
+        #    or when Amrita is already cleanly resting or high-confidence on its verified 53-class vocabulary)
+        should_run_include = bool(
+            self.include_service
+            and features_include_134 is not None
+            and len(features_include_134) >= 12
+            and (
+                amrita_probs is None
+                or (not restrict_to_verified_master and p_no_sign < 0.65 and amrita_best_active < 0.78)
+            )
+        )
+        if should_run_include:
             try:
                 # Expects (T, 134)
                 arr = features_include_134
@@ -238,16 +324,18 @@ class UnifiedDynamicAdapter:
                         arr = np.pad(arr, ((0, 200 - seq_len), (0, 0)), "constant")
                     elif seq_len > 200:
                         arr = arr[:200]
-                    tensor_in = torch.from_numpy(arr).unsqueeze(0).float().to(self.device)
+                    inc_device = next(self.include_service.model.parameters()).device
+                    tensor_in = torch.from_numpy(arr).unsqueeze(0).float().to(inc_device)
                     with torch.no_grad():
                         logits = self.include_service.model(tensor_in)
-                        include_probs = F.softmax(logits, dim=-1).squeeze(0).cpu().numpy()
+                        include_probs = F.softmax(logits, dim=-1).squeeze(0).detach().cpu().numpy()
             except Exception as e:
-                logger.debug("INCLUDE forward error in unified model: %s", e)
+                logger.warning("INCLUDE forward error in unified model: %s", e)
 
         # 3. Probability Fusion and Deduplication
-        # If resting hand detected by Amrita no_sign, suppress active sign probabilities
-        suppression_factor = max(0.0, 1.0 - (p_no_sign * 1.5))
+        # Preserve sharp probabilities when Amrita sees clear active dynamic motion (p_no_sign < 0.22);
+        # strongly suppress active probabilities as no_sign approaches or exceeds 0.50.
+        suppression_factor = 1.0 if p_no_sign < 0.22 else max(0.0, 1.0 - ((p_no_sign - 0.12) * 1.85))
 
         # Map Amrita probabilities
         if amrita_probs is not None:
@@ -259,17 +347,25 @@ class UnifiedDynamicAdapter:
                     else:
                         unified_probs[u_idx] = float(a_prob * suppression_factor)
 
-        # Map INCLUDE probabilities
+        # Map INCLUDE probabilities (attenuate non-Amrita webcam-mismatched tails when Amrita sees a clear sign)
+        inc_weight = 0.70 if (amrita_best_active >= 0.40 or p_no_sign >= 0.45) else 0.90
         if include_probs is not None:
             for inc_idx, inc_prob in enumerate(include_probs):
                 u_idx = self.include_to_unified_idx.get(inc_idx)
                 if u_idx is not None:
-                    scaled_inc = float(inc_prob * suppression_factor)
+                    scaled_inc = float(inc_prob * suppression_factor * inc_weight)
                     if u_idx in self.duplicate_unified_indices:
                         # Deduplicated overlapping sign: fuse by max confidence
-                        unified_probs[u_idx] = max(unified_probs[u_idx], scaled_inc)
-                    else:
+                        unified_probs[u_idx] = max(unified_probs[u_idx], float(inc_prob * suppression_factor))
+                    elif not restrict_to_verified_master or u_idx in self._amrita_unified_indices:
                         unified_probs[u_idx] = scaled_inc
+
+        # Suppress dynamic classes that collide strongly with static A-Z / 0-9 signs
+        # without renormalizing remaining low-probability noise tails.
+        if exclude_static_collisions and self._collision_exclusion_indices:
+            for ex_idx in self._collision_exclusion_indices:
+                if ex_idx != self.no_sign_idx:
+                    unified_probs[ex_idx] = 0.0
 
         # 4. Extract Top Candidates
         top5_indices = np.argsort(unified_probs)[::-1][:5]

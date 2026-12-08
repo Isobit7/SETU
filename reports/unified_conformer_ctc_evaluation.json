@@ -1,0 +1,47 @@
+{
+  "val": {
+    "split": "val",
+    "mixed_streams": {
+      "count": 45,
+      "token_error_rate_greedy": 0.2168,
+      "token_error_rate_beam": 0.3706
+    },
+    "isolated_dynamic": {
+      "count": 91,
+      "accuracy": 0.956,
+      "restored_colliding_count": 18,
+      "restored_colliding_accuracy": 1.0
+    },
+    "real_fingerspelling": {
+      "count": 40,
+      "cer_beam": 0.3616
+    },
+    "no_sign_rejection": {
+      "count": 6,
+      "clean_silence_rate": 1.0
+    }
+  },
+  "test": {
+    "split": "test",
+    "mixed_streams": {
+      "count": 80,
+      "token_error_rate_greedy": 0.2708,
+      "token_error_rate_beam": 0.4083
+    },
+    "isolated_dynamic": {
+      "count": 93,
+      "accuracy": 0.9785,
+      "restored_colliding_count": 19,
+      "restored_colliding_accuracy": 0.9474
+    },
+    "real_fingerspelling": {
+      "count": 80,
+      "cer_beam": 0.2698
+    },
+    "no_sign_rejection": {
+      "count": 8,
+      "clean_silence_rate": 1.0
+    }
+  },
+  "param_count": 4181902
+}

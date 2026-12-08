@@ -61,30 +61,32 @@ export const VocabularyModal: React.FC<VocabularyModalProps> = ({ isOpen, onClos
     if (!isOpen) return;
 
     let isMounted = true;
-    setIsLoading(true);
-    setErrorMsg(null);
-
-    ApiService.fetchVocabulary()
-      .then((res) => {
-        if (!isMounted) return;
-        if (res && res.vocabulary && res.vocabulary.length > 0) {
-          const mapped = res.vocabulary.map((item: VocabularyItem) => ({
-            sign: item.display || item.key.toUpperCase().replace('_', ' '),
-            category: item.category || 'General',
-            description: item.description || 'Natural Indian Sign Language gesture.',
-            tips: 'Position hands clearly within camera framing zone.',
-          }));
-          setVocabItems(mapped);
-        }
-      })
-      .catch((err) => {
-        if (!isMounted) return;
-        console.warn('Could not fetch dynamic vocabulary from backend, using default catalog:', err);
-        setErrorMsg('Operating with local cached vocabulary.');
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
+    Promise.resolve().then(() => {
+      if (!isMounted) return;
+      setIsLoading(true);
+      setErrorMsg(null);
+      ApiService.fetchVocabulary()
+        .then((res) => {
+          if (!isMounted) return;
+          if (res && res.vocabulary && res.vocabulary.length > 0) {
+            const mapped = res.vocabulary.map((item: VocabularyItem) => ({
+              sign: item.display || item.key.toUpperCase().replace('_', ' '),
+              category: item.category || 'General',
+              description: item.description || 'Natural Indian Sign Language gesture.',
+              tips: 'Position hands clearly within camera framing zone.',
+            }));
+            setVocabItems(mapped);
+          }
+        })
+        .catch((err) => {
+          if (!isMounted) return;
+          console.warn('Could not fetch dynamic vocabulary from backend, using default catalog:', err);
+          setErrorMsg('Operating with local cached vocabulary.');
+        })
+        .finally(() => {
+          if (isMounted) setIsLoading(false);
+        });
+    });
 
     return () => {
       isMounted = false;

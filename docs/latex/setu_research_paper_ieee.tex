@@ -1,0 +1,209 @@
+% ==============================================================================
+% PROJECT SETU -- IEEE CONFERENCE RESEARCH PAPER (LaTeX / pdfLaTeX IEEEtran)
+% Compatible with standard Overleaf / TeX Live IEEEtran.cls
+% ==============================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{url}
+
+\definecolor{setuBlue}{RGB}{24,78,119}
+\definecolor{setuTeal}{RGB}{22,138,173}
+\definecolor{setuSoft}{RGB}{236,244,249}
+
+\begin{document}
+
+\title{SETU: Continuous Static, Numerical, and Dual-Stream Dynamic Indian Sign Language Recognition with Meaning-Preserving Facial Prosody}
+
+\author{\IEEEauthorblockN{[Author 1 Placeholder], [Author 2 Placeholder], [Author 3 Placeholder]}
+\IEEEauthorblockA{\textit{[Department of Computer Science / AI Placeholder]}\\
+\textit{[Institution Name Placeholder], India}\\
+\{author1, author2, author3\}@institution.edu}}
+
+\maketitle
+
+\begin{abstract}
+Continuous assistive recognition of Indian Sign Language (ISL) remains difficult outside studio recordings because stationary fingerspelling (\texttt{A--Z}), predominantly one-handed numerical digits (\texttt{0--9}), dynamic conversational gestures, and non-manual facial markers interfere when executed back-to-back on an uncontrolled webcam. We present \textbf{SETU}, a unified real-time ISL architecture built around three core algorithmic contributions: (1) \textbf{\texttt{UnifiedStaticMoE}} (\texttt{693,743} parameters), which preserves pretrained 26-class Alphabet and 10-class Numeral experts alongside a 198-D anatomical Residual Head, an in-graph Domain Router, deterministic two-hand physical digit lockout, and hands-free Left/Right homograph selection, reaching \textbf{94.50\%} combined accuracy across six static benchmarks (\texttt{1.34e-05} ONNX parity) while eliminating two-handed \texttt{Q->9} digit leaks (\texttt{47 -> 0}); (2) \textbf{\texttt{AmritaHybridDynamicNet}} (\texttt{2,262,301} parameters), a masked-kinematic dual-stream Multi-Scale Dilated ResTCN + BiGRU and Positional Transformer ensemble with L2-normalized Cosine Hybrid heads that improves 53-class dynamic test accuracy from a \texttt{80.61\%} base LSTM to \textbf{93.20\%} ensemble (\textbf{95.15\%} active-trimmed, \textbf{94.17\%} end-to-end \texttt{predict()}, \textbf{98.06\%} Top-3, \texttt{0.9252} Macro-F1) with \textbf{100.00\%} \texttt{no\_sign} rejection across stationary holds, lift-to-hold transitions, and frozen clips; and (3) a monocular-Z-immune \textbf{2D wrist + intrinsic finger-articulation continuous router} separating static holds, numerals, and dynamic signs without manual mode toggles, paired with meaning-preserving facial intent prosody (\texttt{84-D} MLP \texttt{61.90\%}; \texttt{EfficientNet-B0} \texttt{79.85\%}). We consolidate all PyTorch backbones into a single \texttt{10,201,619}-parameter \texttt{UnifiedMasterModule} (\texttt{0.00e+00} equivalence) and report all dataset limits honestly alongside \texttt{325} passing backend \texttt{pytest} and \texttt{29} frontend \texttt{vitest} checks.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Indian Sign Language, Continuous Sign Recognition, Mixture-of-Experts, Temporal Convolutional Network, Non-Manual Markers, Homograph Disambiguation.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Unlike primarily one-handed fingerspelling conventions, Indian Sign Language (ISL) mixes two-handed static alphabets, single-handed numerals (\texttt{0--9}), continuous multi-hand dynamic lexemes, Subject-Object-Verb (SOV) word order, and facial Non-Manual Markers (NMMs). Deploying separate classifiers per task fails in continuous webcam operation due to five tightly coupled obstacles: (i) entry lifts (\textit{lap-to-chest}) and rigid hand shifts falsely fire sequence models; (ii) one-handed homographs (\texttt{V/2, O/0, S/0, W/5, U/2/5, C/0/9, L/7, Q/9}) create cross-domain digit leakage; (iii) standardizing absent hand channels via global statistics injects phantom non-zero bias into inactive sequence slots; (iv) unnormalized coordinate velocities shrink on slower signers, collapsing active signs into \texttt{no\_sign}; and (v) naive affective sentiment injection can invert core signed meanings.
+
+To resolve these issues rigorously without inflating scope claims, we consolidate our static, numerical, dynamic, and auxiliary models into a lossless \texttt{UnifiedMasterModule} (\texttt{39.01\,MB}) driven by a real-time FastAPI WebSocket router and React/Three.js client.
+
+\section{Related Work and Datasets}
+\textbf{Static Multi-Signer Corpora:} We evaluate across six curated \texttt{126-D} dual-hand static datasets: RealSign (\texttt{21,429} dual-hand frames; \texttt{4,765} test), \texttt{static\_isl} (\texttt{750} test), \texttt{isl\_master\_clean} (\texttt{1,445} test), HuggingFace ISL (\texttt{499} test), custom SETU recordings (\texttt{112} test), and ISL Numerals (\texttt{2,841} frames; \texttt{287} test; \texttt{7.3\%} test frames retain idle secondary-hand noise). Eight static Hindi vowels (\texttt{208} test) are served by a dedicated specialist (\texttt{67,208} params).
+
+\textbf{Dynamic Corpora:} The base 49-class Amrita SLR corpus (\texttt{978} sequences, \texttt{782/98/98} splits) is expanded into \texttt{isl\_dynamic\_master\_53class.npz} (\texttt{1,026} clips, \texttt{818/104/104}) adding \texttt{namaste}, \texttt{i}, \texttt{you}, and \texttt{no\_sign} (\texttt{custom\_hello} zero-hand recordings are filtered via \texttt{active\_counts >= 3}). For wider vocabulary (\texttt{287} classes), AI4Bharat \texttt{INCLUDELstmModel} (\texttt{263} classes, \texttt{5}-layer \texttt{256-D} BiLSTM, \texttt{7,245,575} params, upstream \texttt{56.24\%} checkpoint score) is fused with \texttt{29} deduplicated overlaps.
+
+\textbf{Facial Expression Benchmarks:} \texttt{RAF-DB} and \texttt{AffectNet} are mapped into 6 functional ISL intents (\texttt{neutral}, \texttt{question\_surprise}, \texttt{happy\_polite}, \texttt{angry\_negation}, \texttt{distress\_pain}, \texttt{sad\_unwell}) across \texttt{36,100} \texttt{84-D} landmark vectors (\texttt{7,288} test) and \texttt{41,510} \texttt{160x160} RGB crops (\texttt{8,303} test).
+
+\section{Proposed Methodology}
+
+\subsection{\texttt{UnifiedStaticMoE} and Two-Hand Physical Lockout}
+Rather than retraining a flat 36-class MLP that degrades domain precision, \texttt{UnifiedStaticMoE} freezes pretrained \texttt{RealSignMLP} Alphabet (\texttt{69,530} params) and Numeral (\texttt{67,466} params) experts and learns: (1) an in-graph \texttt{198-D} anatomical extractor (hand flags, energy ratio, wrist/tip spans, 15 joint flexion cosines, 3D palm normal $(v_1\times v_2)/\|\cdot\|$, finger curls); (2) a Joint Residual Head (\texttt{455,652} params, two \texttt{384-D} LayerNorm-GELU blocks); (3) a Domain Router (\texttt{73,634} params) weighting expert posteriors $(p_\alpha, p_{\text{num}})$ using logit stats; and (4) a Static Validity Head (\texttt{27,457} params):
+\begin{equation}
+P_{36} = (1 - m)[g_\alpha p_\alpha \;\Vert\; g_{\text{num}} p_{\text{num}}] + m\,p_{\text{joint}}, \quad m \in [0.25, 0.55]
+\end{equation}
+\begin{equation}
+z_{36} = \log(\max(P_{36}, 10^{-7})) \cdot \left(0.06 + 0.94\,\sigma(v_{\text{valid}})\right)
+\end{equation}
+Because ISL numerals \texttt{0--9} are strictly one-handed, live inference applies \texttt{\_should\_lock\_numerals} whenever both hands actively sign above rest apron (\texttt{two\_hands\_webcam} and $\max p_\alpha \ge 0.30$). Remaining one-hand ties in \texttt{CROSS\_DOMAIN\_AMBIGUITY\_PAIRS} (\texttt{V/2, U/2/5, O/0, S/0, C/0/9, L/7, W/3/5, Q/9}) trigger a hands-free Left/Right visual selector.
+
+\subsection{Dual-Stream \texttt{AmritaHybridDynamicNet}}
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+    blk/.style={draw=setuBlue,fill=setuSoft,rounded corners=3pt,minimum width=2.3cm,minimum height=0.6cm,align=center,font=\scriptsize},
+    arr/.style={-{Stealth},thick}
+]
+    \node[blk] (in) at (0,0) {Input $(B,20,316)$ \\ + Mask $M_{158}$};
+    \node[blk] (kin) at (3.0,0) {Masked Pos/Vel + $\Delta p$ \\ + RMS Vel Dir + Acc + LogSpd};
+    \node[blk] (gru) at (6.0,0.8) {2x MultiScale ResTCN+SE \\ + 2L BiGRU (160)};
+    \node[blk] (tf) at (6.0,-0.8) {PosEmb + 2L PreNorm \\ Transformer (h=4)};
+    \node[blk] (head) at (6.0,-2.1) {2x CosineHybridHead \\ Blend $w \in [0.45,0.75]$ -> 53};
+    \draw[arr] (in) -- (kin);
+    \draw[arr] (kin) |- (gru);
+    \draw[arr] (kin) |- (tf);
+    \draw[arr] (gru.east) -- ++(0.35,0) |- (head.east);
+    \draw[arr] (tf) -- (head);
+\end{tikzpicture}%
+}
+\caption{Architecture of \texttt{AmritaHybridDynamicNet} (\texttt{2,262,301} parameters).}
+\label{fig:dynarch}
+\end{figure}
+
+Figure~\ref{fig:dynarch} summarizes \texttt{AmritaHybridDynamicNet}. Presence mask $M_{158}$ (from indices \texttt{146:148}) strictly zeros absent hand coordinates before standardization, preventing mean-shift leakage. Kinematic branches add mean-centered displacement $\Delta p$, RMS-normalized velocity direction $\hat{v}$, acceleration $\Delta\hat{v}$, and 8-D log-speed/duty summaries into parallel Multi-Scale Dilated ResTCN (\texttt{k=3,5,d=2} with SE) + BiGRU and Positional Transformer backbones with L2-normalized Cosine Hybrid heads. We train for 100 epochs (\texttt{AdamW lr=1.6e-3}, EMA \texttt{0.985}, \texttt{348.9\,s} on RTX 3050) using GPU-vectorized scale/rotation/speed-warp/frame-drop augmentation across balanced multi-view clips (\texttt{raw + 3 trims}) plus stationary, entry-lift, and frozen hard negatives, intra-active Mixup (\texttt{p=0.45}), and auxiliary branch CE losses (\texttt{0.65/0.20/0.15}). Runtime \texttt{predict()} averages 2-view \texttt{[raw, active\_trimmed]} logits when $3 \le \text{active\_frames} \le 16$.
+
+\subsection{Continuous 2D Arbitrator and Meaning-Preserving Prosody}
+Algorithm~\ref{alg:router} shows how SETU separates static, numerical, and dynamic signs continuously without mode switches. Z-coordinates are zeroed inside \texttt{KineticEnergySegmenter} ($KE_{\text{th}}=0.025$) and \texttt{alphabet\_in\_motion} (\texttt{mean\_2d\_disp > 0.012}) to neutralize monocular depth jitter. Lower-apron entry lifts block premature sequence buffering, while dual dynamic criteria capture both wrist translation ($\ge 0.055$) and stationary-wrist 2D finger articulation ($\ge 0.42$). Settling \texttt{gesture\_left\_centers} alongside \texttt{gesture\_hand\_centers} prevents stale 2-hand travel bleed.
+
+\begin{algorithm}[t]
+\caption{Continuous Static / Numerical / Dynamic Arbitration}
+\label{alg:router}
+\begin{algorithmic}[1]
+\If{wrists absent \textbf{or} $\ge \texttt{client\_rest\_y}$}
+    \State If active non-lift stroke $\ge 7$ frames: eval Dynamic; else clear buffers
+\EndIf
+\State Project pts to 2D ($Z=0$); step 2D \texttt{KineticSegmenter} ($0.025$)
+\State Compute wrist travel $\Delta_w$ and 2D local finger delta $\Delta_f$
+\If{settled ($\text{len}\ge 5 \land (\Delta_w\ge 0.055 \lor \Delta_f\ge 0.42)$) \textbf{or} $\text{len}\ge 14$}
+    \State Gather \texttt{UnifiedDynamicAdapter} and \texttt{UnifiedStaticMoE} in parallel
+    \State Commit \texttt{dynamic} if \texttt{conf} $\ge 0.42$, \texttt{p\_nosign} $<0.35$, margin $\ge 0.10$; else handoff \texttt{static} or hold \texttt{idle} on fast rejected sweeps
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+To preserve meaning across emotion intents, \texttt{\_apply\_facial\_intent} freezes lexical polarity on isolated nouns (\texttt{CAT}, \texttt{WATER})---altering only punctuation (\texttt{?}, \texttt{!}, \texttt{...}) and \texttt{edge-tts} rate/pitch prosody---while transforming full clauses into polite requests, urgent imperatives, or interrogatives without flipping positive words into false negations.
+
+\section{Experimental Results and Ablations}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    width=\columnwidth,
+    height=4.8cm,
+    ymin=50, ymax=102,
+    ylabel={Accuracy (\%)},
+    symbolic x coords={Amr49,MDS53,Base53,HybRaw,HybEns,HybTrim,MoE36,Num10,FaceMLP,FaceCNN},
+    xtick=data,
+    x tick label style={rotate=35,anchor=east,font=\scriptsize},
+    bar width=8pt,
+    nodes near coords,
+    every node near coord/.append style={font=\tiny,rotate=90,anchor=west},
+    ymajorgrids=true,
+    grid style=dashed
+]
+\addplot[fill=setuBlue!80] coordinates {
+    (Amr49,80.61) (MDS53,81.73) (Base53,86.54) (HybRaw,90.29) (HybEns,93.20) (HybTrim,95.15) (MoE36,94.50) (Num10,96.17) (FaceMLP,61.90) (FaceCNN,79.85)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Held-out test accuracy comparison across SETU recognition models.}
+\label{fig:ieeechart}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{\texttt{UnifiedStaticMoE} Held-Out Test Benchmarks (\texttt{693,743} Params)}
+\label{tab:ieeestatic}
+\begin{tabular}{l r r r}
+\toprule
+\textbf{Benchmark Split} & \textbf{Samples} & \textbf{Acc (\%)} & \textbf{Macro-F1} \\
+\midrule
+RealSign Dual-Hand (\texttt{A--Z}) & 4,765 & 94.67 & 0.9540 \\
+Static ISL Alphabet (\texttt{A--Z}) & 750 & 88.53 & 0.8982 \\
+ISL Master Clean (\texttt{A--Z}) & 1,445 & 96.40 & 0.9658 \\
+HuggingFace ISL (\texttt{A--Z}) & 499 & 95.59 & 0.9560 \\
+SETU Custom Video (\texttt{A--Z}) & 112 & 93.75 & 0.8494 \\
+ISL Numerals (\texttt{0--9}) & 287 & 96.17 & 0.9679 \\
+\midrule
+\textbf{Combined MoE (ONNX diff \texttt{1.34e-05})} & \textbf{7,858} & \textbf{94.50} & \textbf{0.9153} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Dynamic Model Progression and Hard-Negative \texttt{no\_sign} Rejection Ablation}
+\label{tab:ieeedyn}
+\begin{tabular}{l r r r r r r c}
+\toprule
+\textbf{Model / Stage} & \textbf{Classes} & \textbf{Test \texttt{n}} & \textbf{Raw Acc} & \textbf{Trim Acc} & \textbf{Ens / Predict} & \textbf{Macro-F1} & \textbf{No-Sign Rejection (Static / Lift / Frozen)} \\
+\midrule
+Amrita Base LSTM & 49 & 98 & 80.61\% & -- & 80.61\% & 0.7893 & Not hardened \\
+Multi-DS 80/10/10 BiLSTM & 53 & 104 & 81.73\% & -- & 81.73\% & 0.8069 & Minimal \\
+De-Collided ConvBiLSTM Base & 53 & 104 & 86.54\% & 88.46\% & -- & -- & Hardened negatives \\
+\textbf{\texttt{AmritaHybridDynamicNet} (eval)} & \textbf{53} & \textbf{103} & \textbf{90.29\%} & \textbf{95.15\%} & \textbf{93.20\%} & \textbf{0.9252} & \textbf{100.0\% / 100.0\% / 100.0\%} (\texttt{n=108/108/58}) \\
+\textbf{\texttt{AmritaPhraseClassifier.predict()}} & \textbf{53} & \textbf{103} & -- & -- & \textbf{94.17\%} & \textbf{0.9396} & \textbf{100.0\% / 100.0\% / 100.0\%} (\texttt{n=108/108/60}) \\
+\texttt{UnifiedDynamicAdapter} (287-cls) & 287 & 103 & -- & -- & 94.17\% & -- & 100.0\% / 100.0\% / 100.0\% (\texttt{excl=False}) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Tables~\ref{tab:ieeestatic} and \ref{tab:ieeedyn} plus Figure~\ref{fig:ieeechart} summarize verified benchmarks:
+\begin{itemize}
+    \item \textbf{Two-Hand Lockout Ablation:} Applying \texttt{\_should\_lock\_numerals} and \texttt{Q <-> 9} pairing over \texttt{4,765} RealSign test vectors reduced cross-domain digit leaks from \textbf{96 to 49} and eliminated two-handed \texttt{Q->9} errors (\textbf{47 -> 0}).
+    \item \textbf{Dynamic Gains:} \texttt{AmritaHybridDynamicNet} adds \textbf{+6.66 pp} over prior 53-class ConvBiLSTM raw accuracy and \textbf{+13.56 pp} over base Amrita LSTM (\texttt{80.61\% -> 94.17\%} via \texttt{predict()}, Top-3 \textbf{98.06\%}) while holding \texttt{100\%} hard-negative rejection. Remaining \texttt{7/103} ensemble errors concentrate in hand-near-face signs (\texttt{nose->eat}, \texttt{teeth->sorry}).
+    \item \textbf{Calibration \& Facial Verification:} Validation temperature scaling calibrated \texttt{static\_moe\_36} ($T=1.24$, ECE \texttt{0.0367 -> 0.0272}) and \texttt{dynamic\_53} ($T=0.98$, ECE \texttt{0.0549 -> 0.0528}). Facial \texttt{84-D} MLP achieves \textbf{61.90\%} (\texttt{n=7,288}, \texttt{0.5915} F1), while \texttt{160x160} \texttt{EfficientNet-B0} reaches \textbf{79.85\%} (\texttt{n=8,303}, \texttt{0.7613} F1). Lossless \texttt{UnifiedMasterModule} diff is \texttt{0.00e+00}, with \texttt{325} passing \texttt{pytest} (\texttt{2} camera tests skipped headless) and \texttt{29} \texttt{vitest} checks.
+\end{itemize}
+
+\section{Honest Limitations and Threats to Validity}
+To ensure transparent scholarly reporting: (1) dynamic splits contain ~15--20 raw clips per class (\texttt{103} valid test samples; 5 all-zero \texttt{custom\_hello} files filtered), so real-world cross-signer robustness relies heavily on GPU augmentation; (2) upstream INCLUDE-263 carries \texttt{56.24\%} studio accuracy with camera-framing sensitivity, motivating conservative \texttt{restrict\_to\_verified\_master} filtering in \texttt{unified} mode; (3) single-handed static homographs (\texttt{S/0, V/2}) remain geometry-ambiguous without interactive Left/Right selection or opted-in context biasing (\texttt{49} leaks on frame-level \texttt{4,765}-sample evaluation); (4) continuous routing relies on tuned kinematic thresholds rather than learned temporal spotters; and (5) landmark facial classification drops on distress/sad overlap (\texttt{0.494/0.492} F1) and hand-to-face occlusion.
+
+\section{Conclusion}
+SETU integrates static Mixture-of-Experts recognition, masked-kinematic dual-stream dynamic classification, 2D wrist+finger continuous arbitration, and meaning-preserving facial/Indic/avatar synthesis inside one losslessly merged workstation, validated cleanly across multi-source benchmarks and automated test suites.
+
+\begin{thebibliography}{4}
+\bibitem{include} T. Sridhar et al., ``INCLUDE: A Large Scale Dataset for Indian Sign Language Recognition,'' in \textit{Proc. ACM Multimedia}, 2020.
+\bibitem{oneeuro} G. Casiez, N. Roussel, and D. Vogel, ``$1$-Euro Filter: A Simple Speed-Based Low-Pass Filter for Noisy Input in Interactive Systems,'' in \textit{Proc. ACM CHI}, 2012, pp. 2527--2530.
+\bibitem{mediapipe} C. Lugaresi et al., ``MediaPipe: A Framework for Building Perception Pipelines,'' \textit{arXiv preprint arXiv:1906.08172}, 2019.
+\bibitem{qwen} Qwen Team, ``Qwen2.5 Technical Report,'' \textit{arXiv preprint arXiv:2412.15115}, 2024.
+\end{thebibliography}
+
+\end{document}

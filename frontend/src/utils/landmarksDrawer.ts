@@ -11,8 +11,8 @@ export const HAND_CONNECTIONS: [number, number][] = [
 ];
 
 /**
- * Draws ONLY hand landmarks and hand skeleton connections.
- * Completely excludes face, body/pose, shoulders, torso, and non-hand dots.
+ * Draws clean hand skeleton connections and a minimal aesthetic square face framing box
+ * (avoiding inner eyebrow curves, whiskers, or nose crosshairs).
  */
 export function drawLandmarksOnCanvas(
   ctx: CanvasRenderingContext2D,
@@ -31,7 +31,12 @@ export function drawLandmarksOnCanvas(
     confidence: number;
     is_held: boolean;
     bbox: [number, number, number, number];
-  }>
+  }>,
+  nmm?: {
+    head_gesture?: string;
+    is_question?: boolean;
+  },
+  showPointerCursor: boolean = false
 ) {
   ctx.clearRect(0, 0, width, height);
 
@@ -40,6 +45,94 @@ export function drawLandmarksOnCanvas(
     const normX = styles.mirrored ? (1.0 - p.x) : p.x;
     return [normX * width, p.y * height];
   };
+
+  // 0. Aesthetic 1:1 Square Face Framing Box (replaces inner eyebrow arcs & nose reticle)
+  if (styles.showFace && landmarks.face && landmarks.face.length >= 10) {
+    const facePts = landmarks.face;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < facePts.length; i++) {
+      const [fx, fy] = getPt(facePts[i]);
+      if (fx < minX) minX = fx;
+      if (fx > maxX) maxX = fx;
+      if (fy < minY) minY = fy;
+      if (fy > maxY) maxY = fy;
+    }
+
+    if (Number.isFinite(minX) && Number.isFinite(minY)) {
+      const side = Math.max(56, Math.min(Math.max(maxX - minX, maxY - minY) * 1.18, Math.min(width, height) * 0.85));
+      const half = side * 0.5;
+      const cx = Math.min(Math.max((minX + maxX) * 0.5, half + 4), Math.max(half + 4, width - half - 4));
+      const cy = Math.min(Math.max((minY + maxY) * 0.5, half + 4), Math.max(half + 4, height - half - 4));
+      const x0 = cx - half;
+      const y0 = cy - half;
+      const x1 = x0 + side;
+      const y1 = y0 + side;
+      const corner = Math.min(20, Math.max(10, side * 0.14));
+      const r = Math.min(8, corner * 0.45);
+
+      const headGesture = nmm?.head_gesture || 'none';
+      const accentStroke =
+        headGesture === 'nod'
+          ? 'rgba(52, 211, 153, 0.88)'
+          : headGesture === 'shake'
+          ? 'rgba(248, 113, 113, 0.88)'
+          : nmm?.is_question
+          ? 'rgba(251, 191, 36, 0.88)'
+          : 'rgba(226, 232, 240, 0.72)';
+      const hairlineStroke =
+        headGesture === 'nod'
+          ? 'rgba(52, 211, 153, 0.24)'
+          : headGesture === 'shake'
+          ? 'rgba(248, 113, 113, 0.24)'
+          : nmm?.is_question
+          ? 'rgba(251, 191, 36, 0.24)'
+          : 'rgba(226, 232, 240, 0.18)';
+
+      ctx.save();
+      // Subtle translucent square border
+      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = hairlineStroke;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x0, y0, side, side, r);
+      } else {
+        ctx.rect(x0, y0, side, side);
+      }
+      ctx.stroke();
+
+      // Crisp rounded corner viewfinder brackets
+      ctx.lineWidth = 2.0;
+      ctx.strokeStyle = accentStroke;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      // Top-left
+      ctx.moveTo(x0, y0 + corner);
+      ctx.lineTo(x0, y0 + r);
+      ctx.arcTo(x0, y0, x0 + r, y0, r);
+      ctx.lineTo(x0 + corner, y0);
+      // Top-right
+      ctx.moveTo(x1 - corner, y0);
+      ctx.lineTo(x1 - r, y0);
+      ctx.arcTo(x1, y0, x1, y0 + r, r);
+      ctx.lineTo(x1, y0 + corner);
+      // Bottom-right
+      ctx.moveTo(x1, y1 - corner);
+      ctx.lineTo(x1, y1 - r);
+      ctx.arcTo(x1, y1, x1 - r, y1, r);
+      ctx.lineTo(x1 - corner, y1);
+      // Bottom-left
+      ctx.moveTo(x0 + corner, y1);
+      ctx.lineTo(x0 + r, y1);
+      ctx.arcTo(x0, y1, x0, y1 - r, r);
+      ctx.lineTo(x0, y1 - corner);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
 
   // 1. Draw Left Hand (Vibrant Cyan / Sky Blue: #38bdf8)
   if (styles.showLeftHand && landmarks.left_hand && landmarks.left_hand.length > 0) {
@@ -236,7 +329,28 @@ export function drawLandmarksOnCanvas(
     }
   }
 
-  // 4. Detected Physical Objects Bounding Boxes (Show-and-Sign Multimodal Grounding)
+  // 4. Fingertip Pointer Reticle (active when Left/Right disambiguation boxes are open)
+  if (showPointerCursor) {
+    const drawPointerRing = (handPts: Array<{ x: number; y: number }> | undefined, color: string) => {
+      if (!handPts || handPts.length <= 8) return;
+      const [fx, fy] = getPt(handPts[8]);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(fx, fy, 11.5, 0, 2 * Math.PI);
+      ctx.lineWidth = 2.0;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(fx, fy, 4.5, 0, 2 * Math.PI);
+      ctx.fillStyle = '#fef08a';
+      ctx.fill();
+      ctx.restore();
+    };
+    if (styles.showLeftHand) drawPointerRing(landmarks.left_hand, '#38bdf8');
+    if (styles.showRightHand) drawPointerRing(landmarks.right_hand, '#34d399');
+  }
+
+  // 5. Detected Physical Objects Bounding Boxes (Show-and-Sign Multimodal Grounding)
   if (detectedObjects && detectedObjects.length > 0) {
     for (const obj of detectedObjects) {
       // Only draw bounding boxes for held objects actively participating in Show-and-Sign

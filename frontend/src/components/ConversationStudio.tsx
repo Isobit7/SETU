@@ -4,12 +4,13 @@ import {
   MicOff,
   Volume2,
   Send,
-  Download,
   Trash2,
   Video,
   User,
+  ArrowLeft,
 } from 'lucide-react';
 import { Avatar3DViewer } from './Avatar3DViewer';
+import { convertEnglishToISLGloss } from '../utils/islGloss';
 import type { RecognitionPayload } from '../types';
 
 interface Message {
@@ -23,6 +24,8 @@ interface Message {
 interface ConversationStudioProps {
   currentResult: RecognitionPayload | null;
   onSpeak?: (text: string) => void;
+  onClearSentence?: () => void;
+  onClose?: () => void;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   isCameraActive: boolean;
   onStartCamera: () => Promise<void>;
@@ -32,12 +35,14 @@ interface ConversationStudioProps {
 export const ConversationStudio: React.FC<ConversationStudioProps> = ({
   currentResult,
   onSpeak,
+  onClearSentence,
+  onClose,
   videoRef,
   isCameraActive,
   onStartCamera,
   onStopCamera,
 }) => {
-  const [messages, setMessages] = useState<Message[]>([
+  const [messages, setMessages] = useState<Message[]>(() => [
     {
       id: '1',
       sender: 'speaker',
@@ -49,9 +54,20 @@ export const ConversationStudio: React.FC<ConversationStudioProps> = ({
 
   const [speechInput, setSpeechInput] = useState<string>('');
   const [isListening, setIsListening] = useState<boolean>(false);
-  const [activeAvatarSign, setActiveAvatarSign] = useState<string>('GOOD_MORNING');
+  const [avatarQueue, setAvatarQueue] = useState<string[]>(['GOOD_MORNING']);
+  const [avatarQueueIdx, setAvatarQueueIdx] = useState<number>(0);
   const [showAvatar, setShowAvatar] = useState<boolean>(true);
   const recognitionRef = useRef<any>(null);
+
+  const activeAvatarSign = avatarQueue[avatarQueueIdx] || 'HELLO';
+
+  useEffect(() => {
+    if (avatarQueue.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setAvatarQueueIdx((prev) => (prev + 1) % avatarQueue.length);
+    }, 1250);
+    return () => window.clearInterval(timer);
+  }, [avatarQueue]);
 
   // Active signer sentence from live recognition
   const activeSignerSentence =
@@ -121,9 +137,12 @@ export const ConversationStudio: React.FC<ConversationStudioProps> = ({
 
     setMessages((prev) => [...prev, newMsg]);
 
-    // Automatically speak message to the hearing participant
+    // Automatically speak message to the hearing participant and reset active buffer for next turn
     if (onSpeak) {
       onSpeak(activeSignerSentence.trim());
+    }
+    if (onClearSentence) {
+      onClearSentence();
     }
   };
 
@@ -131,38 +150,10 @@ export const ConversationStudio: React.FC<ConversationStudioProps> = ({
   const handleSendSpeakerMessage = () => {
     if (!speechInput.trim()) return;
 
-    const upperText = speechInput.trim().toUpperCase();
-    if (upperText.includes('GOOD MORNING') || upperText.includes('MORNING')) {
-      setActiveAvatarSign('GOOD_MORNING');
-    } else if (upperText.includes('THANK YOU') || upperText.includes('THANKS') || upperText.includes('THANK')) {
-      setActiveAvatarSign('THANK_YOU');
-    } else if (upperText.includes('NAMASTE') || upperText.includes('VANAKKAM')) {
-      setActiveAvatarSign('NAMASTE');
-    } else if (upperText.includes('HELP')) {
-      setActiveAvatarSign('HELP');
-    } else if (upperText.includes('PLEASE') || upperText.includes('PLZ')) {
-      setActiveAvatarSign('PLEASE');
-    } else if (upperText.includes('WELCOME')) {
-      setActiveAvatarSign('WELCOME');
-    } else if (upperText.includes('WATER') || upperText.includes('DRINK')) {
-      setActiveAvatarSign('WATER');
-    } else if (upperText.includes('FOOD') || upperText.includes('EAT')) {
-      setActiveAvatarSign('FOOD');
-    } else if (upperText.includes('YES') || upperText.includes('YEAH')) {
-      setActiveAvatarSign('YES');
-    } else if (upperText.includes('NO') || upperText.includes('NOT')) {
-      setActiveAvatarSign('NO');
-    } else if (upperText.includes('SORRY')) {
-      setActiveAvatarSign('SORRY');
-    } else if (upperText.includes('STOP')) {
-      setActiveAvatarSign('STOP');
-    } else if (upperText.includes('HELLO') || upperText.includes('HI') || upperText.includes('HEY')) {
-      setActiveAvatarSign('HELLO');
-    } else {
-      const words = upperText.split(/\s+/).filter(Boolean);
-      if (words.length > 0) {
-        setActiveAvatarSign(words[0]);
-      }
+    const { glossTokens } = convertEnglishToISLGloss(speechInput);
+    if (glossTokens.length > 0) {
+      setAvatarQueueIdx(0);
+      setAvatarQueue(glossTokens);
     }
 
     const newMsg: Message = {
@@ -176,29 +167,23 @@ export const ConversationStudio: React.FC<ConversationStudioProps> = ({
     setSpeechInput('');
   };
 
-  const exportTranscript = () => {
-    const text = messages
-      .map(
-        (m) =>
-          `[${m.timestamp}] ${m.sender === 'signer' ? '🤟 Signer (ISL)' : '🎙️ Speaker (Voice)'}: ${m.text}`
-      )
-      .join('\n');
-
-    const blob = new Blob([text], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `SETU_Conversation_${new Date().toISOString().slice(0, 10)}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="conversation-studio-container">
       {/* LEFT PANE: Signer Camera & Live Recognition */}
       <div className="conversation-pane conversation-pane-left">
         <div className="conversation-pane-header">
           <div className="conversation-header-info">
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="conversation-header-btn"
+                title="Back to Translator"
+                aria-label="Back to Translator"
+              >
+                <ArrowLeft size={14} />
+              </button>
+            )}
             <span className="conversation-icon-badge badge-indigo">
               <Video size={18} />
             </span>
@@ -275,6 +260,17 @@ export const ConversationStudio: React.FC<ConversationStudioProps> = ({
             >
               <Volume2 size={16} />
             </button>
+            {onClearSentence && (
+              <button
+                type="button"
+                onClick={onClearSentence}
+                disabled={!activeSignerSentence.trim()}
+                className="conversation-quick-audio-btn"
+                title="Clear active signer buffer"
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -296,19 +292,11 @@ export const ConversationStudio: React.FC<ConversationStudioProps> = ({
             <button
               type="button"
               onClick={() => setShowAvatar(!showAvatar)}
-              className="conversation-header-btn"
-              style={{ background: showAvatar ? '#4f46e5' : 'rgba(255,255,255,0.08)', color: '#ffffff' }}
+              className={`conversation-header-btn ${showAvatar ? 'active' : ''}`}
               title="Toggle 3D Signer Avatar for Deaf participant"
             >
-              👤 {showAvatar ? '3D Avatar Active' : 'Show 3D Avatar'}
-            </button>
-            <button
-              type="button"
-              onClick={exportTranscript}
-              className="conversation-header-btn"
-              title="Download Transcript"
-            >
-              <Download size={13} /> Export
+              <User size={13} />
+              <span>{showAvatar ? '3D Avatar: On' : '3D Avatar'}</span>
             </button>
             <button
               type="button"
@@ -323,8 +311,12 @@ export const ConversationStudio: React.FC<ConversationStudioProps> = ({
 
         {/* Hearing -> Deaf 3D Humanoid Signer Viewport */}
         {showAvatar && (
-          <div style={{ margin: '0 0 12px 0', borderRadius: '10px', overflow: 'hidden', border: '1px solid rgba(99, 102, 241, 0.35)', background: '#070b14', height: '340px', flexShrink: 0 }}>
-            <Avatar3DViewer currentSign={activeAvatarSign} />
+          <div className="conversation-avatar-stage">
+            <Avatar3DViewer
+              currentSign={activeAvatarSign}
+              minHeight={280}
+              enableHeadMovement={true}
+            />
           </div>
         )}
 
@@ -333,18 +325,16 @@ export const ConversationStudio: React.FC<ConversationStudioProps> = ({
           {messages.map((m) => (
             <div
               key={m.id}
-              className={`conversation-bubble-row ${
-                m.sender === 'signer' ? 'row-signer' : 'row-speaker'
-              }`}
+              className={`conversation-bubble-row ${m.sender === 'signer' ? 'row-signer' : 'row-speaker'
+                }`}
             >
               <div
-                className={`conversation-bubble ${
-                  m.sender === 'signer' ? 'bubble-signer' : 'bubble-speaker'
-                }`}
+                className={`conversation-bubble ${m.sender === 'signer' ? 'bubble-signer' : 'bubble-speaker'
+                  }`}
               >
                 <div className="conversation-bubble-meta">
-                  <span>{m.sender === 'signer' ? '🤟 Deaf Participant (ISL)' : '🎙️ Hearing Participant (Voice)'}</span>
-                  <span>•</span>
+                  <span>{m.sender === 'signer' ? 'Signer (ISL)' : 'Speaker (Voice)'}</span>
+                  <span>·</span>
                   <span>{m.timestamp}</span>
                 </div>
                 <p className="conversation-bubble-text">{m.text}</p>

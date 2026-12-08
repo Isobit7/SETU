@@ -1,0 +1,86 @@
+{
+  "model_name": "SETU Unified 36-Class Static ISL MLP (A\u2013Z + 0\u20139)",
+  "timestamp": "2026-11-30T17:23:13.319658+00:00",
+  "combined_test_accuracy": 0.9447,
+  "combined_macro_f1": 0.93,
+  "onnx_size_kb": 281.2,
+  "onnx_max_logit_diff": 4.76837158203125e-06,
+  "benchmarks": {
+    "realsign": {
+      "samples": 4765,
+      "accuracy": 0.9465,
+      "macro_f1": 0.7954
+    },
+    "static_isl": {
+      "samples": 750,
+      "accuracy": 0.924,
+      "macro_f1": 0.7356
+    },
+    "isl_master": {
+      "samples": 1445,
+      "accuracy": 0.9806,
+      "macro_f1": 0.9805
+    },
+    "hf_isl": {
+      "samples": 499,
+      "accuracy": 0.982,
+      "macro_f1": 0.9406
+    },
+    "setu_custom": {
+      "samples": 217,
+      "accuracy": 0.6452,
+      "macro_f1": 0.5181
+    },
+    "isl_numerals": {
+      "samples": 287,
+      "accuracy": 0.9512,
+      "macro_f1": 0.6405
+    }
+  },
+  "classes": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+  ],
+  "architecture": {
+    "input_dim": 126,
+    "hidden1": 256,
+    "hidden2": 128,
+    "num_classes": 36,
+    "use_batchnorm": true,
+    "dropout": 0.16
+  }
+}

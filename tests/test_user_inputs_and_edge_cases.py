@@ -300,8 +300,8 @@ def test_api_video_user_error_empty_file(client):
         "/api/v1/recognize/video",
         files={"file": ("empty.mp4", b"", "video/mp4")},
     )
-    # The endpoint should reject or return an error cleanly without unhandled crash
-    assert res_empty.status_code in (400, 500)
+    assert res_empty.status_code == 400
+    assert "empty" in res_empty.json().get("detail", "").lower()
 
 
 # ---------------------------------------------------------------------------
@@ -356,6 +356,21 @@ def test_dataset_capture_session_user_inputs(client):
             shutil.rmtree(session_dir, ignore_errors=True)
         else:
             shutil.rmtree(created_dir, ignore_errors=True)
+
+    # Ragged/invalid sequence_features must return 400 and leave no orphan directory on disk
+    bad_payload = {
+        "label": "bad_ragged_test",
+        "session_id": "../../test_ragged_escape_001",
+        "sequence_features": [[1.0], [1.0, 2.0]],
+        "user_permission_granted": True,
+    }
+    res_bad = client.post("/api/v1/dataset/capture_session", json=bad_payload)
+    assert res_bad.status_code == 400
+    import datetime
+    today_dir = Path("data/captured_sessions") / datetime.date.today().isoformat()
+    if today_dir.exists():
+        for orphan in today_dir.glob("*test_ragged_escape_001*"):
+            assert not orphan.exists()
 
 
 def test_nonexistent_endpoint_returns_404(client):

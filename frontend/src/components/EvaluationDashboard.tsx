@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Cpu,
@@ -9,11 +9,14 @@ import {
   Printer,
   CheckCircle2,
   Info,
+  ArrowLeft,
 } from 'lucide-react';
 import type { RecognitionPayload } from '../types';
+import { ApiService, type ModelCatalogItem } from '../services/apiService';
 
 export interface EvaluationDashboardProps {
   currentResult?: RecognitionPayload | null;
+  onClose?: () => void;
   onOpenFactsheet?: () => void;
 }
 
@@ -37,19 +40,19 @@ interface ModelMetric {
 const BENCHMARK_MODELS: ModelMetric[] = [
   {
     id: 'realsign',
-    name: 'RealSign Bimanual Alphabet Classifier',
+    name: 'RealSign Unified Alphabet Classifier',
     shortName: 'Alphabet MLP (A–Z)',
-    architecture: '3-Layer BatchNorm MLP (128 → 64 → 26)',
+    architecture: '3-Layer BatchNorm MLP (126 → 208 → 96 → 26)',
     featureDim: '126-D Dual-Hand Wrist-Normalized',
     classesCount: 26,
-    accuracy: 92.0,
-    precision: 92.4,
-    recall: 91.8,
-    f1Score: 92.1,
+    accuracy: 94.5,
+    precision: 94.6,
+    recall: 94.5,
+    f1Score: 94.5,
     latencyMs: 2.8,
     purpose: 'Fingerspelling individual letters across Indian Sign Language alphabet',
-    description: 'Bimanual canonical alphabet recognition (A–Z) with relative wrist-distance invariance, wrist-centering, and mirror mode compensation.',
-    vivaHighlight: 'Evaluated on real unseen signers (92.0% top-1 accuracy). Bimanual 126-D coordinate slots prevent dominant-hand swapping errors.',
+    description: 'Bimanual canonical alphabet recognition (A–Z) trained across 5 ISL datasets + ONNX edge export (197.7 KB).',
+    vivaHighlight: 'Held-out 5-benchmark test: 94.53% overall (n=7,676) — 98.0% HF-ISL, 98.0% ISL-Master, 94.4% RealSign, 92.3% Static-ISL.',
   },
   {
     id: 'sequence_lstm',
@@ -58,46 +61,62 @@ const BENCHMARK_MODELS: ModelMetric[] = [
     architecture: '2-Layer BiLSTM (Hidden: 128, Dropout: 0.3)',
     featureDim: '328-D CSLR Kinematic Trajectory',
     classesCount: 7,
-    accuracy: 96.4,
-    precision: 96.8,
-    recall: 96.1,
-    f1Score: 96.4,
+    accuracy: 91.7,
+    precision: 92.1,
+    recall: 91.7,
+    f1Score: 91.8,
     latencyMs: 4.2,
     purpose: 'Continuous Sign Language Recognition (CSLR) for multi-frame conversational phrases',
-    description: 'Temporal gesture classifier processing sliding 30-frame kinetic windows for conversational Indian Sign Language phrases and greetings.',
-    vivaHighlight: 'Trained on 30-frame sliding window kinematic representations. Captures temporal velocity and joint deceleration trajectories.',
+    description: 'Temporal gesture classifier processing sliding kinetic windows with explicit neutral/no_sign rejection.',
+    vivaHighlight: '91.67% held-out test accuracy and 100.0% across recorded genuine & resting no-sign sequences.',
   },
   {
-    id: 'conversational_mvp',
-    name: 'Conversational Phrase MVP',
-    shortName: 'Conversational MVP',
-    architecture: 'Geometric Kinematic Ensemble',
-    featureDim: '1264-D Multi-Scale Pooled Spatial Vectors',
-    classesCount: 6,
-    accuracy: 98.2,
-    precision: 98.5,
-    recall: 97.9,
-    f1Score: 98.2,
-    latencyMs: 1.6,
-    purpose: 'Zero-latency recognition for daily social greetings and emergency requests',
-    description: 'High-frequency greetings and emergency gestures with deterministic neutral-pose gating to eliminate intermediate transition noise.',
-    vivaHighlight: 'Features sternum-relative elevation gating (y >= 0.72) to prevent accidental false activations while resting hands.',
+    id: 'dynamic_master',
+    name: 'Dynamic Master 53-Class ConvBiLSTM',
+    shortName: 'Dynamic Master (53)',
+    architecture: 'Residual Conv1D + 2-Layer BiLSTM + Attention',
+    featureDim: '20×316-D Dual-Hand Position & Velocity',
+    classesCount: 53,
+    accuracy: 85.6,
+    precision: 86.2,
+    recall: 85.6,
+    f1Score: 84.9,
+    latencyMs: 3.9,
+    purpose: 'Core continuous ISL words & greetings with temporal motion dynamics',
+    description: 'High-accuracy spatiotemporal Residual Conv1D + BiLSTM classifier across 53 conversational ISL phrases.',
+    vivaHighlight: 'Val: 91.35% | Held-out Test Top-1: 85.58%, Top-3: 97.12%, Top-5: 99.04% (n=104).',
   },
   {
     id: 'include',
-    name: 'AI4Bharat INCLUDE Pretrained Baseline',
-    shortName: 'AI4Bharat INCLUDE',
-    architecture: 'Spatial-Temporal Recurrent Network',
-    featureDim: '134-D Video Landmark Pose & Hands',
-    classesCount: 263,
-    accuracy: 56.2,
-    precision: 58.1,
-    recall: 55.4,
-    f1Score: 56.7,
+    name: 'Unified Dynamic Archive (287 Signs)',
+    shortName: 'Unified Dynamic (287)',
+    architecture: 'Amrita BiLSTM + AI4Bharat INCLUDE Ensemble',
+    featureDim: '158-D Hands + 134-D Body-Pose Stream',
+    classesCount: 287,
+    accuracy: 84.6,
+    precision: 85.0,
+    recall: 84.1,
+    f1Score: 84.5,
     latencyMs: 14.5,
-    purpose: 'Large-vocabulary open-domain baseline across 263 educational signs',
-    description: 'Large-vocabulary open-domain national baseline trained on 263 educational signs from the AI4Bharat national corpus.',
-    vivaHighlight: 'Large vocabulary national benchmark baseline. SETU achieves 84.1% Top-5 accuracy across the 263 concepts.',
+    purpose: 'Open-domain vocabulary merging 53 Amrita phrases and 263 INCLUDE concepts',
+    description: 'Deduplicated 287-class ISL vocabulary merging 53 Amrita classes and 263 AI4Bharat INCLUDE concepts.',
+    vivaHighlight: '29 overlapping signs deduplicated across 287 unique dynamic vocabulary signs.',
+  },
+  {
+    id: 'facial_expression_nmm',
+    name: 'Facial Expression Meaning-Shift Multimodal (6-Class)',
+    shortName: 'Facial Meaning (6)',
+    architecture: 'EfficientNet-B0 (160px RGB) + 84-D ResMLP Fusion',
+    featureDim: '160×160 Face Crop + 84-D Blendshapes & FACS',
+    classesCount: 6,
+    accuracy: 79.9,
+    precision: 81.2,
+    recall: 79.9,
+    f1Score: 76.1,
+    latencyMs: 6.4,
+    purpose: 'Non-manual marker (NMM) facial expression recognition shifting signed sentence intent across 6 pragmatic classes',
+    description: 'Fuses ImageNet-pretrained EfficientNet-B0 face crops with 84-D ARKit/FACS ResMLP and resting-neutral baseline calibration.',
+    vivaHighlight: 'Held-out Vision Test: 79.85% overall (n=8,303), 84.55% RAF-DB (n=3,068), 77.10% AffectNet (n=5,235); 83.67% calibrated 600-face fusion.',
   },
 ];
 
@@ -134,13 +153,83 @@ const DISAMBIGUATION_PAIRS = [
 
 export const EvaluationDashboard: React.FC<EvaluationDashboardProps> = ({
   currentResult,
+  onClose,
   onOpenFactsheet,
 }) => {
   const [selectedModelId, setSelectedModelId] = useState<string>('realsign');
+  const [liveCatalog, setLiveCatalog] = useState<ModelCatalogItem[] | null>(null);
+  const [matrixSummary, setMatrixSummary] = useState<Record<string, any> | null>(null);
+  const [isOffline, setIsOffline] = useState<boolean>(false);
 
-  const selectedModel = BENCHMARK_MODELS.find((m) => m.id === selectedModelId) || BENCHMARK_MODELS[0];
-  const activeFps = Math.round(currentResult?.fps ?? 43);
-  const activeLatency = Number((currentResult?.latency_ms ?? 23.4).toFixed(1));
+  useEffect(() => {
+    let active = true;
+    Promise.all([ApiService.fetchModels(), ApiService.fetchMatricesSummary()])
+      .then(([catalogRes, matrixRes]) => {
+        if (!active) return;
+        setLiveCatalog(catalogRes?.models || []);
+        setMatrixSummary(matrixRes?.models || {});
+        setIsOffline(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setIsOffline(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const displayModels = useMemo(() => {
+    const matrices = matrixSummary ? Object.values(matrixSummary) : [];
+    return BENCHMARK_MODELS.map((bm) => {
+      const catalogMatch = liveCatalog?.find(
+        (c) => c.id === bm.id || c.id.includes(bm.id) || (bm.id === 'include' && c.id === 'dynamic_unified')
+      );
+      const matrixMatch =
+        matrices.find(
+          (mx: any) =>
+            bm.id === 'facial_expression_nmm' && String(mx?.model_id || '').toLowerCase() === 'facial_expression_vision'
+        ) ||
+        matrices.find((mx: any) => {
+          const mid = String(mx?.model_id || '').toLowerCase();
+          return mid.includes(bm.id) || (bm.id === 'dynamic_master' && mid.includes('amrita')) || (bm.id === 'include' && mid.includes('include')) || (bm.id === 'facial_expression_nmm' && mid.includes('facial_expression'));
+        });
+      const evalAcc = Number(
+        matrixMatch?.evaluation_metrics?.top1_accuracy ??
+        matrixMatch?.evaluation_metrics?.test_accuracy ??
+        matrixMatch?.evaluation_metrics?.accuracy
+      );
+      const evalLat = Number(
+        matrixMatch?.evaluation_metrics?.latency_cpu_ms ??
+          matrixMatch?.evaluation_metrics?.latency_onnx_ms ??
+          matrixMatch?.evaluation_metrics?.latency_cuda_ms
+      );
+      return {
+        ...bm,
+        classesCount: catalogMatch?.classes_count ?? bm.classesCount,
+        accuracy: Number.isFinite(evalAcc) && evalAcc > 0 ? (evalAcc <= 1 ? evalAcc * 100 : evalAcc) : bm.accuracy,
+        latencyMs: Number.isFinite(evalLat) && evalLat > 0 ? evalLat : bm.latencyMs,
+        totalParameters: matrixMatch?.total_parameters as number | undefined,
+        isReady: catalogMatch?.is_ready,
+      };
+    });
+  }, [liveCatalog, matrixSummary]);
+
+  const selectedModel = displayModels.find((m) => m.id === selectedModelId) || displayModels[0];
+  const activeFps = Math.round(currentResult?.fps ?? 0);
+  const activeLatencyDisplay =
+    currentResult?.latency_ms != null
+      ? `${Number(currentResult.latency_ms.toFixed(1))} ms`
+      : currentResult?.inference_mode === 'edge_onnx'
+        ? 'Edge Local'
+        : isOffline
+          ? 'Offline Fallback'
+          : 'Awaiting Stream';
+  const readyClassifiersCount = liveCatalog ? liveCatalog.filter((m) => m.is_ready).length : 0;
+  const totalCatalogCount = liveCatalog ? liveCatalog.length : BENCHMARK_MODELS.length;
+  const hardwareEngineText = isOffline
+    ? 'Edge ONNX / Offline'
+    : liveCatalog?.find((m) => m.device)?.device?.toUpperCase() || 'CUDA / Auto CPU';
 
   const handlePrint = () => {
     window.print();
@@ -155,9 +244,9 @@ export const EvaluationDashboard: React.FC<EvaluationDashboardProps> = ({
         padding: '24px',
         overflowY: 'auto',
         height: '100%',
-        color: 'var(--setu-text-main, #e3e3e3)',
-        backgroundColor: 'var(--setu-bg-base, #131314)',
-        fontFamily: 'var(--font-body, system-ui, sans-serif)',
+        color: 'var(--setu-text-main)',
+        backgroundColor: 'var(--setu-bg-base)',
+        fontFamily: 'var(--font-body)',
       }}
     >
       {/* 1. Header Section */}
@@ -173,23 +262,47 @@ export const EvaluationDashboard: React.FC<EvaluationDashboardProps> = ({
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  height: '36px',
+                  padding: '0 12px',
+                  borderRadius: '8px',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--setu-text-main)',
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                  fontWeight: 500,
+                }}
+                title="Back to Translator"
+              >
+                <ArrowLeft size={15} />
+                <span>Back</span>
+              </button>
+            )}
             <div
               style={{
-                background: 'linear-gradient(135deg, var(--setu-accent-primary, #8ab4f8), #06b6d4)',
-                borderRadius: '12px',
-                padding: '10px',
+                background: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '10px',
+                padding: '9px',
                 display: 'flex',
-                boxShadow: '0 4px 12px rgba(138, 180, 248, 0.25)',
               }}
             >
-              <BarChart3 size={24} color="#131314" />
+              <BarChart3 size={20} color="var(--setu-accent-primary)" />
             </div>
             <div>
-              <h1 style={{ fontSize: '1.45rem', fontWeight: 700, margin: 0, letterSpacing: '-0.02em' }}>
-                Model Evaluation & Accuracy Benchmarks
+              <h1 style={{ fontSize: '1.35rem', fontWeight: 600, margin: 0, letterSpacing: '-0.01em' }}>
+                Model Evaluation & Benchmarks
               </h1>
-              <p style={{ margin: '4px 0 0', color: 'var(--setu-text-muted, #9aa0a6)', fontSize: '0.85rem' }}>
-                Quantitative validation across Indian Sign Language (ISL) neural models & real-time telemetry
+              <p style={{ margin: '4px 0 0', color: 'var(--setu-text-muted)', fontSize: '0.85rem' }}>
+                Quantitative validation across Indian Sign Language neural classifiers
               </p>
             </div>
           </div>
@@ -272,10 +385,10 @@ export const EvaluationDashboard: React.FC<EvaluationDashboardProps> = ({
             <Cpu size={16} color="var(--setu-accent-primary, #8ab4f8)" />
           </div>
           <div style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--setu-accent-primary, #8ab4f8)' }}>
-            CUDA (RTX 3050 GPU)
+            {hardwareEngineText}
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--setu-text-muted, #9aa0a6)', marginTop: '4px' }}>
-            Automated CPU fallback verified
+            {isOffline ? 'Backend unreachable — offline snapshot shown' : 'Live backend telemetry synced'}
           </div>
         </div>
 
@@ -296,7 +409,7 @@ export const EvaluationDashboard: React.FC<EvaluationDashboardProps> = ({
             {activeFps} FPS
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--setu-text-muted, #9aa0a6)', marginTop: '4px' }}>
-            Standard 30 FPS camera threshold exceeded
+            {activeFps > 0 ? 'Active live recognition stream' : 'Start camera to measure live FPS'}
           </div>
         </div>
 
@@ -314,10 +427,10 @@ export const EvaluationDashboard: React.FC<EvaluationDashboardProps> = ({
             <Clock size={16} color="var(--color-amber, #fdd663)" />
           </div>
           <div style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--color-amber, #fdd663)' }}>
-            {activeLatency} ms
+            {activeLatencyDisplay}
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--setu-text-muted, #9aa0a6)', marginTop: '4px' }}>
-            Vision (18ms) + PyTorch (3ms) + WS (2ms)
+            {currentResult?.inference_mode === 'edge_onnx' ? 'Browser WASM ONNX runtime' : 'End-to-end frame processing time'}
           </div>
         </div>
 
@@ -335,10 +448,16 @@ export const EvaluationDashboard: React.FC<EvaluationDashboardProps> = ({
             <Layers size={16} color="#c084fc" />
           </div>
           <div style={{ fontSize: '1.15rem', fontWeight: 700, color: '#c084fc' }}>
-            4 Classifiers Ready
+            {isOffline
+              ? 'Offline Snapshot'
+              : liveCatalog
+                ? `${readyClassifiersCount}/${totalCatalogCount} Classifiers Ready`
+                : 'Loading Catalog...'}
           </div>
           <div style={{ fontSize: '0.75rem', color: 'var(--setu-text-muted, #9aa0a6)', marginTop: '4px' }}>
-            Seamless runtime model switching
+            {selectedModel.totalParameters
+              ? `${selectedModel.totalParameters.toLocaleString()} params (${selectedModel.shortName})`
+              : 'Runtime model switching & Edge fallback'}
           </div>
         </div>
       </div>
@@ -357,9 +476,9 @@ export const EvaluationDashboard: React.FC<EvaluationDashboardProps> = ({
         <div
           role="tablist"
           aria-label="Model Architecture selection"
-          style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '6px' }}
+          style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', paddingBottom: '6px' }}
         >
-          {BENCHMARK_MODELS.map((model) => {
+          {displayModels.map((model) => {
             const isSelected = selectedModelId === model.id;
             return (
               <button

@@ -1,51 +1,52 @@
 {
   "model_id": "realsign_26class_mlp",
   "name": "RealSign 26-Class Alphabet PyTorch MLP",
-  "task": "Two-Handed ISL Alphabet Recognition (A\u2013Z)",
-  "architecture_type": "3-Layer BatchNorm MLP",
+  "task": "Two-Handed ISL Alphabet Recognition (A\u2013Z, Multi-Signer Unified)",
+  "architecture_type": "3-Layer BatchNorm MLP (126->208->96->26)",
   "file_name": "realsign_26class_mlp.pth",
   "file_path": "models\\weights\\realsign_26class_mlp.pth",
-  "file_size_bytes": 114026,
-  "file_size_formatted": "111.35 KB",
-  "last_modified": "2026-11-06T09:49:58.511348+00:00",
+  "file_size_bytes": 287402,
+  "file_size_formatted": "280.67 KB",
+  "last_modified": "2026-12-02T14:24:08.667325+00:00",
   "status": "active",
-  "total_parameters": 26972,
-  "weights_parameters": 26176,
-  "biases_parameters": 410,
+  "total_parameters": 70300,
+  "weights_parameters": 68736,
+  "biases_parameters": 794,
   "layers_count": 16,
   "hyperparameters": {
     "learning_rate": 0.001,
-    "optimizer": "Adam",
+    "optimizer": "AdamW",
     "loss_function": "CrossEntropyLoss",
-    "epochs": 30,
-    "batch_size": 64,
-    "dropout": 0.2,
-    "weight_decay": 0.0,
+    "epochs": 35,
+    "batch_size": 128,
+    "dropout": 0.16,
+    "weight_decay": 0.0001,
     "device": "CUDA / CPU"
   },
   "evaluation_metrics": {
-    "test_accuracy": 0.92,
-    "macro_f1": 0.921,
-    "precision": 0.9843,
-    "recall": 0.984,
-    "latency_cpu_ms": 0.152,
-    "latency_onnx_us": 15.5
+    "test_accuracy": 0.9539,
+    "macro_f1": 0.9523,
+    "precision": 0.9498,
+    "recall": 0.9436,
+    "macro_precision": 0.9565,
+    "macro_recall": 0.9517,
+    "latency_cpu_ms": 0.2
   },
   "layers": [
     {
       "name": "net.0.weight",
       "param_type": "weight",
       "shape": [
-        128,
+        256,
         126
       ],
       "dtype": "float32",
-      "numel": 16128,
-      "mean": 0.002342,
-      "std": 0.069497,
-      "min": -0.302389,
-      "max": 0.4391,
-      "l2_norm": 8.830588,
+      "numel": 32256,
+      "mean": 0.01096,
+      "std": 0.205197,
+      "min": -1.370107,
+      "max": 1.497816,
+      "l2_norm": 36.905315,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -53,15 +54,15 @@
       "name": "net.0.bias",
       "param_type": "bias",
       "shape": [
-        128
+        256
       ],
       "dtype": "float32",
-      "numel": 128,
-      "mean": -0.003315,
-      "std": 0.048804,
-      "min": -0.102619,
-      "max": 0.107819,
-      "l2_norm": 0.551272,
+      "numel": 256,
+      "mean": 0.006454,
+      "std": 0.052174,
+      "min": -0.098032,
+      "max": 0.110892,
+      "l2_norm": 0.839529,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -69,15 +70,15 @@
       "name": "net.1.weight",
       "param_type": "weight",
       "shape": [
-        128
+        256
       ],
       "dtype": "float32",
-      "numel": 128,
-      "mean": 0.972002,
-      "std": 0.040765,
-      "min": 0.885468,
-      "max": 1.060606,
-      "l2_norm": 11.00654,
+      "numel": 256,
+      "mean": 0.844521,
+      "std": 0.083664,
+      "min": 0.60697,
+      "max": 1.061682,
+      "l2_norm": 13.578216,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -85,15 +86,15 @@
       "name": "net.1.bias",
       "param_type": "bias",
       "shape": [
-        128
+        256
       ],
       "dtype": "float32",
-      "numel": 128,
-      "mean": -0.231416,
-      "std": 0.061305,
-      "min": -0.400673,
-      "max": -0.072715,
-      "l2_norm": 2.70779,
+      "numel": 256,
+      "mean": -0.576101,
+      "std": 0.134126,
+      "min": -0.941589,
+      "max": -0.214419,
+      "l2_norm": 9.463189,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -101,15 +102,15 @@
       "name": "net.1.running_mean",
       "param_type": "running_mean",
       "shape": [
-        128
+        256
       ],
       "dtype": "float32",
-      "numel": 128,
-      "mean": -0.004426,
-      "std": 0.373212,
-      "min": -1.186896,
-      "max": 0.820075,
-      "l2_norm": 4.206185,
+      "numel": 256,
+      "mean": -0.582344,
+      "std": 0.242082,
+      "min": -2.016693,
+      "max": -0.131925,
+      "l2_norm": 10.08761,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -117,15 +118,15 @@
       "name": "net.1.running_var",
       "param_type": "running_var",
       "shape": [
-        128
+        256
       ],
       "dtype": "float32",
-      "numel": 128,
-      "mean": 0.045178,
-      "std": 0.026792,
-      "min": 0.009663,
-      "max": 0.166129,
-      "l2_norm": 0.593646,
+      "numel": 256,
+      "mean": 0.42666,
+      "std": 0.259931,
+      "min": 0.096868,
+      "max": 2.285156,
+      "l2_norm": 7.989411,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -135,11 +136,11 @@
       "shape": [],
       "dtype": "int64",
       "numel": 1,
-      "mean": 3515.0,
+      "mean": 15708.0,
       "std": 0.0,
-      "min": 3515.0,
-      "max": 3515.0,
-      "l2_norm": 3515.0,
+      "min": 15708.0,
+      "max": 15708.0,
+      "l2_norm": 15708.0,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -147,16 +148,16 @@
       "name": "net.4.weight",
       "param_type": "weight",
       "shape": [
-        64,
-        128
+        128,
+        256
       ],
       "dtype": "float32",
-      "numel": 8192,
-      "mean": -0.012077,
-      "std": 0.067291,
-      "min": -0.267903,
-      "max": 0.213721,
-      "l2_norm": 6.187443,
+      "numel": 32768,
+      "mean": -0.04145,
+      "std": 0.191072,
+      "min": -1.278117,
+      "max": 0.601448,
+      "l2_norm": 35.391685,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -164,15 +165,15 @@
       "name": "net.4.bias",
       "param_type": "bias",
       "shape": [
-        64
+        128
       ],
       "dtype": "float32",
-      "numel": 64,
-      "mean": -0.005078,
-      "std": 0.054856,
-      "min": -0.101706,
-      "max": 0.091885,
-      "l2_norm": 0.437296,
+      "numel": 128,
+      "mean": -0.00423,
+      "std": 0.035595,
+      "min": -0.07557,
+      "max": 0.072439,
+      "l2_norm": 0.403981,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -180,15 +181,15 @@
       "name": "net.5.weight",
       "param_type": "weight",
       "shape": [
-        64
+        128
       ],
       "dtype": "float32",
-      "numel": 64,
-      "mean": 1.51032,
-      "std": 0.048815,
-      "min": 1.402428,
-      "max": 1.617897,
-      "l2_norm": 12.088773,
+      "numel": 128,
+      "mean": 1.655833,
+      "std": 0.120808,
+      "min": 1.339202,
+      "max": 1.914218,
+      "l2_norm": 18.78302,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -196,15 +197,15 @@
       "name": "net.5.bias",
       "param_type": "bias",
       "shape": [
-        64
+        128
       ],
       "dtype": "float32",
-      "numel": 64,
-      "mean": 0.255936,
-      "std": 0.052364,
-      "min": 0.145309,
-      "max": 0.377245,
-      "l2_norm": 2.089246,
+      "numel": 128,
+      "mean": -0.425778,
+      "std": 0.176489,
+      "min": -0.794863,
+      "max": 0.017962,
+      "l2_norm": 5.211578,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -212,15 +213,15 @@
       "name": "net.5.running_mean",
       "param_type": "running_mean",
       "shape": [
-        64
+        128
       ],
       "dtype": "float32",
-      "numel": 64,
-      "mean": -0.413861,
-      "std": 0.279201,
-      "min": -1.0294,
-      "max": 0.482533,
-      "l2_norm": 3.984096,
+      "numel": 128,
+      "mean": -1.210276,
+      "std": 0.577393,
+      "min": -2.252708,
+      "max": 0.537997,
+      "l2_norm": 15.160143,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -228,15 +229,15 @@
       "name": "net.5.running_var",
       "param_type": "running_var",
       "shape": [
-        64
+        128
       ],
       "dtype": "float32",
-      "numel": 64,
-      "mean": 0.288107,
-      "std": 0.053838,
-      "min": 0.213627,
-      "max": 0.432925,
-      "l2_norm": 2.344137,
+      "numel": 128,
+      "mean": 1.756968,
+      "std": 0.320388,
+      "min": 1.079758,
+      "max": 2.830929,
+      "l2_norm": 20.203075,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -246,11 +247,11 @@
       "shape": [],
       "dtype": "int64",
       "numel": 1,
-      "mean": 3515.0,
+      "mean": 15708.0,
       "std": 0.0,
-      "min": 3515.0,
-      "max": 3515.0,
-      "l2_norm": 3515.0,
+      "min": 15708.0,
+      "max": 15708.0,
+      "l2_norm": 15708.0,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -259,15 +260,15 @@
       "param_type": "weight",
       "shape": [
         26,
-        64
+        128
       ],
       "dtype": "float32",
-      "numel": 1664,
-      "mean": -0.05385,
-      "std": 0.195575,
-      "min": -0.577296,
-      "max": 0.427389,
-      "l2_norm": 8.272513,
+      "numel": 3328,
+      "mean": -0.04984,
+      "std": 0.293345,
+      "min": -0.987384,
+      "max": 0.837732,
+      "l2_norm": 17.162712,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
@@ -279,11 +280,11 @@
       ],
       "dtype": "float32",
       "numel": 26,
-      "mean": 0.008969,
-      "std": 0.072934,
-      "min": -0.12325,
-      "max": 0.137584,
-      "l2_norm": 0.367527,
+      "mean": -0.007575,
+      "std": 0.117642,
+      "min": -0.280964,
+      "max": 0.130351,
+      "l2_norm": 0.589479,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     }
@@ -319,19 +320,46 @@
       "Y",
       "Z"
     ],
+    "test_accuracy": 0.9539,
+    "macro_precision": 0.9565,
+    "macro_recall": 0.9517,
+    "macro_f1": 0.9523,
+    "benchmarks": {
+      "realsign": {
+        "samples": 4765,
+        "accuracy": 0.9465,
+        "macro_f1": 0.944
+      },
+      "static_isl": {
+        "samples": 750,
+        "accuracy": 0.9293,
+        "macro_f1": 0.9294
+      },
+      "isl_master": {
+        "samples": 1445,
+        "accuracy": 0.9827,
+        "macro_f1": 0.9825
+      },
+      "hf_isl": {
+        "samples": 499,
+        "accuracy": 0.984,
+        "macro_f1": 0.9837
+      },
+      "setu_custom": {
+        "samples": 112,
+        "accuracy": 0.9286,
+        "macro_f1": 0.8277
+      }
+    },
     "architecture": {
       "input_dim": 126,
-      "hidden1": 128,
-      "hidden2": 64,
+      "hidden1": 256,
+      "hidden2": 128,
       "num_classes": 26,
       "use_batchnorm": true,
-      "dropout": 0.2
+      "dropout": 0.16
     },
-    "test_accuracy": 0.92,
-    "macro_f1": 0.921,
-    "train_samples": 6038,
-    "val_samples": 757,
-    "test_samples": 750,
-    "mode": "alphabet"
+    "trained_at": "2026-12-02T14:24:08.659464+00:00",
+    "device": "cuda"
   }
 }

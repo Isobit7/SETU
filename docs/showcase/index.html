@@ -41,13 +41,13 @@
       <div class="nav-group-title">System Status (Verified)</div>
       <ul class="nav-list">
         <li class="nav-item" style="padding: 0.4rem 0.65rem; font-size: 0.8rem; color: var(--text-muted);">
-          Pytest Suite: <strong style="color: #059669;">164 Passed (100%)</strong>
+          Static Alphabet + Numerals: <strong style="color: #059669;">36 Classes (A–Z, 0–9)</strong>
         </li>
         <li class="nav-item" style="padding: 0.4rem 0.65rem; font-size: 0.8rem; color: var(--text-muted);">
-          Frontend Build: <strong style="color: #059669;">Vite Clean (0 errors)</strong>
+          Frontend Build: <strong style="color: #059669;">TypeScript &amp; Vite Clean</strong>
         </li>
         <li class="nav-item" style="padding: 0.4rem 0.65rem; font-size: 0.8rem; color: var(--text-muted);">
-          Default Model: <strong style="color: var(--brand-primary);">RealSign 26-Class</strong>
+          Default Model: <strong style="color: var(--brand-primary);">Unified Master (323-Class)</strong>
         </li>
       </ul>
     </aside>
@@ -63,7 +63,7 @@
       <div class="doc-header">
         <div class="doc-meta">
           <span class="doc-number">PORTAL</span>
-          <span class="doc-version">SETU Release v1.1.0 • Offline-First</span>
+          <span class="doc-version">SETU Release v2.1 • Unified Multimodal</span>
         </div>
         <h1 class="doc-title">Project SETU: Master Documentation</h1>
         <p class="doc-lead">
@@ -115,7 +115,7 @@
             <span class="badge badge-verified">VERIFIED</span>
           </div>
           <p class="card-desc">
-            Deep dive into RealSign MLP (94.99% checkpoint-reported test accuracy, 26,202 parameters), the 158-D vs 164-D vs 328-D feature schemas, AI4Bharat 134-D LSTM, YOLO-World v2, and Qwen2.5-0.5B causal language model.
+            Deep dive into RealSign Multi-Signer MLP (94.53% 5-benchmark test accuracy), Unified Static MoE (36 classes: A–Z + 0–9), 53/287-Class Dynamic BiLSTM+CNN (176-D / 316-D), Facial Expression NMM, YOLO-World v2, and Qwen2.5-0.5B translation.
           </p>
         </a>
 
@@ -129,7 +129,7 @@
           </p>
         </a>
 
-        <a href="05_Codebase_and_File_Index.html" class="card" style="text-decoration: none;" style="grid-column: span 2;">
+        <a href="05_Codebase_and_File_Index.html" class="card" style="text-decoration: none; grid-column: span 2;">
           <div class="card-title">
             <span>05. Codebase File Index &amp; Viva Guide</span>
             <span class="badge badge-verified">VERIFIED</span>
@@ -170,7 +170,7 @@
           <span>Windows PowerShell • Launch Backend and Frontend</span>
           <button class="copy-btn">Copy</button>
         </div>
-        <pre><code># 1. Run full automated test suite (164 tests)
+        <pre><code># 1. Run automated backend test suite
 .venv\Scripts\python.exe -m pytest tests/ -q
 
 # 2. Launch SETU Backend (FastAPI on Port 8000) & Frontend (Vite on Port 5173)

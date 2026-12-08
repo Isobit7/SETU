@@ -115,18 +115,18 @@ class PredictiveTextEngine:
                 {
                     "role": "system",
                     "content": (
-                        "You are a fast assistive text completion engine for sign language users. "
-                        "Given the current sign language words or partial sentence, predict 3 distinct, "
-                        "short, natural conversational continuations (1 to 4 words each). "
-                        "Output ONLY the 3 suggestions separated by a vertical bar (|), no numbering or quotes."
+                        "You are an autocomplete engine for an Indian Sign Language user. "
+                        "Complete the user's partial phrase with 3 very short next-word or 2-word continuations "
+                        "spoken BY the signer (NOT replies or questions to the signer). "
+                        "Output ONLY 3 completions separated by ' | ', 1 to 3 words each, no quotes or commentary."
                     ),
                 },
                 {"role": "user", "content": "Input: HELLO"},
                 {"role": "assistant", "content": "how are you | good morning | nice to meet you"},
-                {"role": "user", "content": "Input: WATER"},
-                {"role": "assistant", "content": "please | drink cold water | bottle is empty"},
+                {"role": "user", "content": "Input: I NEED"},
+                {"role": "assistant", "content": "water please | doctor help | medicine now"},
                 {"role": "user", "content": "Input: WATCH"},
-                {"role": "assistant", "content": "what is the time | check the time | where is it"},
+                {"role": "assistant", "content": "what is the time | check time | where is it"},
                 {"role": "user", "content": f"Input: {text}"},
             ]
 
@@ -146,7 +146,16 @@ class PredictiveTextEngine:
 
             gen = outputs[0][len(inputs.input_ids[0]):]
             raw = tokenizer.decode(gen, skip_special_tokens=True).strip()
-            suggestions = [s.strip().strip("\"'").lower() for s in raw.split("|") if s.strip()]
+            bad_phrases = ("sounds like", "i can help", "what would you", "here are", "as an ai", "you mean")
+            suggestions = []
+            for s in raw.split("|"):
+                cand = s.strip().strip("\"'.,:;-").lower()
+                if (
+                    cand
+                    and 1 <= len(cand.split()) <= 4
+                    and not any(bp in cand for bp in bad_phrases)
+                ):
+                    suggestions.append(cand)
             return suggestions[:limit]
         except Exception as e:
             logger.debug("Neural predictive generation error: %s", e)
@@ -165,7 +174,7 @@ class PredictiveTextEngine:
 
     def predict_next(
         self,
-        current_text: str,
+        current_text: Any,
         limit: int = 3,
         sync_neural: bool = False,
     ) -> List[str]:
@@ -173,17 +182,19 @@ class PredictiveTextEngine:
         Suggests the most probable next words or phrases based on the current sentence or last word.
         
         Args:
-            current_text: Currently accumulated words or sentence.
+            current_text: Currently accumulated words or sentence (str or token sequence).
             limit: Maximum number of suggestions to return.
             sync_neural: When True, awaits neural prediction synchronously (useful for tests/APIs).
             
         Returns:
             List of suggested completions.
         """
-        if not current_text or not current_text.strip():
+        if isinstance(current_text, (list, tuple)):
+            current_text = " ".join(str(t) for t in current_text if t)
+        if not current_text or not str(current_text).strip():
             return ["hello", "namaste", "good morning"][:limit]
 
-        clean_text = current_text.strip().lower()
+        clean_text = str(current_text).strip().lower()
 
         # 1. Check in-memory cache
         with self._lock:
@@ -224,6 +235,21 @@ class PredictiveTextEngine:
 
         # Check bigram for last token
         last_token = tokens[-1]
+
+        # Prioritized Domain Vocabulary Suggestions (PROB-24)
+        try:
+            from backend.app.services.nlp.domain_packs import domain_packs_manager
+            if domain_packs_manager.active_domain in ("healthcare", "banking"):
+                domain_words = [
+                    d["token"].lower()
+                    for d in domain_packs_manager.get_domain_suggestions(limit=12)
+                ]
+                prefix_domain = [w for w in domain_words if w.startswith(last_token) and w != last_token]
+                if prefix_domain:
+                    return prefix_domain[:limit]
+        except Exception:
+            pass
+
         if last_token in self.bigrams:
             return self.bigrams[last_token][:limit]
 
@@ -235,6 +261,18 @@ class PredictiveTextEngine:
             return prefix_matches[:limit]
 
         # Context-aware fallback defaults
+        try:
+            from backend.app.services.nlp.domain_packs import domain_packs_manager
+            if domain_packs_manager.active_domain in ("healthcare", "banking"):
+                domain_defaults = [
+                    d["display_name"].lower()
+                    for d in domain_packs_manager.get_domain_suggestions(limit=limit)
+                ]
+                if domain_defaults:
+                    return domain_defaults[:limit]
+        except Exception:
+            pass
+
         if any(w in clean_text for w in ("doctor", "hospital", "pain", "sick", "emergency")):
             return ["call doctor", "need medicine", "help urgently"][:limit]
         if any(w in clean_text for w in ("water", "food", "eat", "drink", "hungry")):

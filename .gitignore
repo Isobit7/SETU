@@ -42,6 +42,8 @@ temp/
 tmp/
 *.bak
 pytest-cache-files-*
+models/exports/
+*.onnx.data
 
 # Environment Variables & Secrets
 .env

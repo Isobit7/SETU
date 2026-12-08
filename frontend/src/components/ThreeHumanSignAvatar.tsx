@@ -1,31 +1,25 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import {
-  Eye,
-  Layers,
-  ZoomIn,
-  Sparkles,
-  Compass,
-  Move,
-  Info,
-  Maximize2,
-  Minimize2,
-  Loader2,
-} from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { HUMAN_ISL_DATABASE, type HumanSignPose } from '../data/islDatabase';
 import { loadHumanPackage, HumanAvatar, type HumanPackage } from '../humanforge/runtime';
+
+export type CameraPreset = 'front' | 'tutor_45' | 'side' | 'first_person' | 'hand_zoom';
 
 export interface ThreeHumanSignAvatarProps {
   currentSign: string;
   isTwoHanded?: boolean;
   viewMode?: 'front' | 'first_person';
+  cameraPreset?: CameraPreset;
+  minHeight?: number;
+  enableHeadMovement?: boolean;
+  isQuestionSentence?: boolean;
+  isNegationSentence?: boolean;
   showMacroLens?: boolean;
   onToggleMacroLens?: () => void;
   onToggleViewMode?: () => void;
 }
-
-type CameraPreset = 'front' | 'tutor_45' | 'side' | 'first_person' | 'hand_zoom';
 
 /**
  * Photorealistic 3D Human Sign Language Interpreter Avatar.
@@ -37,32 +31,73 @@ type CameraPreset = 'front' | 'tutor_45' | 'side' | 'first_person' | 'hand_zoom'
  * - Continuous forward/inverse sign kinematics with smooth slerp co-articulation
  * - Interactive 360° orbit camera, motion ribbons, and Stokoe linguistic HUD
  */
+const PRESET_ORBITS: Record<CameraPreset, { yaw: number; pitch: number; distance: number; targetY: number }> = {
+  front: { yaw: 0, pitch: 0.05, distance: 1.65, targetY: 1.25 },
+  tutor_45: { yaw: -0.55, pitch: 0.12, distance: 1.50, targetY: 1.24 },
+  side: { yaw: -1.35, pitch: 0.05, distance: 1.55, targetY: 1.22 },
+  first_person: { yaw: 0, pitch: 0.75, distance: 1.15, targetY: 1.10 },
+  hand_zoom: { yaw: -0.14, pitch: 0.12, distance: 1.05, targetY: 1.29 },
+};
+
 export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
   currentSign,
   isTwoHanded: isTwoHandedProp,
   viewMode = 'front',
+  cameraPreset,
+  minHeight = 460,
+  enableHeadMovement = true,
+  isQuestionSentence = false,
+  isNegationSentence = false,
   showMacroLens: _showMacroLens = true,
   onToggleMacroLens: _onToggleMacroLens,
-  onToggleViewMode,
+  onToggleViewMode: _onToggleViewMode,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [activePreset, setActivePreset] = useState<CameraPreset>('front');
-  const [showMotionTrail, setShowMotionTrail] = useState<boolean>(true);
-  const [showLinguisticHUD, setShowLinguisticHUD] = useState<boolean>(true);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const derivedPreset: CameraPreset = cameraPreset ?? (viewMode === 'first_person' ? 'first_person' : 'front');
+  const [manualPresetState, setManualPresetState] = useState<{ base: CameraPreset; preset: CameraPreset } | null>(null);
+  const activePreset: CameraPreset =
+    manualPresetState && manualPresetState.base === derivedPreset ? manualPresetState.preset : derivedPreset;
+  const [showMotionTrail] = useState<boolean>(true);
+  const enableHeadMovementRef = useRef<boolean>(enableHeadMovement);
+  useEffect(() => {
+    enableHeadMovementRef.current = enableHeadMovement;
+  }, [enableHeadMovement]);
+  const signBeatRef = useRef<number>(0);
 
   // Active sign resolution from authentic ISL database
   const activePose: HumanSignPose = React.useMemo(() => {
-    const clean = currentSign.toUpperCase().replace(/\s+/g, '_');
-    return (
-      HUMAN_ISL_DATABASE[clean] ||
-      HUMAN_ISL_DATABASE[clean.charAt(0)] ||
-      HUMAN_ISL_DATABASE['HELLO']
-    );
+    const clean = currentSign.toUpperCase().replace(/\s+/g, '_').trim();
+    if (HUMAN_ISL_DATABASE[clean]) {
+      return HUMAN_ISL_DATABASE[clean];
+    }
+    if (clean.length === 1 && HUMAN_ISL_DATABASE[clean]) {
+      return HUMAN_ISL_DATABASE[clean];
+    }
+    const firstWord = clean.split('_')[0];
+    if (firstWord && HUMAN_ISL_DATABASE[firstWord]) {
+      return HUMAN_ISL_DATABASE[firstWord];
+    }
+    return {
+      label: clean ? clean.replace(/_/g, ' ') : 'Neutral Rest Pose',
+      description: 'Relaxed neutral signing posture awaiting valid ISL gloss token.',
+      rx: 0.16,
+      ry: -0.06,
+      rz: 0.16,
+      rAngle: 0.1,
+      rFingers: [0.35, 0.35, 0.35, 0.35, 0.35],
+      isTwoHanded: true,
+      lx: -0.16,
+      ly: -0.06,
+      lz: 0.16,
+      lAngle: -0.1,
+      lFingers: [0.35, 0.35, 0.35, 0.35, 0.35],
+      facialExpression: 'neutral',
+      mouthShape: 'closed',
+    };
   }, [currentSign]);
 
-  const dualHanded = isTwoHandedProp !== undefined ? isTwoHandedProp : !!activePose.isTwoHanded;
+  const dualHanded = isTwoHandedProp ? true : !!activePose.isTwoHanded;
 
   // Trail history points for dominant signing hand
   const trailPointsRef = useRef<THREE.Vector3[]>([]);
@@ -74,13 +109,19 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
     rz: 0.22,
     rAngle: -0.15,
     rFingers: [1, 1, 1, 1, 1],
+    rSpread: [0, 0, 0, 0],
     lx: -0.28,
     ly: -0.1,
     lz: 0.15,
     lAngle: 0.1,
     lFingers: [0.3, 0.3, 0.3, 0.3, 0.3],
+    lSpread: [0, 0, 0, 0],
+    motion: 'static' as NonNullable<HumanSignPose['motion']>,
+    headMotion: 'none' as NonNullable<HumanSignPose['headMotion']>,
     isTwoHanded: false,
     eyebrowElevation: 0.3,
+    headPitch: 0.03,
+    headYaw: 0,
     headTilt: 0,
     mouthShape: 'smile',
   });
@@ -92,12 +133,16 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
     rz: 0.22,
     rAngle: -0.15,
     rFingers: [1, 1, 1, 1, 1],
+    rSpread: [0, 0, 0, 0],
     lx: -0.28,
     ly: -0.1,
     lz: 0.15,
     lAngle: 0.1,
     lFingers: [0.3, 0.3, 0.3, 0.3, 0.3],
+    lSpread: [0, 0, 0, 0],
     eyebrowElevation: 0.3,
+    headPitch: 0.03,
+    headYaw: 0,
     headTilt: 0,
     blink: 0.0,
     mouthOpen: 0.0,
@@ -114,52 +159,58 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
     targetY: 1.25,
   });
 
-  // Sync target kinematics when sign changes
+  // Sync target kinematics when sign or sentence NMM context changes
   useEffect(() => {
     const p = activePose;
+    const derivedHeadMotion: NonNullable<HumanSignPose['headMotion']> = p.headMotion
+      ?? (p.motion === 'nod'
+        ? 'nod'
+        : p.motion === 'shake'
+        ? 'shake'
+        : p.facialExpression === 'questioning' || isQuestionSentence
+        ? 'question'
+        : isNegationSentence
+        ? 'shake'
+        : 'none');
+    const baseBrow = isQuestionSentence ? Math.max(p.eyebrowElevation ?? 0.3, 0.72) : (p.eyebrowElevation ?? 0.3);
+    const gazeYaw = dualHanded ? 0.0 : -0.05; // Subtly orient attention toward active signing hand
+
     targetKinematicsRef.current = {
       rx: p.rx,
       ry: p.ry,
       rz: p.rz,
       rAngle: p.rAngle,
       rFingers: p.rFingers,
+      rSpread: p.rSpread ?? [0, 0, 0, 0],
       lx: dualHanded ? (p.lx ?? -0.22) : -0.25,
       ly: dualHanded ? (p.ly ?? -0.05) : -0.30,
       lz: dualHanded ? (p.lz ?? 0.18) : 0.10,
       lAngle: p.lAngle ?? 0.1,
-      lFingers: dualHanded ? (p.lFingers ?? p.rFingers) : [0.3, 0.3, 0.3, 0.3, 0.3],
+      lFingers: dualHanded ? (p.lFingers ?? p.rFingers) : [0.25, 0.25, 0.25, 0.25, 0.25],
+      lSpread: dualHanded ? (p.lSpread ?? [0, 0, 0, 0]) : [0, 0, 0, 0],
+      motion: p.motion ?? 'static',
+      headMotion: derivedHeadMotion,
       isTwoHanded: dualHanded,
-      eyebrowElevation: p.eyebrowElevation ?? 0.3,
-      headTilt: p.headTilt ?? 0,
+      eyebrowElevation: baseBrow,
+      headPitch: p.headPitch ?? (derivedHeadMotion === 'question' ? 0.07 : 0.03),
+      headYaw: p.headYaw ?? gazeYaw,
+      headTilt: p.headTilt ?? (derivedHeadMotion === 'question' ? 0.08 : 0),
       mouthShape: p.mouthShape ?? 'smile',
     };
+    signBeatRef.current = 1.0;
     trailPointsRef.current = [];
-  }, [activePose, dualHanded]);
+  }, [activePose, dualHanded, isQuestionSentence, isNegationSentence]);
 
   // Set camera angle preset
   const applyCameraPreset = useCallback((preset: CameraPreset) => {
-    setActivePreset(preset);
-    if (preset === 'front') {
-      orbitAngleRef.current = { yaw: 0, pitch: 0.05, distance: 1.65, targetY: 1.25 };
-    } else if (preset === 'tutor_45') {
-      orbitAngleRef.current = { yaw: -0.55, pitch: 0.12, distance: 1.55, targetY: 1.22 };
-    } else if (preset === 'side') {
-      orbitAngleRef.current = { yaw: -1.45, pitch: 0.05, distance: 1.70, targetY: 1.20 };
-    } else if (preset === 'first_person') {
-      orbitAngleRef.current = { yaw: 0, pitch: 0.75, distance: 1.15, targetY: 1.10 };
-    } else if (preset === 'hand_zoom') {
-      orbitAngleRef.current = { yaw: -0.25, pitch: 0.10, distance: 0.95, targetY: 1.20 };
-    }
-  }, []);
+    setManualPresetState({ base: derivedPreset, preset });
+    orbitAngleRef.current = { ...PRESET_ORBITS[preset] };
+  }, [derivedPreset]);
 
-  // Sync external viewMode toggle
+  // Sync external cameraPreset or viewMode toggle into Three.js orbit ref
   useEffect(() => {
-    if (viewMode === 'first_person') {
-      applyCameraPreset('first_person');
-    } else {
-      applyCameraPreset('front');
-    }
-  }, [viewMode, applyCameraPreset]);
+    orbitAngleRef.current = { ...PRESET_ORBITS[activePreset] };
+  }, [activePreset]);
 
   // Natural Human Blinking Timer
   useEffect(() => {
@@ -188,9 +239,10 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 500;
 
-    // 1. Scene, Camera, Renderer
+    // 1. Scene, Camera, Renderer (Seamless dark charcoal studio backdrop)
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0a0d14');
+    scene.background = new THREE.Color('#14181e');
+    scene.fog = new THREE.FogExp2('#14181e', 0.18);
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 20);
     cameraRef.current = camera;
@@ -204,7 +256,7 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
+    renderer.toneMappingExposure = 1.18;
     container.appendChild(renderer.domElement);
 
     // 2. Realistic Studio Lighting & Environment Reflections
@@ -215,46 +267,34 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
     keyLight.position.set(1.8, 2.8, 2.5);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight('#93c5fd', 1.1);
+    const fillLight = new THREE.DirectionalLight('#cbd5e1', 1.05);
     fillLight.position.set(-2.2, 1.8, 2.0);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight('#38bdf8', 2.8);
+    const rimLight = new THREE.DirectionalLight('#a8c1d8', 1.6);
     rimLight.position.set(0, 2.8, -2.8);
     scene.add(rimLight);
 
     const ambientLight = new THREE.AmbientLight('#1e293b', 0.85);
     scene.add(ambientLight);
 
-    // 3. Studio Ground & Illuminated Stage Ring
-    const groundGeo = new THREE.PlaneGeometry(12, 12);
+    // 3. Seamless Studio Ground (matches backdrop + fog, zero harsh horizon cut or neon ring)
+    const groundGeo = new THREE.PlaneGeometry(16, 16);
     const groundMat = new THREE.MeshStandardMaterial({
-      color: '#07090e',
-      roughness: 0.88,
-      metalness: 0.1,
+      color: '#12161c',
+      roughness: 0.95,
+      metalness: 0.05,
     });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = 0;
     scene.add(ground);
 
-    const ringGeo = new THREE.RingGeometry(0.72, 0.745, 64);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: '#38bdf8',
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.45,
-    });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.005;
-    scene.add(ring);
-
-    // 4. Motion Trajectory Ribbon Mesh
+    // 4. Subtle Motion Trajectory Ribbon Mesh
     const trailMaterial = new THREE.MeshBasicMaterial({
-      color: '#38bdf8',
+      color: '#a8c1d8',
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.36,
     });
     let trailMesh: THREE.Mesh | null = null;
 
@@ -352,23 +392,88 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
       const target = targetKinematicsRef.current;
       const curr = currKinematicsRef.current;
 
-      const lerpSpeed = 0.16;
-      curr.rx += (target.rx - curr.rx) * lerpSpeed;
-      curr.ry += (target.ry - curr.ry) * lerpSpeed;
-      curr.rz += (target.rz - curr.rz) * lerpSpeed;
-      curr.rAngle += (target.rAngle - curr.rAngle) * lerpSpeed;
+      // Dynamic sign cycle offsets & expressive head movement (NMMs)
+      let mRx = 0, mRy = 0, mRz = 0, mRAngle = 0;
+      let mLx = 0, mLy = 0, mLz = 0;
+      let mHeadPitch = 0, mHeadYaw = 0, mHeadRoll = 0;
+      const m = target.motion;
+      if (m === 'wave') {
+        mRx = Math.sin(time * 2.6) * 0.08;
+        mRAngle = Math.sin(time * 2.6) * 0.32;
+      } else if (m === 'circle') {
+        mRx = Math.cos(time * 2.2) * 0.05;
+        mRy = Math.sin(time * 2.2) * 0.05;
+      } else if (m === 'tap') {
+        const pulse = Math.abs(Math.sin(time * 2.8));
+        mRy = pulse * 0.04;
+        mRz = -pulse * 0.04;
+      } else if (m === 'outward') {
+        const sweep = (Math.sin(time * 1.8) + 1) * 0.5;
+        mRz = sweep * 0.09;
+        mLz = sweep * 0.05;
+      } else if (m === 'upward') {
+        mRy = (Math.sin(time * 1.8) + 1) * 0.04;
+      } else if (m === 'nod') {
+        mRy = Math.sin(time * 2.0) * 0.025;
+      } else if (m === 'shake') {
+        mRx = Math.sin(time * 3.5) * 0.06;
+        mLx = -Math.sin(time * 3.5) * 0.06;
+      } else if (m === 'zigzag') {
+        mRx = Math.sin(time * 2.4) * 0.06;
+        mRy = Math.cos(time * 4.8) * 0.04;
+      }
 
-      curr.lx += (target.lx - curr.lx) * lerpSpeed;
-      curr.ly += (target.ly - curr.ly) * lerpSpeed;
-      curr.lz += (target.lz - curr.lz) * lerpSpeed;
+      // Sign transition beat impulse decays smoothly over ~0.4s
+      signBeatRef.current *= 0.90;
+      const headEnabled = enableHeadMovementRef.current;
+      const hm = target.headMotion;
+      if (headEnabled) {
+        if (hm === 'nod') {
+          // Real vertical X-axis affirmative head nod
+          mHeadPitch = Math.max(0, Math.sin(time * 2.8)) * 0.22;
+        } else if (hm === 'shake') {
+          // Real horizontal Y-axis negative head shake
+          mHeadYaw = Math.sin(time * 4.0) * 0.28;
+          mHeadPitch = 0.03;
+        } else if (hm === 'question') {
+          // Inquisitive forward lean + gentle lateral head tilt
+          mHeadPitch = 0.07 + Math.sin(time * 1.6) * 0.025;
+          mHeadRoll = Math.sin(time * 1.4) * 0.03;
+        } else {
+          // Subtle living beat nod on each new sign + gentle head breathing
+          mHeadPitch = signBeatRef.current * 0.08 + Math.sin(time * 1.1) * 0.015;
+          mHeadYaw = Math.sin(time * 0.7) * 0.025;
+        }
+      }
+
+      const lerpSpeed = 0.16;
+      curr.rx += (target.rx + mRx - curr.rx) * lerpSpeed;
+      curr.ry += (target.ry + mRy - curr.ry) * lerpSpeed;
+      curr.rz += (target.rz + mRz - curr.rz) * lerpSpeed;
+      curr.rAngle += (target.rAngle + mRAngle - curr.rAngle) * lerpSpeed;
+
+      curr.lx += (target.lx + mLx - curr.lx) * lerpSpeed;
+      curr.ly += (target.ly + mLy - curr.ly) * lerpSpeed;
+      curr.lz += (target.lz + mLz - curr.lz) * lerpSpeed;
       curr.lAngle += (target.lAngle - curr.lAngle) * lerpSpeed;
 
-      curr.eyebrowElevation += (target.eyebrowElevation - curr.eyebrowElevation) * lerpSpeed;
-      curr.headTilt += (target.headTilt - curr.headTilt) * lerpSpeed;
+      const targetBrow = headEnabled ? target.eyebrowElevation : 0.15;
+      const targetPitch = headEnabled ? target.headPitch + mHeadPitch : 0.0;
+      const targetYaw = headEnabled ? target.headYaw + mHeadYaw : 0.0;
+      const targetTilt = headEnabled ? target.headTilt + mHeadRoll : 0.0;
+
+      curr.eyebrowElevation += (targetBrow - curr.eyebrowElevation) * lerpSpeed;
+      curr.headPitch += (targetPitch - curr.headPitch) * 0.20;
+      curr.headYaw += (targetYaw - curr.headYaw) * 0.20;
+      curr.headTilt += (targetTilt - curr.headTilt) * 0.20;
 
       for (let f = 0; f < 5; f++) {
         curr.rFingers[f] += ((target.rFingers[f] ?? 1) - curr.rFingers[f]) * 0.22;
         curr.lFingers[f] += ((target.lFingers[f] ?? 1) - curr.lFingers[f]) * 0.22;
+      }
+      for (let s = 0; s < 4; s++) {
+        curr.rSpread[s] += ((target.rSpread[s] ?? 0) - curr.rSpread[s]) * 0.22;
+        curr.lSpread[s] += ((target.lSpread[s] ?? 0) - curr.lSpread[s]) * 0.22;
       }
 
       // Animate HumanForge bones if loaded
@@ -382,14 +487,25 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
             .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), breath * 0.5));
         }
 
-        // --- Head Motion & Tilting ---
+        // --- Natural Coordinated Neck & Head Motion (Pitch = Nod, Yaw = Shake, Roll = Tilt) ---
+        const neck = boneMap.get('mixamorig:Neck');
+        if (neck && restQuats.has('mixamorig:Neck')) {
+          neck.quaternion
+            .copy(restQuats.get('mixamorig:Neck')!)
+            .multiply(
+              new THREE.Quaternion().setFromEuler(
+                new THREE.Euler(curr.headPitch * 0.35 + breath * 0.15, curr.headYaw * 0.35, curr.headTilt * 0.35, 'XYZ')
+              )
+            );
+        }
+
         const head = boneMap.get('mixamorig:Head');
         if (head && restQuats.has('mixamorig:Head')) {
           head.quaternion
             .copy(restQuats.get('mixamorig:Head')!)
             .multiply(
               new THREE.Quaternion().setFromEuler(
-                new THREE.Euler(breath * 0.3, 0, curr.headTilt, 'XYZ')
+                new THREE.Euler(curr.headPitch * 0.65 + breath * 0.25, curr.headYaw * 0.65, curr.headTilt * 0.65, 'XYZ')
               )
             );
         }
@@ -478,9 +594,10 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
           const b3 = boneMap.get(`mixamorig:RightHand${fName}3`);
 
           if (b1 && restQuats.has(`mixamorig:RightHand${fName}1`)) {
+            const spreadZ = (curr.rSpread[i] ?? 0) * fExt;
             b1.quaternion
               .copy(restQuats.get(`mixamorig:RightHand${fName}1`)!)
-              .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(fCurl * 1.15, 0, 0)));
+              .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(fCurl * 1.15, 0, spreadZ)));
           }
           if (b2 && restQuats.has(`mixamorig:RightHand${fName}2`)) {
             b2.quaternion
@@ -499,7 +616,7 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
         const lForeArm = boneMap.get('mixamorig:LeftForeArm');
         const lHand = boneMap.get('mixamorig:LeftHand');
 
-        if (dualHanded) {
+        if (targetKinematicsRef.current.isTwoHanded) {
           if (lArm && restQuats.has('mixamorig:LeftArm')) {
             const lArmForward = 0.85 + (curr.ly + 0.1) * 0.90 + curr.lz * 0.60;
             const lArmInward = 0.35 - (curr.lx + 0.20) * 0.80;
@@ -557,9 +674,10 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
             const lb3 = boneMap.get(`mixamorig:LeftHand${fName}3`);
 
             if (lb1 && restQuats.has(`mixamorig:LeftHand${fName}1`)) {
+              const lSpreadZ = -(curr.lSpread[i] ?? 0) * lfExt;
               lb1.quaternion
                 .copy(restQuats.get(`mixamorig:LeftHand${fName}1`)!)
-                .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lfCurl * 1.15, 0, 0)));
+                .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lfCurl * 1.15, 0, lSpreadZ)));
             }
             if (lb2 && restQuats.has(`mixamorig:LeftHand${fName}2`)) {
               lb2.quaternion
@@ -573,19 +691,37 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
             }
           }
         } else {
-          // Left arm rests in relaxed natural posture near hip
+          // Left arm lowers naturally alongside the left hip (verified against Mixamo A-pose rig)
           if (lArm && restQuats.has('mixamorig:LeftArm')) {
             lArm.quaternion
               .copy(restQuats.get('mixamorig:LeftArm')!)
-              .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, 0, 0)));
+              .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.16, 0, -0.64, 'XYZ')));
           }
           if (lForeArm && restQuats.has('mixamorig:LeftForeArm')) {
             lForeArm.quaternion
               .copy(restQuats.get('mixamorig:LeftForeArm')!)
-              .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.25, 0, 0)));
+              .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.0, 0, -0.50, 'XYZ')));
           }
           if (lHand && restQuats.has('mixamorig:LeftHand')) {
-            lHand.quaternion.copy(restQuats.get('mixamorig:LeftHand')!);
+            lHand.quaternion
+              .copy(restQuats.get('mixamorig:LeftHand')!)
+              .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.08, 0, 0, 'XYZ')));
+          }
+          // Gently relax left fingers into a natural curved rest posture
+          for (let i = 0; i < 4; i++) {
+            const fName = fingerNames[i];
+            const lb1 = boneMap.get(`mixamorig:LeftHand${fName}1`);
+            const lb2 = boneMap.get(`mixamorig:LeftHand${fName}2`);
+            if (lb1 && restQuats.has(`mixamorig:LeftHand${fName}1`)) {
+              lb1.quaternion
+                .copy(restQuats.get(`mixamorig:LeftHand${fName}1`)!)
+                .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.32, 0, 0)));
+            }
+            if (lb2 && restQuats.has(`mixamorig:LeftHand${fName}2`)) {
+              lb2.quaternion
+                .copy(restQuats.get(`mixamorig:LeftHand${fName}2`)!)
+                .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.40, 0, 0)));
+            }
           }
         }
 
@@ -598,10 +734,13 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
           }
 
           if (trailPointsRef.current.length >= 4) {
-            if (trailMesh) scene.remove(trailMesh);
+            if (trailMesh) {
+              scene.remove(trailMesh);
+              trailMesh.geometry.dispose();
+            }
             try {
               const curve = new THREE.CatmullRomCurve3(trailPointsRef.current);
-              const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.014, 8, false);
+              const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.008, 8, false);
               trailMesh = new THREE.Mesh(tubeGeo, trailMaterial);
               scene.add(trailMesh);
             } catch {
@@ -610,6 +749,7 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
           }
         } else if (trailMesh) {
           scene.remove(trailMesh);
+          trailMesh.geometry.dispose();
           trailMesh = null;
         }
       }
@@ -649,6 +789,10 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
       window.removeEventListener('mouseup', onMouseUp);
       domEl.removeEventListener('wheel', onWheel);
       resizeObserver.disconnect();
+      if (trailMesh) trailMesh.geometry.dispose();
+      trailMaterial.dispose();
+      groundGeo.dispose();
+      groundMat.dispose();
       if (avatar) avatar.dispose();
       pmrem.dispose();
       if (renderer.domElement.parentElement) {
@@ -660,20 +804,63 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
 
   return (
     <div
-      className={`human-avatar-stage-wrap ${isFullscreen ? 'fixed inset-0 z-50 bg-[#0a0d14]' : ''}`}
+      className="human-avatar-stage-wrap"
       style={{
-        position: isFullscreen ? 'fixed' : 'relative',
+        position: 'relative',
         width: '100%',
         height: '100%',
-        minHeight: isFullscreen ? '100vh' : '480px',
+        minHeight: `${minHeight}px`,
       }}
     >
       {/* Three.js WebGL 3D Mount Container */}
       <div
         ref={mountRef}
-        style={{ width: '100%', height: '100%', cursor: 'grab' }}
-        title="Click & Drag to rotate 3D Avatar (360°), Scroll to zoom"
+        style={{ width: '100%', height: '100%', minHeight: `${minHeight}px`, cursor: 'grab' }}
       />
+
+      {/* Compact 3D Camera Angle Switcher */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 10,
+          right: 10,
+          display: 'flex',
+          gap: 4,
+          padding: '4px',
+          borderRadius: 8,
+          background: 'rgba(20, 24, 29, 0.78)',
+          border: '1px solid rgba(168, 193, 216, 0.18)',
+          backdropFilter: 'blur(6px)',
+          zIndex: 15,
+        }}
+      >
+        {(
+          [
+            ['hand_zoom', '3D Hand'],
+            ['front', 'Front'],
+            ['tutor_45', '45°'],
+            ['side', 'Side'],
+          ] as Array<[CameraPreset, string]>
+        ).map(([presetId, label]) => (
+          <button
+            key={presetId}
+            type="button"
+            onClick={() => applyCameraPreset(presetId)}
+            style={{
+              padding: '3px 8px',
+              fontSize: 11,
+              fontWeight: activePreset === presetId ? 600 : 500,
+              borderRadius: 5,
+              border: 'none',
+              cursor: 'pointer',
+              background: activePreset === presetId ? 'rgba(168, 193, 216, 0.22)' : 'transparent',
+              color: activePreset === presetId ? '#E2E8F0' : '#94A3B8',
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {/* Loading Overlay */}
       {isLoading && (
@@ -694,180 +881,10 @@ export const ThreeHumanSignAvatar: React.FC<ThreeHumanSignAvatarProps> = ({
         >
           <Loader2 size={32} className="animate-spin text-cyan-400" />
           <span style={{ fontSize: '13px', fontWeight: 600, color: '#e2e8f0' }}>
-            Loading Photorealistic 3D Human Avatar...
+            Loading 3D Sign Avatar...
           </span>
         </div>
       )}
-
-      {/* Top Controls: 3D Camera Angles & Presets */}
-      <div
-        className="avatar-perspective-controls"
-        style={{
-          position: 'absolute',
-          top: 12,
-          left: 12,
-          zIndex: 15,
-          display: 'flex',
-          gap: 6,
-          flexWrap: 'wrap',
-        }}
-      >
-        <button
-          type="button"
-          className={`perspective-toggle-btn ${activePreset === 'front' ? 'active' : ''}`}
-          onClick={() => applyCameraPreset('front')}
-          title="Front Broadcaster View"
-        >
-          <Eye size={12} className="text-cyan" />
-          <span>Front</span>
-        </button>
-
-        <button
-          type="button"
-          className={`perspective-toggle-btn ${activePreset === 'tutor_45' ? 'active' : ''}`}
-          onClick={() => applyCameraPreset('tutor_45')}
-          title="45° Tutor Depth View (Best for Finger Clearance)"
-        >
-          <Compass size={12} className="text-cyan" />
-          <span>45° Depth</span>
-        </button>
-
-        <button
-          type="button"
-          className={`perspective-toggle-btn ${activePreset === 'first_person' ? 'active' : ''}`}
-          onClick={() => {
-            applyCameraPreset('first_person');
-            if (onToggleViewMode) onToggleViewMode();
-          }}
-          title="First-Person 'My Hands' View"
-        >
-          <Layers size={12} className="text-cyan" />
-          <span>My View (POV)</span>
-        </button>
-
-        <button
-          type="button"
-          className={`perspective-toggle-btn ${activePreset === 'hand_zoom' ? 'active' : ''}`}
-          onClick={() => applyCameraPreset('hand_zoom')}
-          title="Close-Up Hand Articulation Zoom"
-        >
-          <ZoomIn size={12} className="text-cyan" />
-          <span>Hand Zoom</span>
-        </button>
-
-        <button
-          type="button"
-          className={`lens-toggle-btn ${showMotionTrail ? 'active' : ''}`}
-          onClick={() => setShowMotionTrail((s) => !s)}
-          title="Toggle 3D Motion Flow Ribbon"
-        >
-          <Sparkles size={12} />
-          <span>Flow Trail</span>
-        </button>
-
-        <button
-          type="button"
-          className={`lens-toggle-btn ${showLinguisticHUD ? 'active' : ''}`}
-          onClick={() => setShowLinguisticHUD((s) => !s)}
-          title="Toggle Linguistic Parameter Breakdown Card"
-        >
-          <Info size={12} />
-          <span>Parameters</span>
-        </button>
-
-        <button
-          type="button"
-          className="lens-toggle-btn"
-          onClick={() => setIsFullscreen((f) => !f)}
-          title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Avatar'}
-        >
-          {isFullscreen ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-          <span>{isFullscreen ? 'Exit' : 'Full'}</span>
-        </button>
-      </div>
-
-      {/* Floating 360° Orbit Helper Hint */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 14,
-          right: 14,
-          background: 'rgba(15, 23, 42, 0.75)',
-          backdropFilter: 'blur(10px)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          padding: '4px 8px',
-          borderRadius: '6px',
-          fontSize: '10px',
-          color: '#94a3b8',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '4px',
-          pointerEvents: 'none',
-        }}
-      >
-        <Move size={11} className="text-cyan" />
-        <span>360° Drag & Scroll to Zoom</span>
-      </div>
-
-      {/* Linguistic Sign Parameters Breakdown HUD (Stokoe Notation for Comprehensibility) */}
-      {showLinguisticHUD && (
-        <div
-          className="stokoe-parameters-card"
-          style={{
-            position: 'absolute',
-            bottom: 58,
-            left: 14,
-            background: 'rgba(10, 14, 23, 0.90)',
-            backdropFilter: 'blur(16px)',
-            border: '1px solid rgba(56, 189, 248, 0.25)',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.65)',
-            borderRadius: '10px',
-            padding: '8px 12px',
-            fontSize: '11px',
-            color: '#e2e8f0',
-            maxWidth: '300px',
-            zIndex: 12,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-            <span style={{ fontSize: '10px', fontWeight: 700, color: '#38bdf8', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-              ISL Sign Parameters
-            </span>
-            <span style={{ fontSize: '9px', background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', padding: '1px 5px', borderRadius: '4px' }}>
-              {dualHanded ? 'Dual-Handed' : 'Single-Hand'}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <div>
-              <span style={{ color: '#94a3b8' }}>Handshape: </span>
-              <strong style={{ color: '#f8fafc' }}>{activePose.rHandShape || 'Articulated Fingers'}</strong>
-            </div>
-            <div>
-              <span style={{ color: '#94a3b8' }}>Expression (NMM): </span>
-              <span style={{ color: '#fbbf24', textTransform: 'capitalize' }}>
-                {activePose.facialExpression || 'Neutral'} ({activePose.mouthShape || 'smile'})
-              </span>
-            </div>
-            {activePose.description && (
-              <div style={{ fontSize: '10px', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 4, marginTop: 2 }}>
-                {activePose.description}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Active Gesture HUD Title Banner */}
-      <div className="human-avatar-bottom-tag">
-        <div className="avatar-tag-left">
-          <span className="interpreter-avatar-beacon" />
-          <span className="interpreter-name">HumanForge · Realistic 3D ISL Interpreter</span>
-        </div>
-        <div className="avatar-tag-right">
-          <span className="current-sign-label">{activePose.label || currentSign}</span>
-        </div>
-      </div>
     </div>
   );
 };

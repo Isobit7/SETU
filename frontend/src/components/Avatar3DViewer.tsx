@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { HumanSignAvatar } from './HumanSignAvatar';
+import type { CameraPreset } from './ThreeHumanSignAvatar';
 
 export interface BoneJoint {
   x: number;
@@ -24,15 +25,25 @@ export interface SkeletonPose3D {
 export interface Avatar3DViewerProps {
   currentSign: string;
   isTwoHanded?: boolean;
+  cameraPreset?: CameraPreset;
+  minHeight?: number;
+  enableHeadMovement?: boolean;
+  isQuestionSentence?: boolean;
+  isNegationSentence?: boolean;
 }
 
 /**
- * Next-Generation Lifelike Human Indian Sign Language Interpreter Avatar ("Ananya").
- * Replaces crude wireframe stick skeleton with an expressive, anatomical human interpreter
- * featuring natural skin gradients, blinking eyes, mouth articulation, 5-finger hands,
- * perspective toggling (Front vs First-Person POV), and floating Macro Zoom Lens.
+ * Photorealistic 3D Human Indian Sign Language Interpreter Avatar ("Ananya").
  */
-export const Avatar3DViewer: React.FC<Avatar3DViewerProps> = ({ currentSign, isTwoHanded }) => {
+export const Avatar3DViewer: React.FC<Avatar3DViewerProps> = ({
+  currentSign,
+  isTwoHanded,
+  cameraPreset,
+  minHeight,
+  enableHeadMovement = true,
+  isQuestionSentence = false,
+  isNegationSentence = false,
+}) => {
   const [viewMode, setViewMode] = useState<'front' | 'first_person'>('front');
   const [showMacroLens, setShowMacroLens] = useState<boolean>(true);
 
@@ -42,6 +53,11 @@ export const Avatar3DViewer: React.FC<Avatar3DViewerProps> = ({ currentSign, isT
         currentSign={currentSign}
         isTwoHanded={isTwoHanded}
         viewMode={viewMode}
+        cameraPreset={cameraPreset}
+        minHeight={minHeight}
+        enableHeadMovement={enableHeadMovement}
+        isQuestionSentence={isQuestionSentence}
+        isNegationSentence={isNegationSentence}
         showMacroLens={showMacroLens}
         onToggleViewMode={() => setViewMode((m) => (m === 'front' ? 'first_person' : 'front'))}
         onToggleMacroLens={() => setShowMacroLens((s) => !s)}

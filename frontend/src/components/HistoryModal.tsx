@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { History, Copy, Volume2, Bookmark, Trash2, Check, X, Download } from 'lucide-react';
+import { History, Copy, Volume2, Bookmark, Trash2, Check, X } from 'lucide-react';
 import type { HistoryItem } from '../types';
 
 interface HistoryModalProps {
@@ -7,6 +7,7 @@ interface HistoryModalProps {
   onClose: () => void;
   history: HistoryItem[];
   onClearHistory: () => void;
+  onToggleBookmark?: (id: string) => void;
 }
 
 export const HistoryModal: React.FC<HistoryModalProps> = ({
@@ -14,9 +15,10 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
   onClose,
   history,
   onClearHistory,
+  onToggleBookmark,
 }) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
+  const [localBookmarks, setLocalBookmarks] = useState<Set<string>>(new Set());
 
   // Dismiss on Escape key
   React.useEffect(() => {
@@ -49,39 +51,16 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
   };
 
   const toggleBookmark = (id: string) => {
-    setBookmarkedIds((prev) => {
+    if (onToggleBookmark) {
+      onToggleBookmark(id);
+      return;
+    }
+    setLocalBookmarks((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  };
-
-  const handleExportTranscript = () => {
-    if (history.length === 0) return;
-    const now = new Date();
-    const dateStr = now.toISOString().split('T')[0];
-    let content = `# SETU — ISL Translation Session Transcript\n`;
-    content += `**Date:** ${now.toLocaleDateString()} ${now.toLocaleTimeString()}\n`;
-    content += `**Total Recorded Signs:** ${history.length}\n\n`;
-    content += `---\n\n`;
-    content += `## Chronological Dialogue\n\n`;
-    history.forEach((item, idx) => {
-      const timeStr = item.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      const conf = Math.round(item.confidence * 100);
-      content += `${idx + 1}. **[${timeStr}]** ${item.text} *(Confidence: ${conf}%)*\n`;
-    });
-    content += `\n---\n*Exported from SETU — Authentic Indian Sign Language Real-Time AI Workstation*\n`;
-
-    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `SETU_Session_Transcript_${dateStr}.md`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   };
 
   return (
@@ -135,7 +114,9 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                       <Volume2 size={14} />
                     </button>
                     <button
-                      className={`icon-mini-btn ${bookmarkedIds.has(item.id) ? 'bookmarked' : ''}`}
+                      className={`icon-mini-btn ${
+                        item.isBookmarked || localBookmarks.has(item.id) ? 'bookmarked' : ''
+                      }`}
                       onClick={() => toggleBookmark(item.id)}
                       title="Bookmark sign"
                     >
@@ -150,20 +131,10 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
 
         <div className="modal-footer history-modal-footer">
           {history.length > 0 && (
-            <div className="flex items-center gap-2">
-              <button
-                className="secondary-btn flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-semibold transition"
-                onClick={handleExportTranscript}
-                title="Download full session transcript as Markdown"
-              >
-                <Download size={14} />
-                <span>Export (.md)</span>
-              </button>
-              <button className="danger-text-btn" onClick={onClearHistory}>
-                <Trash2 size={15} />
-                <span>Clear</span>
-              </button>
-            </div>
+            <button className="danger-text-btn" onClick={onClearHistory}>
+              <Trash2 size={15} />
+              <span>Clear</span>
+            </button>
           )}
           <button className="primary-btn" onClick={onClose}>
             <span>Close</span>

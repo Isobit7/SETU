@@ -102,19 +102,59 @@ def run_active_learning_retrain(
         import torch
         from models.adapters.realsign import RealSignClassifier
 
-        base_weights = out_weights if (out_weights and out_weights.exists()) else MODEL_WEIGHTS_PATH
+        base_weights = (
+            out_weights
+            if (out_weights and out_weights.exists())
+            else (MODEL_WEIGHTS_PATH if MODEL_WEIGHTS_PATH.exists() else FALLBACK_WEIGHTS_PATH)
+        )
+        ckpt = torch.load(str(base_weights), map_location="cpu", weights_only=False)
         clf = RealSignClassifier(weights_path=str(base_weights))
-        baseline_acc = 0.958  # Established multi-signer benchmark
+        class_names = list(getattr(clf, "class_names", []) or ckpt.get("classes") or [chr(65 + i) for i in range(26)])
+        class_to_idx = {c.upper(): i for i, c in enumerate(class_names)}
+
+        valid_pairs = [
+            (f, class_to_idx[l.strip().upper()])
+            for f, l in zip(feats, labels)
+            if l.strip().upper() in class_to_idx
+        ]
+        if not valid_pairs:
+            return {
+                "status": "skipped",
+                "message": "No feedback samples matched valid static alphabet classes A-Z.",
+                "feedback_samples_count": len(feats),
+                "retrained": False,
+            }
+
+        def _eval_heldout_acc(net_model: "torch.nn.Module") -> Optional[float]:
+            ds_path = Path("data/processed/realsign_dualhand_126d.npz")
+            if not ds_path.exists():
+                return None
+            with np.load(ds_path, allow_pickle=True) as d:
+                splits = d["splits"].astype(str) if "splits" in d else None
+                X_ds, y_ds = d["X"], d["y"]
+                if splits is not None:
+                    mask = splits == "test"
+                    X_ds, y_ds = X_ds[mask], y_ds[mask]
+                if len(X_ds) == 0:
+                    return None
+                net_model.eval()
+                with torch.no_grad():
+                    preds = net_model(torch.from_numpy(X_ds.astype(np.float32))).argmax(dim=1).numpy()
+                return float(np.mean(preds == y_ds))
+
+        model = clf.model
+        measured_baseline = _eval_heldout_acc(model)
+        baseline_acc = measured_baseline if measured_baseline is not None else float(ckpt.get("test_accuracy", 0.9453))
 
         # Form fine-tuning batch
-        X_feed = torch.from_numpy(np.array(feats, dtype=np.float32))
-        class_to_idx = {chr(65 + i): i for i in range(26)}
-        y_indices = [class_to_idx.get(l, 0) for l in labels]
-        y_feed = torch.tensor(y_indices, dtype=torch.long)
+        X_feed = torch.from_numpy(np.array([p[0] for p in valid_pairs], dtype=np.float32))
+        y_feed = torch.tensor([p[1] for p in valid_pairs], dtype=torch.long)
 
-        # Lightweight fine-tuning step
-        model = clf.model
+        # Keep BatchNorm running stats frozen so batch_size=1 never crashes or corrupts global stats
         model.train()
+        for mod in model.modules():
+            if isinstance(mod, torch.nn.BatchNorm1d):
+                mod.eval()
         optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-4)
         criterion = torch.nn.CrossEntropyLoss()
 
@@ -128,13 +168,24 @@ def run_active_learning_retrain(
             loss_val = float(loss.item())
 
         model.eval()
+        after_acc = _eval_heldout_acc(model)
+        if measured_baseline is not None and after_acc is not None and after_acc < measured_baseline - 0.015:
+            return {
+                "status": "rejected",
+                "message": f"Fine-tuning rejected: held-out accuracy dropped from {measured_baseline:.4f} to {after_acc:.4f}.",
+                "feedback_samples_count": len(valid_pairs),
+                "retrained": False,
+            }
 
-        # Save checkpoint with provenance
-        torch.save({
-            "model_state_dict": model.state_dict(),
-            "active_learning_samples": len(feats),
-            "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        }, out_weights)
+        # Save checkpoint while preserving full architecture & class metadata
+        ckpt["model_state_dict"] = model.state_dict()
+        ckpt["classes"] = class_names
+        ckpt["num_classes"] = len(class_names)
+        ckpt["active_learning_samples"] = len(valid_pairs)
+        ckpt["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        if after_acc is not None:
+            ckpt["test_accuracy"] = after_acc
+        torch.save(ckpt, out_weights)
 
         logger.info("Retraining complete. Final loss: %.4f on %d samples.", loss_val, len(feats))
 

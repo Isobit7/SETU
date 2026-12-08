@@ -5,11 +5,12 @@
  */
 
 import { useRef, useState, useCallback } from 'react';
+import type { FacialIntentType } from '../types';
 
 interface UseSentenceBuilderOptions {
   confidenceThreshold: number;
   autoSpeakEnabled: boolean;
-  speak: (text: string, language?: string) => void;
+  speak: (text: string, language?: string, facialIntent?: FacialIntentType) => void;
   stop: () => void;
   targetLanguage?: string;
   onClearBackend?: () => void;
@@ -52,7 +53,7 @@ export function useSentenceBuilder({
         if (textToSpeak && textToSpeak !== lastSpokenSentenceRef.current) {
           lastSpokenSentenceRef.current = textToSpeak;
           if (autoSpeakEnabled) {
-            speak(textToSpeak, langCode);
+            speak(textToSpeak, langCode, data.facial_intent);
           }
         }
       } else if (!data.sentence_buffer && !data.translated_text) {
@@ -82,7 +83,10 @@ export function useSentenceBuilder({
 
     // Determine the sign/character to append
     let signText = '';
-    if (data.active_model === 'realsign') {
+    if (
+      data.active_model === 'realsign' ||
+      (data.active_model === 'unified' && (data.unified_branch === 'static' || label.length === 1))
+    ) {
       signText = (data.label || '').toUpperCase();
     } else {
       signText = (data.display_name || label.replace('_', ' ')).toUpperCase();
@@ -90,8 +94,8 @@ export function useSentenceBuilder({
 
     if (!signText || signText === 'NO_SIGN' || signText === 'UNKNOWN' || signText === 'AWAITING SIGN INPUT') return;
 
-    // Temporal Streak Counter: 2 consecutive frames for Alphabet, 2 for Sequence
-    const requiredStreak = data.required_streak ?? (data.active_model === 'realsign' ? 2 : 2);
+    // Temporal Streak Counter: 2 consecutive frames for Static/Dynamic
+    const requiredStreak = data.required_streak ?? 2;
 
     if (candidateStreakRef.current.sign === signText) {
       candidateStreakRef.current.count += 1;
@@ -131,7 +135,7 @@ export function useSentenceBuilder({
       }
       return prev.endsWith(' ') ? `${prev}${signText} ` : `${prev} ${signText} `;
     });
-  }, [confidenceThreshold, autoSpeakEnabled, speak]);
+  }, [confidenceThreshold, autoSpeakEnabled, speak, targetLanguage]);
 
   const handleClear = useCallback(() => {
     setSentence('');

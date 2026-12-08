@@ -11,8 +11,9 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
+from backend.app.api.security import rate_limit_dependency, require_api_key_if_configured
 from backend.app.services.pipeline_manager import pipeline
 from models.adapters.include import INCLUDEInferenceService
 
@@ -24,7 +25,13 @@ ALLOWED_EXTENSIONS = {".mov", ".mp4", ".avi", ".webm", ".mkv"}
 MAX_BYTES = 50 * 1024 * 1024  # 50 MB
 
 
-@router.post("/video")
+@router.post(
+    "/video",
+    dependencies=[
+        Depends(require_api_key_if_configured),
+        Depends(rate_limit_dependency("video_recognize", default_limit=30)),
+    ],
+)
 async def recognize_video(file: UploadFile = File(...)) -> Dict[str, Any]:
     """Recognizes an isolated Indian Sign Language gesture from an uploaded video file
     using the official AI4Bharat INCLUDE 263-class pretrained model.
@@ -50,6 +57,11 @@ async def recognize_video(file: UploadFile = File(...)) -> Dict[str, Any]:
                 )
             temp_file.write(chunk)
         temp_file.close()
+        if bytes_read == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Uploaded video file is empty.",
+            )
 
         # Ensure landmarker and include service are ready
         if not pipeline.is_ready or pipeline.landmarker is None:
