@@ -36,6 +36,8 @@ dist/
 *.log
 scratch/
 scratch_screenshots/
+.gemini/
+.agent/
 inspect_frontend.py
 *.tmp
 temp/
@@ -99,3 +101,8 @@ weights/
 !models/isl_sequence_lstm.pth
 !models/isl_mvp_model.npz
 !models/label_map.json
+
+# Archive folder — model files are too large for GitHub; only README is committed
+models/archive/weights/
+models/archive/pretrained/
+models/archive/*.zip
