@@ -43,17 +43,17 @@ Most existing sign-language tools fall short in daily life:
 
 ## Interface at a Glance
 
-| Sign → Natural Sentences & Voice | Speech / Text → 3D Signing Avatar |
+| Sign → Natural Sentences & Voice (Live Webcam) | Speech / Text → 3D Signing Avatar |
 | :---: | :---: |
-| <img src="docs/report_assets/screenshots/08_speech_output.png" alt="SETU Translator workspace showing live hand tracking, neutral facial check, 6 language tabs, and spoken output" width="100%" /> | <img src="docs/report_assets/screenshots/09_text_to_sign.png" alt="SETU Text-to-Sign 3D humanoid avatar performing Indian Sign Language gestures" width="100%" /> |
-| *Point your webcam to sign letters, digits, or full phrases. SETU builds fluent sentences in 6 languages and reads them aloud.* | *Type or speak English sentences and watch the 3D avatar sign back in ISL, with speed controls and hand close-ups.* |
+| <img src="send/Screenshot%202026-12-09%20221041.png" alt="Live webcam recognition of Number 3 (97% match) with Sentence Buffer assembling THANK YOU 2 and live translation" width="100%" /> | <img src="docs/report_assets/screenshots/09_text_to_sign.png" alt="SETU Text-to-Sign 3D humanoid avatar performing Indian Sign Language gestures" width="100%" /> |
+| *Live webcam recognition (`NUMBER 3 · 97% match`), facial check (`Neutral 52%`), Sentence Buffer (`"Thank you, 2!"`), and 6 language tabs.* | *Type or speak English sentences and watch the 3D avatar sign back in ISL, with speed controls and hand close-ups.* |
 
 <details>
-<summary>View additional UI states (Static Fingerspelling & Dynamic Phrase Recognition)</summary>
+<summary>View more live webcam captures (Dual-Hand & Single-Hand ISL)</summary>
 
-| Static Fingerspelling (`97%` Match) | Dynamic Phrase Recognition (`99%` Match) |
-| :---: | :---: |
-| <img src="docs/report_assets/screenshots/03_supported_static_sign.png" alt="Static fingerspelling recognition UI state" width="100%" /> | <img src="docs/report_assets/screenshots/06_dynamic_sign.png" alt="Dynamic continuous phrase recognition UI state" width="100%" /> |
+| Dual-Hand Letter A (`99%` Match) | Single-Hand Letter C (`87%` Match) | Dual-Hand Letter D (`99%` Match) |
+| :---: | :---: | :---: |
+| <img src="send/Screenshot%202026-12-09%20221001.png" alt="Live dual-hand Indian Sign Language Letter A at 99% confidence" width="100%" /> | <img src="send/Screenshot%202026-12-09%20221007.png" alt="Live single-hand Indian Sign Language Letter C at 87% confidence" width="100%" /> | <img src="send/Screenshot%202026-12-09%20221022.png" alt="Live dual-hand Indian Sign Language Letter D at 99% confidence" width="100%" /> |
 
 </details>
 
