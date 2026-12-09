@@ -76,6 +76,10 @@ SETU brings everything needed for two-way communication, learning, and accessibi
    - A split-screen two-way view built for face-to-face chats where one person signs into speech and the other speaks into 3D sign animations.
 5. **Custom Sign Trainer & Show-and-Sign**
    - Record a few examples of your own personal or regional signs directly from the webcam to customize SETU, or enable object detection so holding everyday items (like a bottle or phone) helps disambiguate signs.
+6. **Healthcare & Banking Domain Packs**
+   - Includes focused vocabularies for everyday public counters—clinical triage (`Pain`, `Chest Pain`, `Fever`, `Medicine`, `Doctor`, `Hospital`, `Blood Pressure`, `Allergy`) and banking (`Account`, `ATM`, `Cheque`, `Deposit`, `Withdraw`, `Signature`)—plus smart grouping of signed digits and Indian currency (`₹`).
+7. **Video Upload, Learning Tools & Themes**
+   - Don't have a live webcam ready? Upload `.mp4` or `.mov` video clips inside **Records & Tools** to test sign recognition, explore the interactive **Alphabet Chart**, **Vocabulary Search**, **History**, **Saved Phrases**, **Evaluation Dashboard**, and switch between **Dark** and **Warm Cream Light** UI themes.
 
 ---
 
@@ -87,6 +91,16 @@ Once the app is running at **http://localhost:5173**:
 2. **Start Signing:** Hold hand shapes briefly for alphabets/digits (`A–Z`, `0–9`), or perform full hand-and-arm motions for words like `hello`, `thank_you`, `water`, `help`, `good_morning`, and `namaste`.
 3. **Confirm & Translate:** Words collect in the Sentence Buffer (automatically, by pressing `Space`, or via a gentle downward **head nod**). Pick any of the **6 language tabs** on the right and click **Speak** (or enable auto-speak).
 4. **Reply in Sign Language:** Switch to the **Text to Sign** tab at the top, type or speak into your microphone, and click **Translate** to watch the 3D avatar sign your message back.
+
+### Controls & Keyboard Shortcuts
+
+| Action | Keyboard Shortcut | Hands-Free / Mouse Control |
+| :--- | :--- | :--- |
+| Add word / finish spelling | `Space` | Turn on **Head Lock** and give a gentle downward **head nod** |
+| Undo / delete last word | `Backspace` | Give a sideways **head shake** (or click **Back**) |
+| Speak translated sentence | `S` | Click **Speak** or enable auto-speak in Settings |
+| Pause detection automatically | — | Lower your hands below chest height (**Resting State**) |
+| Close open popup window | `Esc` | Click **Close** or outside the modal |
 
 ---
 
@@ -107,6 +121,15 @@ flowchart LR
 1. **Distance-Safe Hand Tracking:** Coordinates are centered around the wrist and scaled by hand size so signs stay accurate whether you sit close to or far from the webcam.
 2. **Smart Motion Detection:** Still hand poses go to the static classifier, while active hand/arm movements stream into the sequence recognizer—all inside a single unified model.
 3. **On-Device Processing:** Frames stay inside local memory during live recognition and never leave your machine, running at **`~18.4 FPS`** end-to-end (`54.31 ms` average per frame on the reference laptop).
+
+### Privacy & Reliability Guarantees
+
+| Guarantee | How It Works |
+| :--- | :--- |
+| **Zero Cloud Video Streaming** | Webcam frames are decoded strictly in temporary RAM—no video or audio leaves your machine during live signing. |
+| **Opt-In Custom Training Data** | Custom signs and feedback only save lightweight hand/face landmark coordinates when you explicitly record them. |
+| **Dim-Room Lighting Correction** | Adaptive low-light contrast enhancement triggers automatically when room brightness drops below safe tracking levels. |
+| **Idle & Resting Protection** | Lowering your hands below chest height automatically pauses recognition so everyday posture shifts don't emit false letters. |
 
 ---
 
@@ -173,6 +196,14 @@ npm run dev
 
 Open **http://localhost:5173** in your browser.
 
+### Docker (Containers)
+
+```bash
+git clone https://github.com/Isobit7/SETU.git && cd SETU
+docker compose up --build
+# Frontend: http://localhost  |  Backend API Docs: http://localhost:8000/docs
+```
+
 <details>
 <summary>Optional GPU Acceleration & Threshold Settings</summary>
 
@@ -188,6 +219,21 @@ Open **http://localhost:5173** in your browser.
    - `SETU_EAGER_LOAD_QWEN` (`0` — loads optional language model only when needed)
 
 </details>
+
+---
+
+## FAQ & Troubleshooting
+
+- **Do I need a dedicated NVIDIA GPU?**
+  No. If CUDA is unavailable, SETU automatically switches to CPU ONNX Runtime inference (`20.12 ms` facial / `5.73 ms` unified sign inference). An NVIDIA GPU simply lowers latency further.
+- **Does SETU record or upload my webcam video anywhere?**
+  No. Everything runs locally on your machine and live camera frames never touch disk or external servers.
+- **Can I try SETU without a live webcam?**
+  Yes. Open **Records & Tools → Video Recognition** in the web interface to upload `.mp4` or `.mov` clips for phrase detection.
+- **Why does recognition pause when I drop my hands?**
+  SETU includes a resting-hand guard below chest height so resting or adjusting your posture won't accidentally insert random letters into the sentence buffer.
+- **Does it only recognize A–Z letters, or full words and sentences too?**
+  Both. Its unified engine combines `36` static signs (`A–Z`, `0–9`), `287` dynamic signs and phrases, and `6` facial meaning intents into natural translated sentences.
 
 ---
 
