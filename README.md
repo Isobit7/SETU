@@ -5,17 +5,17 @@
 
   **सेतु (SETU) — Bridging Silence and Speech Through On-Device AI**
 
-  Real-time Indian Sign Language recognition and translation, running entirely on a standard laptop webcam with zero cloud connectivity.
+  Real-time Indian Sign Language recognition, facial meaning understanding, and bidirectional 3D avatar translation, running locally on a standard laptop webcam.
 
   <br />
 
-  [`Docs`](docs/) · [`Architecture`](docs/architecture/ARCHITECTURE.md) · [`Factsheet`](docs/SETU_PROJECT_FACTSHEET.md) · [`API`](http://localhost:8000/docs) · [`BibTeX`](#citation)
+  [`Documentation`](docs/SETU_COMPLETE_PROJECT_DOCUMENTATION.md) · [`Architecture`](docs/architecture/ARCHITECTURE.md) · [`Engineering Report`](report.md) · [`Share Package`](send/) · [`API`](http://localhost:8000/docs) · [`BibTeX`](#citation)
 
   <br />
 
   ![Python](https://img.shields.io/badge/Python-3.10%20|%203.11%20|%203.12-3776AB?style=flat-square&logo=python&logoColor=white)
   ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
-  ![Tests](https://img.shields.io/badge/Tests-255%20Passing-brightgreen?style=flat-square&logo=pytest)
+  ![Pytest](https://img.shields.io/badge/Tests-354%20Pytest%20Cases-brightgreen?style=flat-square&logo=pytest)
 
 </div>
 
@@ -23,408 +23,314 @@
 
 ## Overview
 
-SETU recognizes authentic Indian Sign Language gestures from a standard webcam and translates them into spoken Hindi, Tamil, Telugu, Kannada, or English in under 32 ms end-to-end. It covers 287+ signs across four neural tiers — from fingerspelled alphabets (96.8% accuracy, 0.6 ms) to 100-phrase conversational sequences (94.2% accuracy, 4.2 ms) — without requiring gloves, depth cameras, or internet access. A YOLO-World object detector fuses held-object context into sign predictions (Show-and-Sign), and a 468-point face mesh enables fully hands-free sentence control via head nods and shakes. The system is bidirectional: Deaf users sign to generate voice output, and hearing users speak to drive a 3D animated avatar that signs back.
+SETU recognizes authentic dual-hand Indian Sign Language (ISL) gestures and non-manual facial expressions from a standard webcam and translates them into **6 languages — English (`EN`), Hindi (`HI`), Tamil (`TA`), Telugu (`TE`), Kannada (`KN`), and Malayalam (`ML`)**.
+
+Its unified runtime (`setu_unified_master.pth`, `39.01 MB`) consolidates **36 static signs (`A–Z` and `0–9`)** and **287 deduplicated dynamic signs** (combining the 53-class Conv1D+BiLSTM+Attention phrase backbone and AI4Bharat INCLUDE 263-class LSTM), paired with an upgraded multimodal **Facial Meaning Engine (`FacialJointFusionNet`, `82.62%` test accuracy across 8,303 faces, `20.12 ms` CPU ONNX)** that classifies 6 semantic facial intents and enables hands-free sentence control via head nods and shakes. Open-vocabulary `YOLOv8s-Worldv2` fuses held-object context (**Show-and-Sign**), and hearing users can type or speak English to drive a **3D rigged humanoid avatar** that signs back in ISL.
 
 ---
 
 ## Key Features
 
-| Vision & Detection | Neural Models | Communication |
-|:-------------------|:--------------|:--------------|
-| MediaPipe 543-point Holistic landmark detection | 5 active models, hot-swappable at runtime | 6 Indic languages: EN / हिंदी / தமிழ் / తెలుగు / ಕನ್ನಡ / മലയാളം |
-| Adaptive CLAHE low-light enhancement (fires at luma < 35%) | RealSign MLP: 96.8% alphabet accuracy | Bidirectional: sign → voice AND speech → 3D avatar |
-| YOLO-World open-vocabulary object context fusion | Amrita BiLSTM: 94.2% phrase accuracy, 0.938 F1 | Head nod commits sign · head shake undoes (hands-free) |
-| 30 FPS WebSocket binary frame streaming | 80/10/10 split training, zero data leakage | Auto-speak TTS in selected regional language |
-| Wrist-centric 126-D scale-invariant normalization | ONNX Runtime CPU fallback (no GPU required) | Sentence buffer with backspace, copy, and export |
+| Vision & Detection | Neural Models | Communication & Control |
+|:-------------------|:--------------|:------------------------|
+| MediaPipe 543-point Holistic + FaceMesh extraction | `setu_unified_master.pth`: 36 static + 287 dynamic | 6 languages: EN / हिंदी / தமிழ் / తెలుగు / ಕನ್ನಡ / മലയാളം |
+| Adaptive CLAHE low-light enhancement (`luma < 35%`) | Static 36-class MoE: `94.50%` unified test (`95.85%` merged check) | Bidirectional: sign → speech AND speech/text → 3D avatar |
+| Eye-aligned `192×192` facial crop + `84-D` ARKit/FACS | Dynamic 53-class Master ConvBiLSTM: `90.17%` test (`100%` top-5) | `FacialJointFusionNet`: `82.62%` test (`0.7951` Macro-F1) |
+| `YOLOv8s-Worldv2` Show-and-Sign object context fusion | Hot-swappable WebSocket model tiers + ONNX CPU inference | Head nod commits sign (`≥ 14°`) · head shake undoes (`≥ 18°`) |
+| Wrist-centric `126-D` & spatio-temporal `316-D` vectors | Temperature calibration + zero-leakage `80/10/10` splits | Custom user sign recording (`custom/`) & consent-gated active learning (`feedback/`) |
 
 ---
 
-## Screenshots
+## Live UI & Workspaces
 
-### Translator Workspace — Sign to Text
+### Translator Workspace — Sign to Text & Speech
 
-The main workspace captures live webcam input and runs the full pipeline: MediaPipe landmark extraction → 126-D normalization → neural classification → ISL SOV→SVO grammar translation → multilingual TTS output. The right panel shows live translation in all 6 Indic languages simultaneously. The **Head-Nod Lock** badge means signing confirms words hands-free — no keyboard needed.
-
-<div align="center">
-  <img src="docs/screenshots/00_translator_ui_guide.svg" alt="SETU Translator workspace annotated diagram — camera panel, 6 language tabs, grammar engine output, sentence buffer, and head-nod lock" width="800" />
-</div>
-
-### Text to Sign Workspace — 3D Avatar
-
-Type or speak any English text and the 3D humanoid avatar signs it back in authentic ISL, complete with compound gesture descriptions and ISL grammatical gloss (SOV reordering). Three render modes are available: full body, hands zoom, and joint glow.
+The primary workspace captures webcam frames over a local WebSocket (`/api/v1/ws/recognize`), extracts 543 holistic landmarks, runs unified static/dynamic classification and multimodal facial intent estimation, reconstructs SOV glosses into natural SVO sentences across all 6 languages simultaneously, and speaks the active translation via browser TTS.
 
 <div align="center">
-  <img src="docs/screenshots/02_avatar_good_morning.png" alt="3D humanoid ISL avatar signing Good Morning — full body view with gesture description card showing compound sign breakdown" width="800" />
+  <img src="docs/report_assets/screenshots/01_camera_start.png" alt="SETU Translator workspace — camera initialization and readiness controls" width="390" />
+  <img src="docs/report_assets/screenshots/03_supported_static_sign.png" alt="SETU Translator workspace — static fingerspelling recognition and 6-language output" width="390" />
 </div>
-
-**Hands Zoom** mode isolates finger geometry for precise sign articulation detail. **Joint Glow** mode renders all 21 skeletal joint rings on both hands simultaneously for anatomy-level inspection.
 
 <div align="center">
-  <img src="docs/screenshots/03_avatar_hands_zoom.png" alt="Hands Zoom mode — close-up of right hand forming Good Morning sign with 10-finger detail" width="390" />
-  <img src="docs/screenshots/04_avatar_joint_glow.png" alt="Joint Glow mode — cyan skeletal rings on all 21 joints of both hands simultaneously" width="390" />
+  <img src="docs/report_assets/screenshots/06_dynamic_sign.png" alt="SETU Dynamic continuous phrase recognition in action" width="390" />
+  <img src="docs/report_assets/screenshots/08_speech_output.png" alt="SETU Multilingual speech output and sentence translation" width="390" />
 </div>
 
----
+### Text to Sign Workspace — 3D Humanoid Avatar
 
-## The Problem
+Type or speak English text and the 3D humanoid avatar converts English into ISL SOV gloss order and animates the corresponding signs back, with **Full Body**, **Hands Zoom**, and **Joint Glow** render modes.
 
-- **7 million** Deaf and hard-of-hearing people in India use ISL as their primary language.
-- **Fewer than 300** certified ISL interpreters serve the entire country — roughly 1 per 23,000 Deaf citizens.
-- Existing AI solutions assume single-hand ASL, require expensive hardware, or stream private video to the cloud.
-
-SETU addresses all three gaps: it models authentic dual-hand ISL, runs on any built-in webcam, and executes 100% locally.
-
-### Prior Approaches vs. SETU
-
-| Prior Approaches | SETU |
-|:-----------------|:-----|
-| ✗ Single-hand ASL assumptions | ✓ Authentic dual-hand ISL with bimanual geometry |
-| ✗ Expensive gloves / depth cameras ($1,000+) | ✓ Any 640×480 laptop webcam ($0 extra hardware) |
-| ✗ Cloud video streaming (privacy risk) | ✓ 100% local PyTorch / ONNX inference, zero frames leave device |
-| ✗ Robotic word-salad output (ISL SOV verbatim) | ✓ ISL SOV → English / Indic SVO grammar engine |
-| ✗ Keyboard required to commit signs | ✓ Head nod commits (≥14° pitch), head shake undoes (≥18° yaw) |
-| ✗ One-way subtitles only | ✓ Bidirectional: sign → voice and speech → 3D avatar |
-| ✗ Fixed lighting requirements | ✓ Adaptive CLAHE enhancement for dim environments |
-| ✗ Single static word output | ✓ YOLO-World object fusion adds held-item context to predictions |
+<div align="center">
+  <img src="docs/report_assets/screenshots/09_text_to_sign.png" alt="SETU Text-to-Sign 3D humanoid avatar signing ISL glosses" width="780" />
+</div>
 
 ---
 
 ## Architecture
 
 <div align="center">
-  <img src="docs/architecture/setu_pipeline.png" alt="SETU 5-Stage Pipeline" width="800" />
+  <img src="docs/report_assets/fig01_system_architecture.png" alt="SETU End-to-End System Architecture" width="780" />
 </div>
 
-SETU is a 5-stage client-server pipeline. The React / TypeScript frontend captures webcam frames and sends binary JPEG data over a local WebSocket at 30 FPS. The FastAPI backend processes each frame through vision extraction, geometric normalization, neural classification, temporal debouncing, and ISL grammar translation before returning a JSON payload — all within 32 ms on CUDA hardware, ~15 ms on CPU.
+```mermaid
+flowchart LR
+    Cam["Webcam Frame (JPEG)"] --> WS["/api/v1/ws/recognize"]
+    WS --> MP["MediaPipe Holistic + FaceMesh (543 pts)"]
+    MP --> Norm["126-D / 316-D / 84-D Invariant Features"]
+    MP --> Crop["192x192 Eye-Aligned Face Crop"]
+    Norm --> Unified["setu_unified_master (Static 36 MoE + Dynamic 287)"]
+    Norm --> Facial["FacialJointFusionNet (ONNX) + ViT Ensemble"]
+    Crop --> Facial
+    Unified --> Debounce["Temporal Debouncer + Head-Nod Lock"]
+    Facial --> Debounce
+    Debounce --> NLP["SOV-to-SVO Grammar + 6 Indic Languages + TTS"]
+```
 
 <div align="center">
-  <img src="docs/architecture/setu_system_overview.png" alt="SETU System Topology — Browser and FastAPI Server" width="800" />
+  <img src="docs/report_assets/fig02_model_architecture.png" alt="SETU Multimodal Neural Architectures" width="390" />
+  <img src="docs/report_assets/fig03_activity_diagram.png" alt="SETU Real-Time Inference & Feedback Activity Diagram" width="390" />
 </div>
 
-### End-to-End Pipeline
+### End-to-End Measured Pipeline Performance
 
-| Stage | Component | What Changes | Latency |
-|:------|:----------|:-------------|--------:|
-| 1. Frame capture | WebRTC → HTML5 Canvas → JPEG | Live video → compressed binary frame | < 2 ms |
-| 2. Vision enhancement | Adaptive CLAHE low-light equalizer | Raw frame → luma-normalized frame | < 1 ms |
-| 3. Landmark localization | MediaPipe Holistic (543 points) | Frame → 42 hand + 468 face + 33 pose landmarks | 12–18 ms |
-| 4. Feature normalization | Wrist-centered 126-D geometric vectors | Raw joints → scale-invariant coordinate tensor | < 0.2 ms |
-| 5. Neural classification | PyTorch / ONNX forward pass | Feature vector → label + confidence + top-3 | 0.6–4.2 ms |
-| 6. Temporal debouncing | Streak filter + hysteresis gate | Raw predictions → stabilized sign tokens | < 0.1 ms |
-| 7. Grammar & NLP | ISL SOV → English / Indic SVO transformer | Sign tokens → fluent multilingual sentence | < 0.5 ms |
-| 8. Output | Web Speech API TTS + WebSocket response | JSON payload → audio + subtitles + avatar | < 5 ms |
+Measured on the reference workstation (`NVIDIA GeForce RTX 3050 6GB Laptop GPU` + CPU ONNX Runtime, 2 threads; full telemetry in [measured_benchmarks.json](docs/report_assets/measured_benchmarks.json)):
 
-### How the Multi-Model Router Works
+| Stage | Component | Measured Latency |
+|:------|:----------|-----------------:|
+| Vision extraction | MediaPipe Holistic + FaceMesh (543 points) | `49.6 ms` mean |
+| Static + Dynamic unified inference | `setu_unified_master` (CPU) | `5.73 ms` |
+| Dynamic phrase ConvBiLSTM | `isl_dynamic_master_bilstm` (CPU) | `2.60 ms` |
+| Facial blendshape MLP | `facial_expression_mlp` (84-D ARKit/FACS) | `2.18 ms` (p50) |
+| Multimodal facial vision + geo ONNX | `FacialJointFusionNet` (`192×192` + `84-D`, CPU 2-thread) | `20.12 ms` |
+| 6-language NLP grammar engine | ISL SOV → EN/HI/TA/TE/KN/ML translation | `0.12 ms` mean |
+| **End-to-end WebSocket frame loop** | Holistic frame (`54.31 ms` mean, `58.19 ms` p95) | **`18.4 FPS` sustained** |
+| **Live WS + Facial Joint round-trip** | Live server round-trip verification | `84.85 ms` |
 
-Each incoming frame is classified by the currently active model tier. Models are hot-swappable mid-session via WebSocket action message:
+### Facial Meaning Engine & Hands-Free Controls
 
-```json
-{"action": "set_model", "model": "realsign"}
-```
+SETU uses eye-aligned `192×192` RGB face crops paired with `84-D` ARKit blendshape/FACS geometric vectors (`FacialJointFusionNet`, `HSEmotion enet_b2_8` backbone + clean ViT teacher distillation) plus head-pose tracking for both grammar modulation and hands-free UI control:
 
-| Active Model | Input | Output | When to Use |
-|:-------------|:------|:-------|:------------|
-| `realsign` | 63-D single-hand landmarks | Letter A–Z + confidence | Spelling names, words, initials |
-| `isl_numerals` | 63-D landmarks | Digit 0–9 or ₹ symbol | Counting, prices, quantities |
-| `isl_hindi_vowels` | 63-D landmarks | Devanagari vowel अ–औ | Indic script fingerspelling |
-| `amrita_bilstm` | 158-D Holistic sequence (30 frames) | Phrase label + confidence | Conversational signing |
-| `include_stream` | 134-D video landmarks | One of 263 ISL vocabulary signs | Research, broad coverage |
+- **6 Semantic Non-Manual Intents:** `neutral`, `question_surprise`, `happy_polite`, `angry_negation`, `distress_pain`, `sad_unwell` — altering sentence tone/punctuation (e.g., interrogative vs urgent/negated output for identical hand glosses) while reporting passive live emotion confidence.
+- **Hands-Free Buffer Controls:** Downward head nod (`≥ 14°` pitch) commits a recognized sign into the sentence buffer; lateral head shake (`≥ 18°` yaw) deletes the previous token.
 
-### Spatial Invariance — How Sign Recognition Works at Any Distance
+### Spatial Invariance — Distance-Agnostic Recognition
 
-Raw landmark coordinates break when the signer moves closer or further from the camera. SETU eliminates this with wrist-centric normalization:
+Raw MediaPipe coordinates break as the signer moves toward or away from the camera. SETU normalizes every frame around the wrist:
+1. Translate all 21 hand landmarks so the wrist (`L0`) lies at origin `(0, 0, 0)`.
+2. Scale coordinates by the Euclidean span between wrist (`L0`) and middle MCP (`L9`), creating a distance-invariant `63-D` per-hand (`126-D` dual-hand) representation; dynamic sequences append `33` pose/trajectory and inter-hand features to form `316-D` tensors across 20-frame windows.
 
-1. Translate all 21 hand joints so the wrist (Landmark 0) is at origin `(0, 0, 0)`
-2. Scale by the Euclidean distance between wrist (L0) and middle MCP joint (L9)
-3. Result: a 63-D vector that is identical whether the signer sits 40 cm or 120 cm away
+### NLP Grammar Engine (SOV → SVO + Multilingual Indic)
 
-This is why SETU achieves 96.8% accuracy on unseen signers with different hand sizes.
+ISL follows Subject–Object–Verb (SOV) syntax. SETU applies deterministic WH-inversion, NMM negation/interrogative inflection, phonological spell-correction, and optional neural translation (`Qwen2.5-0.5B` / Indic transformers):
 
-### Hands-Free Head Gesture Controls
-
-SETU reads the MediaPipe 468-point face mesh to detect two gestures without any keyboard input:
-
-| Gesture | Detection Threshold | Action |
-|:--------|:--------------------|:-------|
-| Downward nod | Vertical pitch ≥ 14° depression | Commits recognized sign into sentence buffer |
-| Lateral shake | Horizontal yaw oscillation ≥ 18° | Removes last token (backspace) from buffer |
-
-This allows fully hands-free sentence composition — critical for users who cannot stop signing to type.
-
-### NLP Grammar Engine
-
-ISL follows Subject-Object-Verb (SOV) word order. Direct output produces broken English. SETU's grammar engine reconstructs natural sentences:
-
-```
-Signed tokens:   ME  →  WATER  →  DRINK  →  [head nod: question]
-ISL SOV gloss:   ME  WATER  DRINK
+```text
+Signed tokens:   ME  →  WATER  →  DRINK  →  [facial intent: question_surprise]
+ISL SOV gloss:   ME WATER DRINK
 SVO English:     "Do I want to drink water?"
 Hindi  (SOV):    "क्या मुझे पानी पीना है?"
 Tamil  (SOV):    "நான் தண்ணீர் குடிக்க வேண்டுமா?"
 Telugu (SOV):    "నాకు నీళ్ళు తాగాలనుందా?"
 ```
 
-Additional transforms applied: WH-word inversion (what/where/when moves to sentence end in ISL), negation injection from head-shake Non-Manual Markers, phonological spell-correction on fingerspelled words.
-
-### Privacy & Security
-
-| Guarantee | Mechanism |
-|:----------|:----------|
-| Zero disk retention | Frames decoded in volatile RAM only — no `imwrite` or file saves in any streaming path |
-| Local-only execution | WebSocket binds to `127.0.0.1` loopback; no external network calls during inference |
-| Graceful recovery | Buffer cleanup and automatic reconnection on WebSocket disconnect |
-| CPU / GPU auto-fallback | Dynamically switches between CUDA and ONNX Runtime CPU — no code change required |
-
 ---
 
-## Models
+## Models & Benchmarks
 
-| Model | Signs | Accuracy | Macro F1 | Latency | Use Case |
-|:------|------:|---------:|---------:|--------:|:---------|
-| **RealSign MLP** (default) | 26 | **96.8%** | 0.962 | 0.6–1.2 ms | Fingerspelling A–Z |
-| RealSign ONNX (multi-signer) | 26 | 96.2% | 0.958 | 0.5–0.9 ms | CPU / edge deployment |
-| **Amrita BiLSTM** | 100 | **94.2%** | 0.938 | 1.5–4.2 ms | Conversational phrases |
-| ISL Numerals ONNX | 10 | 97.4% | — | 0.6 ms | Digits 0–9 + ₹ |
-| Hindi Vowels ONNX | 11 | 98.1% | — | 0.6 ms | Devanagari vowels अ–औ |
-| AI4Bharat INCLUDE LSTM | 263 | — | — | 10–15 ms | Broad vocabulary (video upload) |
+<div align="center">
+  <img src="docs/report_assets/fig05_training_validation_curves.png" alt="SETU Training and Validation Convergence Curves" width="780" />
+</div>
 
-All models trained with **strict 80% train / 10% val / 10% test splits** and zero sample overlap between sets. Full training logs, per-class confusion matrices, and evaluation reports: [`reports/`](reports/).
+| Model / Engine | Weight File (`models/weights/`) | Scope | Verified Benchmark | Latency | Report |
+|:---------------|:--------------------------------|:------|:-------------------|--------:|:-------|
+| **SETU Unified Master** *(default)* | `setu_unified_master.pth` (39.01 MB) | 36 static (`A–Z, 0–9`) + 287 dynamic | `95.85%` static merged (`0.9335` F1), `94.50%` unified MoE (`7,858` test samples) | `5.73 ms` (CPU) | [Matrix](reports/evaluation_matrices/setu_unified_master_matrix.md) |
+| **Dynamic Master ConvBiLSTM** | `isl_dynamic_master_bilstm.pth` (1.28 MB) | 53 conversational phrases (`316-D`) | `90.17%` held-out test (`99.57%` top-3, `100%` top-5, `0.9035` Macro-F1) | `2.60 ms` (CPU) | [Report](reports/isl_dynamic_master_evaluation_report.json) |
+| **Facial Joint Fusion Net** | `facial_expression_vision.onnx` (31.48 MB) / `.pth` | 6 semantic intents (`192×192` + `84-D`) | **`82.62%`** held-out test (`8,303` faces, `0.7951` Macro-F1; `RAF-DB 85.30%`, `AffectNet 81.05%`) | `20.12 ms` (ONNX CPU) | [Report](reports/facial_expression_vision_report.json) |
+| **Facial Blendshape MLP** | `facial_expression_mlp.pth` (1.87 MB) | `84-D` ARKit/FACS geometry + NMM | Fast geometry branch + nod/shake detection | `2.18 ms` (p50) | [Matrix](reports/evaluation_matrices/facial_expression_mlp_matrix.md) |
+| **Amrita Phrase / Seq LSTM** | `amrita_isl_phrase_bilstm.pth` / `isl_sequence_lstm.pth` (1.28 MB) | Dynamic phrase sub-tiers | `98.50%` test on Amrita ConvBiLSTM check (`0.9093` F1) | `2.68 ms` | [Matrix](reports/evaluation_matrices/amrita_isl_phrase_bilstm_matrix.md) |
+| **AI4Bharat INCLUDE LSTM** | `models/pretrained/include_no_cnn_lstm.pth` *(local/gitignored 83 MB)* | 263 ISL vocabulary signs | Merged into Unified Dynamic Adapter (`287` deduplicated) | `10–15 ms` | [Matrix](reports/evaluation_matrices/include_no_cnn_lstm_matrix.md) |
+| **Disambiguation + YOLO-World** | Rule geometry + `yolov8s-worldv2.pt` *(optional)* | `M/N/T`, `U/V`, `O/C`, `Hello/Namaste`, held objects | Deterministic angle/spread checks + Show-and-Sign context | `< 1 ms` / on-demand | [Matrix](reports/evaluation_matrices/yolov8s_worldv2_matrix.md) |
 
-### Model Architecture Details
-
-**RealSign MLP** (`realsign_26class_mlp.pth`, 114 KB):
-
-```
-Input(63) → Linear(256) → BatchNorm → ReLU → Dropout(0.25)
-          → Linear(128) → BatchNorm → ReLU
-          → Linear(64)  → ReLU → Linear(26) → Softmax
-```
-
-**Amrita BiLSTM** (`amrita_isl_phrase_bilstm.pth`, 3.64 MB):
-
-```
-Input(30 frames × 158-D) → BiLSTM(hidden=128, layers=2, dropout=0.3)
-                         → FC(100) → Softmax
-```
-
-Input features per frame: 33 pose landmarks + 21 dominant hand + 21 non-dominant hand + 21 inter-hand distances = 158-D.
-
-### Sign Disambiguation
-
-Visually similar signs are resolved deterministically — no neural inference needed:
-
-| Confusing Pair | Disambiguation Method | Accuracy |
-|:---------------|:----------------------|:--------:|
-| M / N / T | DIP joint flexion angle count: 3 fingers→M, 2→N, 1→T | 99.4% |
-| U / V | Fingertip spread ratio d(tip₈,tip₁₂)/d(wrist,MCP₉) > 0.38 → V | 99.1% |
-| O / C | Thumb-index aperture d(tip₄,tip₈) < 0.04 → O | 98.8% |
-| Hello / Namaste | Palm y < 0.35 (temple height) → Hello; dual wrist proximity → Namaste | 99.6% |
+Full evaluation reports, layer breakdowns, confusion matrices, and the compiled report live in [reports/](reports/), [report.md](report.md), [report.pdf](report.pdf), and [send/](send/).
 
 ---
 
 ## Installation
 
-**Requirements:** Python 3.10+, Node.js 18+, a webcam, 8 GB RAM.
+**Requirements:** Python 3.10–3.12, Node.js 18+, webcam, 8 GB RAM (16 GB + CUDA GPU recommended).
 
-### Windows (one-click)
+### Windows (One-Click)
 
 ```powershell
 git clone https://github.com/Isobit7/SETU.git
 cd SETU
-.\setup.bat        # creates .venv, installs deps, runs smoke test
-.\SETU.bat         # select Option 1 to start backend + frontend
+.\setup.bat        # creates .venv, installs Python & Node deps, builds frontend, runs smoke test
+.\SETU.bat         # interactive launcher (Option 1 starts backend on :8000 + frontend on :5173)
 ```
 
 Open **http://localhost:5173** and allow camera access.
 
-### Manual (Linux / macOS / Windows)
+### Manual Setup (Linux / macOS / Windows)
 
 ```bash
-# Backend
+# 1. Backend
 git clone https://github.com/Isobit7/SETU.git && cd SETU
 python -m venv .venv
-source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
+source .venv/bin/activate        # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
+uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
 ```bash
-# Frontend (open a new terminal)
+# 2. Frontend (in a second terminal)
 cd frontend
 npm install
 npm run dev
 ```
 
-**Verify:** `curl http://localhost:8000/health` should return `{"status":"healthy",...}`.
+**Verify backend:** `curl http://localhost:8000/health` returns `{"status":"healthy","pipeline_ready":true,...}`.
 
 <details>
-<summary>GPU / CUDA Setup (optional — for sub-millisecond inference)</summary>
+<summary>GPU / CUDA Setup (optional — automatic ONNX/CPU fallback when absent)</summary>
 
-1. Install [CUDA Toolkit 12.4](https://developer.nvidia.com/cuda-12-4-0-download-archive) and the matching cuDNN library.
-2. Install the CUDA-enabled PyTorch build:
+1. Install [CUDA Toolkit 12.1+](https://developer.nvidia.com/cuda-downloads) compatible with PyTorch `2.5.x`.
+2. Install CUDA-enabled PyTorch:
    ```bash
-   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
    ```
-3. Verify: `python -c "import torch; print(torch.cuda.is_available())"` should print `True`.
+3. Verify: `python -c "import torch; print(torch.cuda.is_available())"` prints `True`.
 
-Without CUDA, SETU automatically falls back to ONNX Runtime CPU inference (~8–15 ms latency).
 </details>
 
-### Hardware Requirements
+### Environment Configuration
 
-| Component | Minimum | Recommended |
-|:----------|:--------|:------------|
-| CPU | Intel Core i3 / AMD Ryzen 3 | Intel Core i5 / AMD Ryzen 5 |
-| RAM | 8 GB | 16 GB DDR4 / DDR5 |
-| GPU | Integrated Intel UHD (CPU fallback) | NVIDIA RTX 3050+ with CUDA 12.4 |
-| Webcam | 720p built-in laptop camera | 1080p 30 FPS USB webcam |
-
-### Configuration
-
-Key environment variables (set in `.env` or shell before starting):
+Configured in [config/settings.py](config/settings.py) (override via `.env` or shell environment):
 
 | Variable | Default | Description |
 |:---------|:--------|:------------|
-| `SETU_HOST` | `127.0.0.1` | Bind address — keep as loopback for local privacy |
-| `SETU_PORT` | `8000` | REST and WebSocket server port |
-| `CONFIDENCE_THRESHOLD_ALPHABET` | `0.35` | Minimum softmax score to accept a letter |
-| `CONFIDENCE_THRESHOLD_SEQUENCE` | `0.45` | Minimum score to accept a phrase |
-| `STREAK_ALPHABET` | `2` | Consecutive identical frames required to emit a letter |
-| `COOLDOWN_MS` | `350` | Refractory period between emitted signs (ms) |
+| `SETU_HOST` | `127.0.0.1` | Server bind address |
+| `SETU_PORT` | `8000` | FastAPI & WebSocket port |
+| `SETU_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Allowed frontend origins |
+| `CONFIDENCE_THRESHOLD_ALPHABET` | `0.30` | Minimum probability to emit static signs |
+| `CONFIDENCE_THRESHOLD_SEQUENCE` | `0.35` | Minimum probability to emit dynamic signs |
+| `STREAK_ALPHABET` / `STREAK_SEQUENCE` | `2` | Consecutive consistent frames before emission |
+| `COOLDOWN_MS` | `350` | Refractory window between emitted signs (ms) |
+| `SETU_EAGER_LOAD_QWEN` | `0` | Defer optional `Qwen2.5-0.5B` weights until requested |
 
 ---
 
-## API Quickstart
+## API & WebSocket Quickstart
 
-The primary interface is the web app at `http://localhost:5173`. For programmatic access:
+Interactive OpenAPI docs: **http://localhost:8000/docs**
 
-**Predict a sign from hand landmarks (REST):**
-
-```bash
-curl -X POST http://localhost:8000/api/predict \
-  -H "Content-Type: application/json" \
-  -d '{"features": [0.05, 0.12, 0.0, ...]}'
-# → {"letter": "A", "confidence": 0.97, "top_3": [...]}
-```
-
-**Real-time streaming (WebSocket):**
+### WebSocket Streaming (`/api/v1/ws/recognize`)
 
 ```python
-import asyncio, websockets, json
+import asyncio, json, websockets
 
-async def stream():
-    uri = "ws://localhost:8000/api/v1/ws/recognize"
-    async with websockets.connect(uri) as ws:
-        await ws.send(jpeg_bytes)          # send raw JPEG frame bytes
+async def stream(jpeg_bytes: bytes):
+    async with websockets.connect("ws://localhost:8000/api/v1/ws/recognize") as ws:
+        await ws.send(jpeg_bytes)                  # binary JPEG webcam frame
         result = json.loads(await ws.recv())
-        print(result["label"], result["confidence"])
+        print(result.get("sign"), result.get("confidence"), result.get("facial_intent"))
 
-asyncio.run(stream())
+        # Switch active model tier mid-session
+        await ws.send(json.dumps({"action": "set_model", "model": "unified"}))
+
+        # Override facial grammatical intent manually
+        await ws.send(json.dumps({"action": "override_facial_intent", "intent": "question_surprise"}))
 ```
 
-**Switch model mid-session:**
+Accepted `set_model` values ([ws_common.py](backend/app/websocket/ws_common.py)): `unified` *(default)*, `realsign`, `isl_numerals`, `dynamic_unified`, `amrita_isl_phrase_bilstm`, `isl_mvp`, `isl_sequence_lstm`, `include_stream`.
 
-```python
-await ws.send(json.dumps({"action": "set_model", "model": "amrita_bilstm"}))
-```
-
-**Translate ISL gloss tokens to English + Indic:**
+### Core REST Endpoints
 
 ```bash
+# Health & active model status
+curl http://localhost:8000/health
+
+# Active models, supported classes & vocabulary
+curl http://localhost:8000/api/v1/models
+curl http://localhost:8000/api/v1/vocabulary
+
+# ISL gloss tokens -> English + 5 Indic languages (with facial intent)
 curl -X POST http://localhost:8000/api/v1/nlp/translate \
   -H "Content-Type: application/json" \
-  -d '{"tokens": ["ME", "WATER", "WANT"], "is_question": true}'
-# → {"fluent_english": "Do I want water?", "translations": {"hi": "क्या मुझे पानी चाहिए?", ...}}
-```
+  -d '{"tokens": ["ME", "WATER", "WANT"], "facial_intent": "question_surprise"}'
 
-**Convert English to ISL gloss (reverse direction):**
-
-```bash
+# English text -> ISL SOV gloss tokens (for 3D Avatar signing)
 curl -X POST http://localhost:8000/api/v1/nlp/to-gloss \
   -H "Content-Type: application/json" \
   -d '{"text": "Where is the hospital?"}'
-# → {"gloss_tokens": ["HOSPITAL", "WHERE"], "gloss_string": "HOSPITAL WHERE"}
-```
 
-Full interactive API reference: **http://localhost:8000/docs**
+# List model evaluation matrices
+curl http://localhost:8000/api/v1/models/matrices
+```
 
 ---
 
 ## Workspaces
 
-| Workspace | What it does | Key capability |
-|:----------|:-------------|:---------------|
-| **Translator** (default) | Live 30 FPS sign recognition with subtitle HUD and sentence buffer | Indic TTS auto-speak in selected language; Head-Nod Lock for hands-free control |
-| **Text to Sign** | Type or speak English; 3D avatar signs back in ISL | Body / Hands Zoom / Joint Glow render modes; ISL grammatical gloss (SOV) panel |
-| **Practice Studio** | 3D anatomical hand rig with real-time accuracy gauge | Gamified streak scoring: hold 85% accuracy for 1 s = chime + advance to next sign |
-| **Evaluation Hub** | Live GPU telemetry, per-model benchmark tables, confusion pair analysis | Printable factsheet (`@media print`) for project demos and viva presentations |
-| **Conversation Suite** | Bidirectional split screen | Deaf user signs to voice; hearing user speaks to 3D signing avatar simultaneously |
+| Workspace | Purpose | Key Capabilities |
+|:----------|:--------|:-----------------|
+| **Translator** *(default)* | Real-time sign → text & speech | Unified static + dynamic recognition, 6-language output, Indic TTS, Head-Nod Lock, passive emotion badge |
+| **Text to Sign** | Speech/text → 3D ISL avatar | SOV gloss conversion + Body / Hands Zoom / Joint Glow rendering modes |
+| **Practice Studio** | Guided interactive sign learning | 3D reference rig with live accuracy gauge and streak progression |
+| **Conversation Suite** | Bidirectional split-screen mode | Deaf user signs to voice while hearing user speaks to drive the 3D avatar |
+| **Evaluation Dashboard** | Live telemetry & benchmark hub | Hardware metrics, model comparison matrices, confusion analysis |
+| **Custom Sign & Video Modals** | Personalization & batch inference | Record custom prototypes (`POST /api/v1/dataset/record_sample`), retrain (`POST /api/v1/dataset/retrain`), upload videos (`POST /api/v1/recognize/video`) |
 
 ---
 
 ## Project Structure
 
-| Directory | Purpose |
-|:----------|:--------|
-| `backend/` | FastAPI server, MediaPipe wrappers, NLP grammar engine, WebSocket handler |
-| `frontend/` | React 19 + TypeScript webcam UI, 3D avatar renderer, evaluation dashboard |
-| `models/` | PyTorch weights (`.pth`), ONNX graphs, MediaPipe task bundles, model registry |
-| `training/` | 80/10/10 dataset split pipelines, feature extraction, model training scripts |
-| `tests/` | 255 Pytest tests across vision, API, NLP, and WebSocket (all passing) |
-| `docs/` | Architecture guides, viva prep, vocabulary lexicon, offline showcase portal |
-| `scripts/` | Windows launchers (`SETU.bat`, `setup.bat`), diagnostics, SSL utilities |
-| `reports/` | Per-model evaluation matrices, training reports, confusion matrix JSON |
-| `data/` | Raw captured sessions, processed `.npz` feature files, dataset manifests |
+```text
+SETU/
+├── backend/                # FastAPI app, WebSocket router, MediaPipe/YOLO vision, Indic NLP & TTS
+├── frontend/               # React 19 + TypeScript + Three.js 3D avatar + ONNX edge inference
+├── config/                 # Centralized immutable settings & DataPaths (config/settings.py)
+├── models/                 # Model adapters, registry, label maps, active weights (models/weights/)
+├── training/               # Zero-leakage 80/10/10 feature extraction, training, calibration & ONNX export
+├── tests/                  # 354 Pytest test cases covering vision, facial NMM, API, NLP & WebSockets
+├── scripts/                # Windows launchers (scripts/launchers/), audits, demos & dataset tools
+├── docs/                   # Architecture guides, ADRs, showcase HTML, LaTeX & report_assets/
+├── reports/                # Measured benchmark JSONs & per-model evaluation matrices
+├── data/
+│   ├── manifests/          # Controlled signer splits & clean dataset manifests
+│   ├── raw/                # Local gitignored raw video/image corpora (static/, dynamic/, negative/)
+│   └── processed/          # Local gitignored feature tensors (static/, dynamic/, facial/, custom/, feedback/, archive/)
+├── send/                   # Self-contained shareable evaluation package (PDF, MD, 10 diagrams, 12 screenshots, JSONs)
+├── report.md / report.pdf  # Complete engineering & usability evaluation report
+├── SETU.bat / setup.bat    # One-click Windows environment bootstrap & workstation menu
+```
 
 ---
 
 ## Testing
 
 ```bash
-# Core API, WebSocket, and health checks (fastest — start here)
-pytest tests/test_api.py -v
+# Discover all collected backend tests (354 cases)
+.venv/Scripts/python.exe -m pytest tests/ --collect-only -q
 
-# Full suite (255 tests, all passing)
-pytest tests/ -v
+# Run core API (active endpoints), facial meaning-shift, and MVP safety suites
+.venv/Scripts/python.exe -m pytest tests/test_facial_meaning_pipeline.py tests/test_isl_mvp_model.py -v
+.venv/Scripts/python.exe -m pytest tests/test_api.py -k "not predict and not standalone_app" -v
 
-# Windows pre-flight verification
+# Run full Pytest suite
+.venv/Scripts/python.exe -m pytest tests/ -v
+
+# Frontend unit & component tests (Vitest)
+cd frontend && npm test
+
+# Windows end-to-end launcher verification
 .\scripts\launchers\Verify_SETU.bat
 ```
-
-The test suite covers REST endpoints, WebSocket streaming, model loading, NLP translation, feature extraction invariance, sign disambiguation geometry, and edge cases. All 255 tests pass in under 20 seconds on the reference hardware (RTX 3050, Python 3.12).
-
-<details>
-<summary>Sample test output (tests/test_api.py)</summary>
-
-```
-platform win32 -- Python 3.12.10, pytest-9.1.1
-collected 15 items
-
-tests/test_api.py::test_health_endpoint                              PASSED
-tests/test_api.py::test_models_catalog_endpoint                      PASSED
-tests/test_api.py::test_sequence_lstm_status_endpoint                PASSED
-tests/test_api.py::test_vocabulary_endpoint                          PASSED
-tests/test_api.py::test_subtitle_collision                           PASSED
-tests/test_api.py::test_positioning_guidance                         PASSED
-tests/test_api.py::test_websocket_recognize_mock_frame               PASSED
-tests/test_api.py::test_record_sample_endpoint_valid_and_list        PASSED
-tests/test_api.py::test_record_sample_with_landmarks_sequence        PASSED
-tests/test_api.py::test_record_sample_validation_errors              PASSED
-tests/test_api.py::test_api_predict_features                         PASSED
-tests/test_api.py::test_api_predict_landmarks                        PASSED
-tests/test_api.py::test_api_predict_validation_errors                PASSED
-tests/test_api.py::test_backend_main_standalone_app                  PASSED
-tests/test_api.py::test_websocket_word_model_switching_and_streaming PASSED
-
-========================= 15 passed in 17.19s =========================
-```
-</details>
 
 ---
 
 ## Contributing
 
-Fork the repo, create a feature branch, ensure `pytest tests/ -v` passes, then open a pull request against `main`. For architectural decisions or new model integrations, check [`docs/internals/`](docs/internals/) for existing ADRs before starting.
+Fork the repository, create a feature branch, verify `pytest` and `frontend` checks pass cleanly, and open a pull request against `main`. Review [`docs/internals/`](docs/internals/) and [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) before modifying shared model interfaces or WebSocket schemas.
 
 ---
 
@@ -435,8 +341,6 @@ Fork the repo, create a feature branch, ensure `pytest tests/ -v` passes, then o
 ---
 
 ## Citation
-
-If you use SETU in academic work, please cite:
 
 ```bibtex
 @software{setu2026,
@@ -451,13 +355,7 @@ If you use SETU in academic work, please cite:
 
 ## Acknowledgments
 
-- **Google MediaPipe Team** — high-efficiency hand and holistic landmark detection.
+- **Google MediaPipe Team** — real-time Holistic, Hand, and FaceMesh blendshape landmarkers.
 - **AI4Bharat / IIT Madras** — INCLUDE Indian Sign Language video corpus.
-- **Amrita Centre for Research in Analytics, Technologies and Education** — Amrita ISL continuous phrase dataset.
-- The Deaf educators and signers across India whose insights shaped the bimanual and multilingual design of SETU.
-
----
-
-<div align="center">
-  <sub>Built to bridge silence and speech through accessible on-device AI.</sub>
-</div>
+- **Amrita Centre for Research in Analytics, Technologies and Education** — Amrita ISL phrase dataset.
+- Deaf educators and ISL signers across India whose feedback shaped SETU's dual-hand, facial meaning, and multilingual design.
