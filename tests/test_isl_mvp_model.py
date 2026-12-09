@@ -190,7 +190,7 @@ def test_low_confidence_routes_to_unknown(classifier):
 
 def test_inference_on_real_samples(classifier):
     """Verify deterministic inference on actual INCLUDE processed test samples."""
-    manifest_path = Path("data/manifests/setu_isl_mvp_manifest.json")
+    manifest_path = Path("data/manifests/isl_mvp_controlled_manifest.json")
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest = json.load(f)
 

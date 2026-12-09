@@ -23,7 +23,7 @@ interface Message {
 
 interface ConversationStudioProps {
   currentResult: RecognitionPayload | null;
-  onSpeak?: (text: string) => void;
+  onSpeak?: (text: string, lang?: string) => void;
   onClearSentence?: () => void;
   onClose?: () => void;
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -139,7 +139,7 @@ export const ConversationStudio: React.FC<ConversationStudioProps> = ({
 
     // Automatically speak message to the hearing participant and reset active buffer for next turn
     if (onSpeak) {
-      onSpeak(activeSignerSentence.trim());
+      onSpeak(activeSignerSentence.trim(), 'en-IN');
     }
     if (onClearSentence) {
       onClearSentence();
@@ -253,7 +253,7 @@ export const ConversationStudio: React.FC<ConversationStudioProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onSpeak && onSpeak(activeSignerSentence)}
+              onClick={() => onSpeak && onSpeak(activeSignerSentence, 'en-IN')}
               disabled={!activeSignerSentence.trim()}
               className="conversation-quick-audio-btn"
               title="Speak immediately"

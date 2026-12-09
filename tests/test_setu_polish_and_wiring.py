@@ -110,7 +110,7 @@ def test_custom_sign_matcher_and_safe_single_sample_retrain():
     matcher = CustomSignPrototypeMatcher()
     assert "HELLO" not in matcher.prototypes
     if "NAMASTE" in matcher.prototypes:
-        sample_file = next(Path("data/processed").glob("custom_namaste_*.npz"))
+        sample_file = next(Path("data/processed/custom").glob("custom_namaste_*.npz"))
         feats = np.load(sample_file, allow_pickle=True)["features"]
         hit = matcher.match_sequence(list(feats), min_frames=12, threshold=0.80)
         assert hit is not None and hit[0] == "NAMASTE"

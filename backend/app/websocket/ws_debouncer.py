@@ -10,6 +10,7 @@ import math
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.app.websocket.ws_common import DISPLAY_NAMES, RecognitionSessionState
+from backend.app.websocket.ws_unified_router import _clear_dynamic_stroke
 from models.adapters.include import INCLUDEResult
 from models.adapters.sequence_lstm import SequencePrediction as ISLSequencePrediction
 
@@ -397,6 +398,16 @@ def _handle_alphabet_debouncing(
     return res_display, res_conf, is_stable, awaiting_nod
 
 
+def _reset_unified_after_phrase(state: RecognitionSessionState) -> None:
+    """Clear active dynamic buffers and kinetic segmenters after a unified phrase action."""
+    _clear_dynamic_stroke(state)
+    state.kinetic_segmenter.reset()
+    state.kinetic_segmenter_left.reset()
+    state.dynamic_cooldown_until = 0.0
+    state.static_hold_frames = 0
+    state.unified_branch = "idle"
+
+
 def _handle_phrase_debouncing(
     state: RecognitionSessionState,
     hand_detected: bool,
@@ -524,9 +535,7 @@ def _handle_phrase_debouncing(
             is_stable = True
             awaiting_nod = False
             if active_model == "unified":
-                state.dynamic_cooldown_until = 0.0
-                state.static_hold_frames = 0
-                state.unified_branch = "idle"
+                _reset_unified_after_phrase(state)
             logger.info("COMMITTED PHRASE VIA HEAD NOD: %s", target_phrase)
     elif nmm_marker.head_gesture == "shake":
         had_undone = state.accumulator.reject_last(remove_whole_token=True)
@@ -543,9 +552,7 @@ def _handle_phrase_debouncing(
         is_stable = False
         awaiting_nod = False
         if active_model == "unified":
-            state.dynamic_cooldown_until = 0.0
-            state.static_hold_frames = 0
-            state.unified_branch = "idle"
+            _reset_unified_after_phrase(state)
         logger.info("UNDID LAST PHRASE VIA HEAD SHAKE (undone=%s)", had_undone)
     elif (
         not state.require_head_nod_confirm
@@ -562,12 +569,10 @@ def _handle_phrase_debouncing(
             state.last_committed_time = now
             state.had_idle_baseline = False
             if active_model == "unified":
-                state.dynamic_cooldown_until = 0.0
-                state.static_hold_frames = 0
+                _reset_unified_after_phrase(state)
                 state.last_settled_phrase = ""
                 state.last_word_label = ""
                 state.last_word_is_known = False
-                state.unified_branch = "idle"
 
     return res_display, res_conf, is_stable, awaiting_nod, res_probs, raw_top_3
 

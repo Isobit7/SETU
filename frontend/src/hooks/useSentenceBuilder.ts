@@ -48,12 +48,14 @@ export function useSentenceBuilder({
         const langCode = targetLanguage || 'en-IN';
         const langKey = langCode.split('-')[0].toLowerCase();
         const regionalText = data.translations?.[langKey] || data.translated_indic?.[langKey];
-        const textToSpeak = (langKey !== 'en' && regionalText) ? regionalText.trim() : data.translated_text.trim();
+        const hasRegionalText = langKey !== 'en' && Boolean(regionalText && String(regionalText).trim());
+        const textToSpeak = hasRegionalText ? String(regionalText).trim() : data.translated_text.trim();
+        const speechLang = hasRegionalText ? langCode : 'en-IN';
 
         if (textToSpeak && textToSpeak !== lastSpokenSentenceRef.current) {
           lastSpokenSentenceRef.current = textToSpeak;
           if (autoSpeakEnabled) {
-            speak(textToSpeak, langCode, data.facial_intent);
+            speak(textToSpeak, speechLang, data.facial_intent);
           }
         }
       } else if (!data.sentence_buffer && !data.translated_text) {

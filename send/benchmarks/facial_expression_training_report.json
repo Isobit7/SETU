@@ -1,0 +1,147 @@
+{
+  "model_id": "facial_expression_nmm",
+  "architecture": {
+    "input_dim": 84,
+    "hidden1": 320,
+    "hidden2": 128,
+    "num_classes": 6,
+    "dropout": 0.28
+  },
+  "parameter_count": 483398,
+  "classes": [
+    "neutral",
+    "question_surprise",
+    "happy_polite",
+    "angry_negation",
+    "distress_pain",
+    "sad_unwell"
+  ],
+  "dataset_splits": {
+    "train": 25354,
+    "val": 3458,
+    "test": 7288
+  },
+  "validation": {
+    "accuracy": 0.6477732793522267,
+    "macro_f1": 0.6222163594320909
+  },
+  "heldout_test": {
+    "accuracy": 0.6189626783754116,
+    "macro_f1": 0.5914574991214416,
+    "per_source": {
+      "elipaluma/RAF-DB_Kaggle": {
+        "samples": 2540,
+        "accuracy": 0.702755905511811,
+        "macro_f1": 0.6310658195315734
+      },
+      "Mauregato/affectnet_short": {
+        "samples": 4748,
+        "accuracy": 0.5741364785172705,
+        "macro_f1": 0.5608202693566656
+      }
+    },
+    "per_class": {
+      "neutral": {
+        "precision": 0.5566647093364651,
+        "recall": 0.6299003322259136,
+        "f1-score": 0.5910224438902744,
+        "support": 1505.0
+      },
+      "question_surprise": {
+        "precision": 0.5925925925925926,
+        "recall": 0.5867620751341681,
+        "f1-score": 0.5896629213483147,
+        "support": 1118.0
+      },
+      "happy_polite": {
+        "precision": 0.808641975308642,
+        "recall": 0.8253150057273768,
+        "f1-score": 0.8168934240362812,
+        "support": 1746.0
+      },
+      "angry_negation": {
+        "precision": 0.581081081081081,
+        "recall": 0.548936170212766,
+        "f1-score": 0.5645514223194749,
+        "support": 1175.0
+      },
+      "distress_pain": {
+        "precision": 0.5131375579598145,
+        "recall": 0.47701149425287354,
+        "f1-score": 0.49441548771407295,
+        "support": 696.0
+      },
+      "sad_unwell": {
+        "precision": 0.5207667731629393,
+        "recall": 0.4666030534351145,
+        "f1-score": 0.4921992954202315,
+        "support": 1048.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        948,
+        123,
+        78,
+        157,
+        32,
+        167
+      ],
+      [
+        147,
+        656,
+        60,
+        53,
+        158,
+        44
+      ],
+      [
+        121,
+        55,
+        1441,
+        64,
+        11,
+        54
+      ],
+      [
+        191,
+        74,
+        85,
+        645,
+        59,
+        121
+      ],
+      [
+        65,
+        145,
+        36,
+        54,
+        332,
+        64
+      ],
+      [
+        231,
+        54,
+        82,
+        137,
+        55,
+        489
+      ]
+    ]
+  },
+  "temporal_onset_eval": {
+    "evaluated_sequences": 600,
+    "temporal_accuracy": 0.5733333333333334
+  },
+  "onnx_export": {
+    "onnx_paths": [
+      "models\\weights\\facial_expression.onnx",
+      "frontend\\public\\models\\facial_expression.onnx"
+    ],
+    "size_kb": 1908.0791015625,
+    "max_abs_logit_diff": 1.9073486328125e-06,
+    "argmax_parity": 1.0,
+    "onnx_cpu_latency_ms": 0.10576959999889368
+  },
+  "pth_path": "models\\weights\\facial_expression_mlp.pth"
+}

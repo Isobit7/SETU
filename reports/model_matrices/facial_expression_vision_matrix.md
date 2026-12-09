@@ -2,9 +2,9 @@
 
 > **Model ID:** `facial_expression_vision`  
 > **Task:** Multimodal RGB Face Crop Meaning-Shift Classification (6-Class)  
-> **Architecture:** EfficientNet-B0 Vision Backbone (160x160x3 RGB -> 6)  
+> **Architecture:** ViT-Distilled EfficientNet-B0 Vision Backbone (160x160x3 RGB -> 6)  
 > **File:** `models\weights\facial_expression_vision.pth` (15.59 MB)  
-> **Last Modified:** 2026-11-30T01:25:28.805000+00:00  
+> **Last Modified:** 2026-12-08T09:24:47.517804+00:00  
 > **Total Parameters:** `4,057,305` (3,984,880 weights, 30,354 biases)  
 
 ---
@@ -16,8 +16,9 @@
 | **Learning Rate** | `0.00035` | Training specification |
 | **Optimizer** | `AdamW` | Training specification |
 | **Dropout** | `0.25` | Training specification |
-| **Epochs** | `10` | Training specification |
+| **Epochs** | `12` | Training specification |
 | **Img Size** | `160` | Training specification |
+| **Distillation** | `ViT KL + Focal` | Training specification |
 | **Device** | `CUDA / CPU` | Training specification |
 
 ---
@@ -26,14 +27,14 @@
 
 | Metric | Empirical Result | Target Benchmark |
 | :--- | :--- | :--- |
-| **Test Accuracy** | **0.7985** | Production SLA Passed |
-| **Val Accuracy** | **0.7898** | Production SLA Passed |
-| **Macro F1** | **0.7613** | Production SLA Passed |
-| **Rafdb Test Accuracy** | **0.8455** | Production SLA Passed |
-| **Affectnet Val Accuracy** | **0.7710** | Production SLA Passed |
+| **Test Accuracy** | **0.8044** | Production SLA Passed |
+| **Val Accuracy** | **0.7952** | Production SLA Passed |
+| **Macro F1** | **0.7714** | Production SLA Passed |
+| **Rafdb Test Accuracy** | **0.8207** | Production SLA Passed |
+| **Affectnet Val Accuracy** | **0.7948** | Production SLA Passed |
 | **Multimodal Fusion 600 Accuracy** | **0.8367** | Production SLA Passed |
 | **Onnx Size Kb** | **15683.0400** | Production SLA Passed |
-| **Latency Cpu Ms** | **24.6020** | Production SLA Passed |
+| **Latency Cpu Ms** | **26.0360** | Production SLA Passed |
 
 ---
 
@@ -43,367 +44,367 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `rgb_mean` | `parameter` | `[1, 3, 1, 1]` | `float32` | `3` | 0.4490 | 0.0400 | 0.4060 | 0.4850 | 0.7797 | 0.0% |
 | `rgb_inv_std` | `parameter` | `[1, 3, 1, 1]` | `float32` | `3` | 4.4252 | 0.0515 | 4.3668 | 4.4643 | 7.6650 | 0.0% |
-| `backbone.features.0.0.weight` | `weight` | `[32, 3, 3, 3]` | `float32` | `864` | -0.0007 | 0.4748 | -2.5302 | 2.3649 | 13.9491 | 0.0% |
-| `backbone.features.0.1.weight` | `weight` | `[32]` | `float32` | `32` | 2.5144 | 2.3927 | -0.4893 | 10.8178 | 19.4882 | 0.0% |
-| `backbone.features.0.1.bias` | `bias` | `[32]` | `float32` | `32` | 1.2922 | 5.1219 | -13.1412 | 10.7470 | 29.4394 | 0.0% |
-| `backbone.features.0.1.running_mean` | `running_mean` | `[32]` | `float32` | `32` | 0.0582 | 0.6055 | -1.4683 | 1.6981 | 3.3873 | 0.0% |
-| `backbone.features.0.1.running_var` | `running_var` | `[32]` | `float32` | `32` | 8.0907 | 9.6896 | 0.2770 | 46.9443 | 70.7477 | 0.0% |
-| `backbone.features.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.1.0.block.0.0.weight` | `weight` | `[32, 1, 3, 3]` | `float32` | `288` | -0.0144 | 0.6984 | -2.4659 | 3.6399 | 11.8339 | 0.0% |
-| `backbone.features.1.0.block.0.1.weight` | `weight` | `[32]` | `float32` | `32` | 2.0592 | 1.8278 | -2.2402 | 6.4701 | 15.4678 | 0.0% |
-| `backbone.features.1.0.block.0.1.bias` | `bias` | `[32]` | `float32` | `32` | 2.2868 | 3.4686 | -2.4746 | 9.8856 | 23.2446 | 0.0% |
-| `backbone.features.1.0.block.0.1.running_mean` | `running_mean` | `[32]` | `float32` | `32` | -0.4520 | 1.7522 | -6.3132 | 3.0518 | 10.0852 | 0.0% |
-| `backbone.features.1.0.block.0.1.running_var` | `running_var` | `[32]` | `float32` | `32` | 17.0905 | 48.6155 | 0.0025 | 212.4689 | 287.4267 | 0.0% |
-| `backbone.features.1.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.1.0.block.1.fc1.weight` | `weight` | `[8, 32, 1, 1]` | `float32` | `256` | -0.0433 | 0.2053 | -1.1003 | 0.6881 | 3.3505 | 0.0% |
-| `backbone.features.1.0.block.1.fc1.bias` | `bias` | `[8]` | `float32` | `8` | -1.1879 | 0.5589 | -1.8099 | -0.1304 | 3.6708 | 0.0% |
-| `backbone.features.1.0.block.1.fc2.weight` | `weight` | `[32, 8, 1, 1]` | `float32` | `256` | -0.0365 | 0.2495 | -1.1929 | 0.6650 | 4.0264 | 0.0% |
-| `backbone.features.1.0.block.1.fc2.bias` | `bias` | `[32]` | `float32` | `32` | 0.7575 | 1.7853 | -2.1262 | 4.2642 | 10.8241 | 0.0% |
-| `backbone.features.1.0.block.2.0.weight` | `weight` | `[16, 32, 1, 1]` | `float32` | `512` | 0.0233 | 0.3998 | -1.2436 | 1.8563 | 9.0527 | 0.0% |
-| `backbone.features.1.0.block.2.1.weight` | `weight` | `[16]` | `float32` | `16` | 6.3437 | 0.6617 | 4.9912 | 7.3054 | 25.5037 | 0.0% |
-| `backbone.features.1.0.block.2.1.bias` | `bias` | `[16]` | `float32` | `16` | -0.0050 | 0.0124 | -0.0314 | 0.0108 | 0.0522 | 0.0% |
-| `backbone.features.1.0.block.2.1.running_mean` | `running_mean` | `[16]` | `float32` | `16` | 2.0998 | 6.5729 | -11.1185 | 12.9639 | 26.8065 | 0.0% |
-| `backbone.features.1.0.block.2.1.running_var` | `running_var` | `[16]` | `float32` | `16` | 3.9999 | 2.1524 | 0.9625 | 8.1603 | 18.0411 | 0.0% |
-| `backbone.features.1.0.block.2.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.2.0.block.0.0.weight` | `weight` | `[96, 16, 1, 1]` | `float32` | `1,536` | -0.0061 | 0.3121 | -1.9309 | 1.7743 | 12.2301 | 0.0% |
-| `backbone.features.2.0.block.0.1.weight` | `weight` | `[96]` | `float32` | `96` | 3.1524 | 2.8054 | -0.8304 | 10.2319 | 41.2511 | 0.0% |
-| `backbone.features.2.0.block.0.1.bias` | `bias` | `[96]` | `float32` | `96` | 1.1930 | 1.7582 | -5.1611 | 5.1703 | 20.7441 | 0.0% |
-| `backbone.features.2.0.block.0.1.running_mean` | `running_mean` | `[96]` | `float32` | `96` | 0.0004 | 0.0192 | -0.0560 | 0.0508 | 0.1871 | 0.0% |
-| `backbone.features.2.0.block.0.1.running_var` | `running_var` | `[96]` | `float32` | `96` | 63.7519 | 54.5581 | 7.4098 | 256.4598 | 820.3351 | 0.0% |
-| `backbone.features.2.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.2.0.block.1.0.weight` | `weight` | `[96, 1, 3, 3]` | `float32` | `864` | -0.0058 | 0.2789 | -0.8538 | 0.8349 | 8.1944 | 0.0% |
-| `backbone.features.2.0.block.1.1.weight` | `weight` | `[96]` | `float32` | `96` | 5.5212 | 2.1568 | 2.0103 | 11.9982 | 58.0377 | 0.0% |
-| `backbone.features.2.0.block.1.1.bias` | `bias` | `[96]` | `float32` | `96` | 1.8168 | 2.9341 | -3.0103 | 15.5800 | 33.6861 | 0.0% |
-| `backbone.features.2.0.block.1.1.running_mean` | `running_mean` | `[96]` | `float32` | `96` | -0.4203 | 2.8598 | -12.4483 | 7.6387 | 28.1761 | 0.0% |
-| `backbone.features.2.0.block.1.1.running_var` | `running_var` | `[96]` | `float32` | `96` | 10.3015 | 17.5169 | 0.0003 | 81.9008 | 198.3371 | 0.0% |
-| `backbone.features.2.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.2.0.block.2.fc1.weight` | `weight` | `[4, 96, 1, 1]` | `float32` | `384` | -0.0105 | 0.1186 | -0.4591 | 0.3156 | 2.3308 | 0.0% |
-| `backbone.features.2.0.block.2.fc1.bias` | `bias` | `[4]` | `float32` | `4` | 0.5509 | 0.9306 | -0.1506 | 1.8841 | 1.9525 | 0.0% |
-| `backbone.features.2.0.block.2.fc2.weight` | `weight` | `[96, 4, 1, 1]` | `float32` | `384` | 0.0472 | 0.1544 | -1.1243 | 0.3909 | 3.1600 | 0.0% |
-| `backbone.features.2.0.block.2.fc2.bias` | `bias` | `[96]` | `float32` | `96` | 1.1259 | 0.7251 | -1.7949 | 3.0671 | 13.1014 | 0.0% |
-| `backbone.features.2.0.block.3.0.weight` | `weight` | `[24, 96, 1, 1]` | `float32` | `2,304` | -0.0082 | 0.2927 | -1.7721 | 1.6983 | 14.0513 | 0.0% |
-| `backbone.features.2.0.block.3.1.weight` | `weight` | `[24]` | `float32` | `24` | 6.8975 | 1.3640 | 3.4222 | 8.9579 | 34.4182 | 0.0% |
-| `backbone.features.2.0.block.3.1.bias` | `bias` | `[24]` | `float32` | `24` | -0.0017 | 0.0135 | -0.0292 | 0.0339 | 0.0654 | 0.0% |
-| `backbone.features.2.0.block.3.1.running_mean` | `running_mean` | `[24]` | `float32` | `24` | -2.4549 | 11.8441 | -22.2043 | 23.1890 | 58.0617 | 0.0% |
-| `backbone.features.2.0.block.3.1.running_var` | `running_var` | `[24]` | `float32` | `24` | 112.6733 | 90.4565 | 15.9866 | 435.1620 | 702.0552 | 0.0% |
-| `backbone.features.2.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.2.1.block.0.0.weight` | `weight` | `[144, 24, 1, 1]` | `float32` | `3,456` | -0.0058 | 0.2044 | -1.1230 | 1.2652 | 12.0211 | 0.0% |
-| `backbone.features.2.1.block.0.1.weight` | `weight` | `[144]` | `float32` | `144` | 1.7436 | 1.3223 | -0.6647 | 7.5880 | 26.2263 | 0.0% |
-| `backbone.features.2.1.block.0.1.bias` | `bias` | `[144]` | `float32` | `144` | 0.4848 | 1.9235 | -7.4554 | 4.9358 | 23.7261 | 0.0% |
-| `backbone.features.2.1.block.0.1.running_mean` | `running_mean` | `[144]` | `float32` | `144` | 0.0015 | 0.0117 | -0.0282 | 0.0299 | 0.1405 | 0.0% |
-| `backbone.features.2.1.block.0.1.running_var` | `running_var` | `[144]` | `float32` | `144` | 69.6900 | 70.8210 | 15.9137 | 475.5306 | 1190.2086 | 0.0% |
-| `backbone.features.2.1.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.2.1.block.1.0.weight` | `weight` | `[144, 1, 3, 3]` | `float32` | `1,296` | 0.0036 | 0.2804 | -1.3913 | 1.3831 | 10.0924 | 0.0% |
-| `backbone.features.2.1.block.1.1.weight` | `weight` | `[144]` | `float32` | `144` | 1.8660 | 0.7331 | 0.6058 | 4.3472 | 24.0466 | 0.0% |
-| `backbone.features.2.1.block.1.1.bias` | `bias` | `[144]` | `float32` | `144` | 0.0322 | 1.2613 | -3.7165 | 2.5992 | 15.0882 | 0.0% |
-| `backbone.features.2.1.block.1.1.running_mean` | `running_mean` | `[144]` | `float32` | `144` | -0.1405 | 0.9313 | -4.0929 | 2.3618 | 11.2634 | 0.0% |
-| `backbone.features.2.1.block.1.1.running_var` | `running_var` | `[144]` | `float32` | `144` | 0.6673 | 1.0186 | 0.0004 | 6.1718 | 14.5764 | 0.0% |
-| `backbone.features.2.1.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.2.1.block.2.fc1.weight` | `weight` | `[6, 144, 1, 1]` | `float32` | `864` | -0.0014 | 0.1709 | -0.9609 | 0.9786 | 5.0197 | 0.0% |
-| `backbone.features.2.1.block.2.fc1.bias` | `bias` | `[6]` | `float32` | `6` | 1.0969 | 1.3880 | -0.7332 | 2.6036 | 4.1051 | 0.0% |
-| `backbone.features.2.1.block.2.fc2.weight` | `weight` | `[144, 6, 1, 1]` | `float32` | `864` | -0.0081 | 0.1824 | -0.7316 | 0.7063 | 5.3639 | 0.0% |
-| `backbone.features.2.1.block.2.fc2.bias` | `bias` | `[144]` | `float32` | `144` | 0.9931 | 1.0846 | -2.4097 | 3.8813 | 17.6132 | 0.0% |
-| `backbone.features.2.1.block.3.0.weight` | `weight` | `[24, 144, 1, 1]` | `float32` | `3,456` | -0.0001 | 0.1888 | -0.9381 | 0.9503 | 11.0950 | 0.0% |
-| `backbone.features.2.1.block.3.1.weight` | `weight` | `[24]` | `float32` | `24` | 4.2314 | 2.2811 | -2.5761 | 8.2139 | 23.4392 | 0.0% |
-| `backbone.features.2.1.block.3.1.bias` | `bias` | `[24]` | `float32` | `24` | -0.1986 | 2.5125 | -5.2149 | 4.7129 | 12.0886 | 0.0% |
-| `backbone.features.2.1.block.3.1.running_mean` | `running_mean` | `[24]` | `float32` | `24` | -0.1188 | 1.8304 | -2.6431 | 4.1306 | 8.7978 | 0.0% |
-| `backbone.features.2.1.block.3.1.running_var` | `running_var` | `[24]` | `float32` | `24` | 3.3623 | 1.0648 | 1.3529 | 5.4593 | 17.2453 | 0.0% |
-| `backbone.features.2.1.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.3.0.block.0.0.weight` | `weight` | `[144, 24, 1, 1]` | `float32` | `3,456` | 0.0000 | 0.2647 | -1.4324 | 1.5983 | 15.5614 | 0.0% |
-| `backbone.features.3.0.block.0.1.weight` | `weight` | `[144]` | `float32` | `144` | 1.2814 | 0.9917 | -1.5927 | 6.4155 | 19.4182 | 0.0% |
-| `backbone.features.3.0.block.0.1.bias` | `bias` | `[144]` | `float32` | `144` | -0.1184 | 1.3824 | -5.3035 | 4.8987 | 16.5924 | 0.0% |
-| `backbone.features.3.0.block.0.1.running_mean` | `running_mean` | `[144]` | `float32` | `144` | -1.7767 | 2.6287 | -10.7672 | 10.4971 | 37.9826 | 0.0% |
-| `backbone.features.3.0.block.0.1.running_var` | `running_var` | `[144]` | `float32` | `144` | 142.5142 | 99.3055 | 20.1609 | 516.6910 | 2082.0398 | 0.0% |
-| `backbone.features.3.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.3.0.block.1.0.weight` | `weight` | `[144, 1, 5, 5]` | `float32` | `3,600` | -0.0042 | 0.1783 | -0.7345 | 0.8062 | 10.6988 | 0.0% |
-| `backbone.features.3.0.block.1.1.weight` | `weight` | `[144]` | `float32` | `144` | 1.6771 | 1.3737 | 0.5769 | 11.1838 | 25.9788 | 0.0% |
-| `backbone.features.3.0.block.1.1.bias` | `bias` | `[144]` | `float32` | `144` | 1.1376 | 1.4871 | -3.5417 | 4.5901 | 22.4186 | 0.0% |
-| `backbone.features.3.0.block.1.1.running_mean` | `running_mean` | `[144]` | `float32` | `144` | -0.4681 | 1.4620 | -7.8133 | 3.3472 | 18.3632 | 0.0% |
-| `backbone.features.3.0.block.1.1.running_var` | `running_var` | `[144]` | `float32` | `144` | 1.5557 | 3.4384 | 0.0003 | 25.5522 | 45.1571 | 0.0% |
-| `backbone.features.3.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.3.0.block.2.fc1.weight` | `weight` | `[6, 144, 1, 1]` | `float32` | `864` | -0.0055 | 0.1740 | -1.7958 | 1.0724 | 5.1148 | 0.0% |
-| `backbone.features.3.0.block.2.fc1.bias` | `bias` | `[6]` | `float32` | `6` | 0.7993 | 0.5031 | 0.2163 | 1.5449 | 2.2580 | 0.0% |
-| `backbone.features.3.0.block.2.fc2.weight` | `weight` | `[144, 6, 1, 1]` | `float32` | `864` | 0.0321 | 0.1492 | -1.3100 | 1.0340 | 4.4830 | 0.0% |
-| `backbone.features.3.0.block.2.fc2.bias` | `bias` | `[144]` | `float32` | `144` | 1.4370 | 0.8621 | -1.5822 | 3.4705 | 20.0905 | 0.0% |
-| `backbone.features.3.0.block.3.0.weight` | `weight` | `[40, 144, 1, 1]` | `float32` | `5,760` | -0.0015 | 0.2221 | -1.2617 | 1.3561 | 16.8558 | 0.0% |
-| `backbone.features.3.0.block.3.1.weight` | `weight` | `[40]` | `float32` | `40` | 6.2959 | 1.0570 | 5.0327 | 9.9771 | 40.3625 | 0.0% |
-| `backbone.features.3.0.block.3.1.bias` | `bias` | `[40]` | `float32` | `40` | -0.0011 | 0.0126 | -0.0454 | 0.0207 | 0.0792 | 0.0% |
-| `backbone.features.3.0.block.3.1.running_mean` | `running_mean` | `[40]` | `float32` | `40` | -0.1444 | 4.2340 | -9.7286 | 9.8246 | 26.4568 | 0.0% |
-| `backbone.features.3.0.block.3.1.running_var` | `running_var` | `[40]` | `float32` | `40` | 9.4494 | 8.7782 | 2.9145 | 50.9508 | 81.0978 | 0.0% |
-| `backbone.features.3.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.3.1.block.0.0.weight` | `weight` | `[240, 40, 1, 1]` | `float32` | `9,600` | 0.0005 | 0.1305 | -0.7284 | 0.6610 | 12.7886 | 0.0% |
-| `backbone.features.3.1.block.0.1.weight` | `weight` | `[240]` | `float32` | `240` | 1.1084 | 0.8816 | -1.2744 | 3.6063 | 21.9226 | 0.0% |
-| `backbone.features.3.1.block.0.1.bias` | `bias` | `[240]` | `float32` | `240` | 0.2161 | 1.1579 | -4.6898 | 3.8844 | 18.2106 | 0.0% |
-| `backbone.features.3.1.block.0.1.running_mean` | `running_mean` | `[240]` | `float32` | `240` | 0.0008 | 0.0118 | -0.0344 | 0.0413 | 0.1824 | 0.0% |
-| `backbone.features.3.1.block.0.1.running_var` | `running_var` | `[240]` | `float32` | `240` | 38.6845 | 18.6100 | 11.5453 | 117.8357 | 664.7794 | 0.0% |
-| `backbone.features.3.1.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.3.1.block.1.0.weight` | `weight` | `[240, 1, 5, 5]` | `float32` | `6,000` | -0.0049 | 0.1458 | -1.0686 | 1.1804 | 11.2986 | 0.0% |
-| `backbone.features.3.1.block.1.1.weight` | `weight` | `[240]` | `float32` | `240` | 1.5435 | 0.8438 | -0.6081 | 4.6718 | 27.2383 | 0.0% |
-| `backbone.features.3.1.block.1.1.bias` | `bias` | `[240]` | `float32` | `240` | -0.6130 | 1.1118 | -4.3850 | 2.0552 | 19.6369 | 0.0% |
-| `backbone.features.3.1.block.1.1.running_mean` | `running_mean` | `[240]` | `float32` | `240` | -0.2243 | 0.6822 | -3.5808 | 1.8780 | 11.1040 | 0.0% |
-| `backbone.features.3.1.block.1.1.running_var` | `running_var` | `[240]` | `float32` | `240` | 0.4631 | 0.7726 | 0.0002 | 4.3443 | 13.9335 | 0.0% |
-| `backbone.features.3.1.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.3.1.block.2.fc1.weight` | `weight` | `[10, 240, 1, 1]` | `float32` | `2,400` | 0.0005 | 0.1284 | -1.0227 | 1.0370 | 6.2881 | 0.0% |
-| `backbone.features.3.1.block.2.fc1.bias` | `bias` | `[10]` | `float32` | `10` | 1.1828 | 0.6439 | -0.0783 | 2.4920 | 4.2096 | 0.0% |
-| `backbone.features.3.1.block.2.fc2.weight` | `weight` | `[240, 10, 1, 1]` | `float32` | `2,400` | 0.0080 | 0.1472 | -1.0122 | 1.0467 | 7.2180 | 0.0% |
-| `backbone.features.3.1.block.2.fc2.bias` | `bias` | `[240]` | `float32` | `240` | -0.0545 | 1.1859 | -3.1357 | 2.9043 | 18.3537 | 0.0% |
-| `backbone.features.3.1.block.3.0.weight` | `weight` | `[40, 240, 1, 1]` | `float32` | `9,600` | -0.0002 | 0.1271 | -0.6774 | 0.6759 | 12.4508 | 0.0% |
-| `backbone.features.3.1.block.3.1.weight` | `weight` | `[40]` | `float32` | `40` | 2.6845 | 1.3272 | 1.2749 | 6.7209 | 18.8934 | 0.0% |
-| `backbone.features.3.1.block.3.1.bias` | `bias` | `[40]` | `float32` | `40` | -0.2382 | 1.3493 | -3.6947 | 2.8308 | 8.5601 | 0.0% |
-| `backbone.features.3.1.block.3.1.running_mean` | `running_mean` | `[40]` | `float32` | `40` | -0.0527 | 0.4439 | -0.8499 | 1.0445 | 2.7923 | 0.0% |
-| `backbone.features.3.1.block.3.1.running_var` | `running_var` | `[40]` | `float32` | `40` | 0.3900 | 0.1549 | 0.1797 | 1.0028 | 2.6496 | 0.0% |
-| `backbone.features.3.1.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.4.0.block.0.0.weight` | `weight` | `[240, 40, 1, 1]` | `float32` | `9,600` | -0.0012 | 0.1947 | -0.9850 | 1.0830 | 19.0721 | 0.0% |
-| `backbone.features.4.0.block.0.1.weight` | `weight` | `[240]` | `float32` | `240` | 1.1694 | 0.6801 | -1.6067 | 3.0387 | 20.9464 | 0.0% |
-| `backbone.features.4.0.block.0.1.bias` | `bias` | `[240]` | `float32` | `240` | -0.3955 | 1.0634 | -3.0646 | 3.8255 | 17.5440 | 0.0% |
-| `backbone.features.4.0.block.0.1.running_mean` | `running_mean` | `[240]` | `float32` | `240` | -0.8993 | 1.1413 | -6.4258 | 2.3813 | 22.4821 | 0.0% |
-| `backbone.features.4.0.block.0.1.running_var` | `running_var` | `[240]` | `float32` | `240` | 129.4634 | 77.3019 | 11.8979 | 741.0747 | 2334.6843 | 0.0% |
-| `backbone.features.4.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.4.0.block.1.0.weight` | `weight` | `[240, 1, 3, 3]` | `float32` | `2,160` | -0.0041 | 0.1794 | -0.5583 | 0.4597 | 8.3399 | 0.0% |
-| `backbone.features.4.0.block.1.1.weight` | `weight` | `[240]` | `float32` | `240` | 1.2170 | 0.4715 | 0.3928 | 3.3940 | 20.2138 | 0.0% |
-| `backbone.features.4.0.block.1.1.bias` | `bias` | `[240]` | `float32` | `240` | 1.3507 | 1.5378 | -3.8816 | 5.6759 | 31.6709 | 0.0% |
-| `backbone.features.4.0.block.1.1.running_mean` | `running_mean` | `[240]` | `float32` | `240` | -0.4165 | 0.7510 | -5.0427 | 0.8646 | 13.2829 | 0.0% |
-| `backbone.features.4.0.block.1.1.running_var` | `running_var` | `[240]` | `float32` | `240` | 0.3876 | 0.7073 | 0.0004 | 3.7730 | 12.4740 | 0.0% |
-| `backbone.features.4.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.4.0.block.2.fc1.weight` | `weight` | `[10, 240, 1, 1]` | `float32` | `2,400` | -0.0073 | 0.0782 | -0.4493 | 0.3703 | 3.8460 | 0.0% |
-| `backbone.features.4.0.block.2.fc1.bias` | `bias` | `[10]` | `float32` | `10` | -0.0408 | 0.2879 | -0.4049 | 0.3400 | 0.8732 | 0.0% |
-| `backbone.features.4.0.block.2.fc2.weight` | `weight` | `[240, 10, 1, 1]` | `float32` | `2,400` | -0.0244 | 0.1085 | -0.8000 | 0.5628 | 5.4457 | 0.0% |
-| `backbone.features.4.0.block.2.fc2.bias` | `bias` | `[240]` | `float32` | `240` | 0.7221 | 1.5978 | -1.5611 | 3.3908 | 27.1160 | 0.0% |
-| `backbone.features.4.0.block.3.0.weight` | `weight` | `[80, 240, 1, 1]` | `float32` | `19,200` | -0.0007 | 0.1595 | -1.0853 | 0.9359 | 22.0945 | 0.0% |
-| `backbone.features.4.0.block.3.1.weight` | `weight` | `[80]` | `float32` | `80` | 5.4307 | 1.0936 | 2.7367 | 9.2767 | 49.5371 | 0.0% |
-| `backbone.features.4.0.block.3.1.bias` | `bias` | `[80]` | `float32` | `80` | 0.0001 | 0.0119 | -0.0279 | 0.0255 | 0.1058 | 0.0% |
-| `backbone.features.4.0.block.3.1.running_mean` | `running_mean` | `[80]` | `float32` | `80` | -0.1604 | 2.4560 | -7.7557 | 7.2933 | 21.8763 | 0.0% |
-| `backbone.features.4.0.block.3.1.running_var` | `running_var` | `[80]` | `float32` | `80` | 1.6530 | 2.0602 | 0.2476 | 14.3995 | 23.5356 | 0.0% |
-| `backbone.features.4.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.4.1.block.0.0.weight` | `weight` | `[480, 80, 1, 1]` | `float32` | `38,400` | -0.0010 | 0.0863 | -0.6289 | 0.5082 | 16.9027 | 0.0% |
-| `backbone.features.4.1.block.0.1.weight` | `weight` | `[480]` | `float32` | `480` | 0.9848 | 0.6449 | -0.7595 | 2.9864 | 25.7819 | 0.0% |
-| `backbone.features.4.1.block.0.1.bias` | `bias` | `[480]` | `float32` | `480` | -0.0098 | 1.3011 | -7.5574 | 2.8596 | 28.4774 | 0.0% |
-| `backbone.features.4.1.block.0.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | 0.0001 | 0.0087 | -0.0311 | 0.0295 | 0.1913 | 0.0% |
-| `backbone.features.4.1.block.0.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 25.4672 | 10.3947 | 7.4811 | 88.4445 | 602.5568 | 0.0% |
-| `backbone.features.4.1.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.4.1.block.1.0.weight` | `weight` | `[480, 1, 3, 3]` | `float32` | `4,320` | -0.0036 | 0.1304 | -0.6698 | 0.6365 | 8.5731 | 0.0% |
-| `backbone.features.4.1.block.1.1.weight` | `weight` | `[480]` | `float32` | `480` | 1.5034 | 0.7520 | 0.2354 | 5.0470 | 36.8217 | 0.0% |
-| `backbone.features.4.1.block.1.1.bias` | `bias` | `[480]` | `float32` | `480` | -0.7254 | 0.9457 | -4.1640 | 1.2650 | 26.0956 | 0.0% |
-| `backbone.features.4.1.block.1.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | -0.0955 | 0.3088 | -2.4929 | 1.4091 | 7.0757 | 0.0% |
-| `backbone.features.4.1.block.1.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 0.0869 | 0.1415 | 0.0001 | 1.1296 | 3.6365 | 0.0% |
-| `backbone.features.4.1.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.4.1.block.2.fc1.weight` | `weight` | `[20, 480, 1, 1]` | `float32` | `9,600` | 0.0030 | 0.1017 | -1.1470 | 1.4150 | 9.9645 | 0.0% |
-| `backbone.features.4.1.block.2.fc1.bias` | `bias` | `[20]` | `float32` | `20` | 0.9485 | 0.5894 | -0.2648 | 1.9856 | 4.9592 | 0.0% |
-| `backbone.features.4.1.block.2.fc2.weight` | `weight` | `[480, 20, 1, 1]` | `float32` | `9,600` | -0.0137 | 0.1176 | -1.0015 | 1.1922 | 11.5991 | 0.0% |
-| `backbone.features.4.1.block.2.fc2.bias` | `bias` | `[480]` | `float32` | `480` | -0.1590 | 0.8743 | -3.4367 | 1.4888 | 19.4493 | 0.0% |
-| `backbone.features.4.1.block.3.0.weight` | `weight` | `[80, 480, 1, 1]` | `float32` | `38,400` | -0.0000 | 0.0804 | -0.6850 | 0.4344 | 15.7484 | 0.0% |
-| `backbone.features.4.1.block.3.1.weight` | `weight` | `[80]` | `float32` | `80` | 2.0204 | 0.7243 | 0.9119 | 5.0366 | 19.1835 | 0.0% |
-| `backbone.features.4.1.block.3.1.bias` | `bias` | `[80]` | `float32` | `80` | -0.0744 | 0.7731 | -2.8988 | 1.4496 | 6.9032 | 0.0% |
-| `backbone.features.4.1.block.3.1.running_mean` | `running_mean` | `[80]` | `float32` | `80` | -0.0253 | 0.2347 | -0.6032 | 0.6763 | 2.0983 | 0.0% |
-| `backbone.features.4.1.block.3.1.running_var` | `running_var` | `[80]` | `float32` | `80` | 0.1265 | 0.0339 | 0.0801 | 0.2914 | 1.1708 | 0.0% |
-| `backbone.features.4.1.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.4.2.block.0.0.weight` | `weight` | `[480, 80, 1, 1]` | `float32` | `38,400` | 0.0003 | 0.0860 | -0.5421 | 0.6186 | 16.8487 | 0.0% |
-| `backbone.features.4.2.block.0.1.weight` | `weight` | `[480]` | `float32` | `480` | 0.9319 | 0.6204 | -1.0686 | 2.7678 | 24.5189 | 0.0% |
-| `backbone.features.4.2.block.0.1.bias` | `bias` | `[480]` | `float32` | `480` | -0.0096 | 1.1316 | -6.2755 | 3.5334 | 24.7676 | 0.0% |
-| `backbone.features.4.2.block.0.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | -0.3056 | 0.6166 | -2.4131 | 1.7977 | 15.0639 | 0.0% |
-| `backbone.features.4.2.block.0.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 31.0997 | 16.0930 | 5.2262 | 104.8912 | 767.0097 | 0.0% |
-| `backbone.features.4.2.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.4.2.block.1.0.weight` | `weight` | `[480, 1, 3, 3]` | `float32` | `4,320` | -0.0044 | 0.1239 | -0.6164 | 0.6015 | 8.1492 | 0.0% |
-| `backbone.features.4.2.block.1.1.weight` | `weight` | `[480]` | `float32` | `480` | 1.3070 | 0.7126 | 0.1754 | 5.5855 | 32.6077 | 0.0% |
-| `backbone.features.4.2.block.1.1.bias` | `bias` | `[480]` | `float32` | `480` | -0.6966 | 0.9420 | -3.7568 | 1.1713 | 25.6512 | 0.0% |
-| `backbone.features.4.2.block.1.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | -0.0942 | 0.3214 | -1.4779 | 2.4432 | 7.3309 | 0.0% |
-| `backbone.features.4.2.block.1.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 0.0752 | 0.1379 | 0.0001 | 1.3561 | 3.4390 | 0.0% |
-| `backbone.features.4.2.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.4.2.block.2.fc1.weight` | `weight` | `[20, 480, 1, 1]` | `float32` | `9,600` | 0.0024 | 0.0935 | -1.3250 | 1.3150 | 9.1650 | 0.0% |
-| `backbone.features.4.2.block.2.fc1.bias` | `bias` | `[20]` | `float32` | `20` | 0.9039 | 0.4453 | 0.0137 | 2.0514 | 4.4842 | 0.0% |
-| `backbone.features.4.2.block.2.fc2.weight` | `weight` | `[480, 20, 1, 1]` | `float32` | `9,600` | -0.0118 | 0.1101 | -0.8094 | 1.1358 | 10.8473 | 0.0% |
-| `backbone.features.4.2.block.2.fc2.bias` | `bias` | `[480]` | `float32` | `480` | -0.3272 | 0.9567 | -3.9414 | 1.5598 | 22.1303 | 0.0% |
-| `backbone.features.4.2.block.3.0.weight` | `weight` | `[80, 480, 1, 1]` | `float32` | `38,400` | -0.0009 | 0.0770 | -0.4720 | 0.5017 | 15.0916 | 0.0% |
-| `backbone.features.4.2.block.3.1.weight` | `weight` | `[80]` | `float32` | `80` | 1.8412 | 0.6084 | 0.8351 | 4.4764 | 17.3329 | 0.0% |
-| `backbone.features.4.2.block.3.1.bias` | `bias` | `[80]` | `float32` | `80` | -0.0837 | 0.6566 | -2.0247 | 1.5289 | 5.8838 | 0.0% |
-| `backbone.features.4.2.block.3.1.running_mean` | `running_mean` | `[80]` | `float32` | `80` | -0.0109 | 0.1748 | -0.3621 | 0.4401 | 1.5568 | 0.0% |
-| `backbone.features.4.2.block.3.1.running_var` | `running_var` | `[80]` | `float32` | `80` | 0.0679 | 0.0194 | 0.0406 | 0.1407 | 0.6316 | 0.0% |
-| `backbone.features.4.2.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.5.0.block.0.0.weight` | `weight` | `[480, 80, 1, 1]` | `float32` | `38,400` | 0.0032 | 0.1189 | -0.7900 | 0.8905 | 23.3146 | 0.0% |
-| `backbone.features.5.0.block.0.1.weight` | `weight` | `[480]` | `float32` | `480` | 1.0678 | 0.8368 | -1.1515 | 4.6606 | 29.7099 | 0.0% |
-| `backbone.features.5.0.block.0.1.bias` | `bias` | `[480]` | `float32` | `480` | -0.0040 | 1.0040 | -3.9339 | 6.2906 | 21.9733 | 0.0% |
-| `backbone.features.5.0.block.0.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | -0.8840 | 1.1018 | -5.5732 | 3.1565 | 30.9286 | 0.0% |
-| `backbone.features.5.0.block.0.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 69.5074 | 30.4165 | 17.0981 | 223.5865 | 1661.9758 | 0.0% |
-| `backbone.features.5.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.5.0.block.1.0.weight` | `weight` | `[480, 1, 5, 5]` | `float32` | `12,000` | -0.0103 | 0.1491 | -1.2047 | 1.2285 | 16.3745 | 0.0% |
-| `backbone.features.5.0.block.1.1.weight` | `weight` | `[480]` | `float32` | `480` | 1.1495 | 0.5926 | 0.1891 | 4.6995 | 28.3269 | 0.0% |
-| `backbone.features.5.0.block.1.1.bias` | `bias` | `[480]` | `float32` | `480` | 0.0180 | 0.7860 | -4.4363 | 1.8757 | 17.2064 | 0.0% |
-| `backbone.features.5.0.block.1.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | -0.2386 | 1.0644 | -20.1309 | 1.9926 | 23.8758 | 0.0% |
-| `backbone.features.5.0.block.1.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 0.4511 | 1.6310 | 0.0002 | 33.3492 | 37.0381 | 0.0% |
-| `backbone.features.5.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.5.0.block.2.fc1.weight` | `weight` | `[20, 480, 1, 1]` | `float32` | `9,600` | -0.0000 | 0.1069 | -1.1264 | 1.3059 | 10.4726 | 0.0% |
-| `backbone.features.5.0.block.2.fc1.bias` | `bias` | `[20]` | `float32` | `20` | 0.9902 | 0.7638 | -1.0767 | 2.0451 | 5.5402 | 0.0% |
-| `backbone.features.5.0.block.2.fc2.weight` | `weight` | `[480, 20, 1, 1]` | `float32` | `9,600` | -0.0111 | 0.1121 | -1.1845 | 1.2059 | 11.0406 | 0.0% |
-| `backbone.features.5.0.block.2.fc2.bias` | `bias` | `[480]` | `float32` | `480` | 0.9953 | 1.1541 | -3.3463 | 3.6315 | 33.3702 | 0.0% |
-| `backbone.features.5.0.block.3.0.weight` | `weight` | `[112, 480, 1, 1]` | `float32` | `53,760` | 0.0001 | 0.1075 | -0.7927 | 0.9153 | 24.9306 | 0.0% |
-| `backbone.features.5.0.block.3.1.weight` | `weight` | `[112]` | `float32` | `112` | 4.9926 | 0.7824 | 3.6751 | 7.2299 | 53.4758 | 0.0% |
-| `backbone.features.5.0.block.3.1.bias` | `bias` | `[112]` | `float32` | `112` | 0.0013 | 0.0140 | -0.0426 | 0.0376 | 0.1480 | 0.0% |
-| `backbone.features.5.0.block.3.1.running_mean` | `running_mean` | `[112]` | `float32` | `112` | 0.0531 | 1.0961 | -2.2634 | 3.5121 | 11.5619 | 0.0% |
-| `backbone.features.5.0.block.3.1.running_var` | `running_var` | `[112]` | `float32` | `112` | 1.7626 | 1.4523 | 0.6313 | 8.5318 | 24.1262 | 0.0% |
-| `backbone.features.5.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.5.1.block.0.0.weight` | `weight` | `[672, 112, 1, 1]` | `float32` | `75,264` | -0.0004 | 0.0733 | -0.4204 | 0.5162 | 20.1059 | 0.0% |
-| `backbone.features.5.1.block.0.1.weight` | `weight` | `[672]` | `float32` | `672` | 0.9970 | 0.5770 | -1.3967 | 2.6180 | 29.8562 | 0.0% |
-| `backbone.features.5.1.block.0.1.bias` | `bias` | `[672]` | `float32` | `672` | -0.3887 | 0.8460 | -2.9317 | 2.6984 | 24.1201 | 0.0% |
-| `backbone.features.5.1.block.0.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | 0.0008 | 0.0114 | -0.0422 | 0.0355 | 0.2960 | 0.0% |
-| `backbone.features.5.1.block.0.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 23.5068 | 8.6884 | 8.8306 | 70.1820 | 649.5988 | 0.0% |
-| `backbone.features.5.1.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.5.1.block.1.0.weight` | `weight` | `[672, 1, 5, 5]` | `float32` | `16,800` | 0.0027 | 0.0855 | -0.6520 | 0.7390 | 11.0856 | 0.0% |
-| `backbone.features.5.1.block.1.1.weight` | `weight` | `[672]` | `float32` | `672` | 1.4899 | 0.5680 | 0.3429 | 3.5518 | 41.3298 | 0.0% |
-| `backbone.features.5.1.block.1.1.bias` | `bias` | `[672]` | `float32` | `672` | -0.6838 | 0.8793 | -4.1211 | 0.9792 | 28.8613 | 0.0% |
-| `backbone.features.5.1.block.1.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | -0.0801 | 0.2782 | -3.9446 | 1.0215 | 7.4995 | 0.0% |
-| `backbone.features.5.1.block.1.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 0.0827 | 0.1284 | 0.0001 | 0.9434 | 3.9573 | 0.0% |
-| `backbone.features.5.1.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.5.1.block.2.fc1.weight` | `weight` | `[28, 672, 1, 1]` | `float32` | `18,816` | 0.0014 | 0.0810 | -0.8249 | 0.9092 | 11.1123 | 0.0% |
-| `backbone.features.5.1.block.2.fc1.bias` | `bias` | `[28]` | `float32` | `28` | 0.9108 | 0.3559 | 0.2394 | 1.5938 | 5.1620 | 0.0% |
-| `backbone.features.5.1.block.2.fc2.weight` | `weight` | `[672, 28, 1, 1]` | `float32` | `18,816` | -0.0143 | 0.0919 | -0.9104 | 1.0573 | 12.7632 | 0.0% |
-| `backbone.features.5.1.block.2.fc2.bias` | `bias` | `[672]` | `float32` | `672` | -0.1888 | 0.7805 | -2.5806 | 1.8791 | 20.8017 | 0.0% |
-| `backbone.features.5.1.block.3.0.weight` | `weight` | `[112, 672, 1, 1]` | `float32` | `75,264` | 0.0003 | 0.0685 | -0.3905 | 0.3985 | 18.7797 | 0.0% |
-| `backbone.features.5.1.block.3.1.weight` | `weight` | `[112]` | `float32` | `112` | 1.8397 | 0.7731 | 0.7094 | 4.9808 | 21.1051 | 0.0% |
-| `backbone.features.5.1.block.3.1.bias` | `bias` | `[112]` | `float32` | `112` | -0.0359 | 0.5101 | -1.6700 | 1.4878 | 5.3873 | 0.0% |
-| `backbone.features.5.1.block.3.1.running_mean` | `running_mean` | `[112]` | `float32` | `112` | 0.0007 | 0.1868 | -0.7042 | 0.5815 | 1.9680 | 0.0% |
-| `backbone.features.5.1.block.3.1.running_var` | `running_var` | `[112]` | `float32` | `112` | 0.1659 | 0.0560 | 0.0889 | 0.5355 | 1.8524 | 0.0% |
-| `backbone.features.5.1.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.5.2.block.0.0.weight` | `weight` | `[672, 112, 1, 1]` | `float32` | `75,264` | -0.0002 | 0.0722 | -0.4687 | 0.4450 | 19.8201 | 0.0% |
-| `backbone.features.5.2.block.0.1.weight` | `weight` | `[672]` | `float32` | `672` | 1.0383 | 0.5464 | -1.2063 | 2.7343 | 30.4104 | 0.0% |
-| `backbone.features.5.2.block.0.1.bias` | `bias` | `[672]` | `float32` | `672` | -0.4822 | 0.8980 | -3.5979 | 2.0673 | 26.4061 | 0.0% |
-| `backbone.features.5.2.block.0.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | -0.3806 | 0.4456 | -1.7451 | 2.9379 | 15.1849 | 0.0% |
-| `backbone.features.5.2.block.0.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 25.6932 | 9.1938 | 9.3992 | 70.9837 | 707.3405 | 0.0% |
-| `backbone.features.5.2.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.5.2.block.1.0.weight` | `weight` | `[672, 1, 5, 5]` | `float32` | `16,800` | 0.0024 | 0.0838 | -0.6549 | 0.6980 | 10.8596 | 0.0% |
-| `backbone.features.5.2.block.1.1.weight` | `weight` | `[672]` | `float32` | `672` | 1.4856 | 0.5930 | 0.2452 | 4.0790 | 41.4616 | 0.0% |
-| `backbone.features.5.2.block.1.1.bias` | `bias` | `[672]` | `float32` | `672` | -0.7989 | 0.9173 | -5.7794 | 1.1390 | 31.5198 | 0.0% |
-| `backbone.features.5.2.block.1.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | -0.0864 | 0.2383 | -1.4696 | 1.5641 | 6.5674 | 0.0% |
-| `backbone.features.5.2.block.1.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 0.0821 | 0.1530 | 0.0001 | 1.5631 | 4.4982 | 0.0% |
-| `backbone.features.5.2.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.5.2.block.2.fc1.weight` | `weight` | `[28, 672, 1, 1]` | `float32` | `18,816` | 0.0020 | 0.0778 | -0.7412 | 0.8569 | 10.6803 | 0.0% |
-| `backbone.features.5.2.block.2.fc1.bias` | `bias` | `[28]` | `float32` | `28` | 0.7144 | 0.3021 | 0.2154 | 1.6204 | 4.0930 | 0.0% |
-| `backbone.features.5.2.block.2.fc2.weight` | `weight` | `[672, 28, 1, 1]` | `float32` | `18,816` | -0.0162 | 0.0887 | -0.7839 | 0.8611 | 12.3685 | 0.0% |
-| `backbone.features.5.2.block.2.fc2.bias` | `bias` | `[672]` | `float32` | `672` | -0.3799 | 0.6781 | -3.1381 | 1.4941 | 20.1380 | 0.0% |
-| `backbone.features.5.2.block.3.0.weight` | `weight` | `[112, 672, 1, 1]` | `float32` | `75,264` | 0.0002 | 0.0660 | -0.4113 | 0.3836 | 18.1199 | 0.0% |
-| `backbone.features.5.2.block.3.1.weight` | `weight` | `[112]` | `float32` | `112` | 1.6496 | 0.6606 | 0.4270 | 3.9442 | 18.7941 | 0.0% |
-| `backbone.features.5.2.block.3.1.bias` | `bias` | `[112]` | `float32` | `112` | -0.0066 | 0.3486 | -1.2769 | 1.0717 | 3.6730 | 0.0% |
-| `backbone.features.5.2.block.3.1.running_mean` | `running_mean` | `[112]` | `float32` | `112` | 0.0014 | 0.1500 | -0.3929 | 0.2948 | 1.5800 | 0.0% |
-| `backbone.features.5.2.block.3.1.running_var` | `running_var` | `[112]` | `float32` | `112` | 0.0983 | 0.0398 | 0.0549 | 0.3786 | 1.1215 | 0.0% |
-| `backbone.features.5.2.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.0.block.0.0.weight` | `weight` | `[672, 112, 1, 1]` | `float32` | `75,264` | -0.0010 | 0.1062 | -0.7654 | 0.7896 | 29.1347 | 0.0% |
-| `backbone.features.6.0.block.0.1.weight` | `weight` | `[672]` | `float32` | `672` | 0.9158 | 0.5217 | -0.8164 | 4.7683 | 27.3181 | 0.0% |
-| `backbone.features.6.0.block.0.1.bias` | `bias` | `[672]` | `float32` | `672` | -1.0466 | 0.8112 | -3.2637 | 4.3556 | 34.3177 | 0.0% |
-| `backbone.features.6.0.block.0.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | -0.8019 | 0.7013 | -3.2256 | 1.5050 | 27.6066 | 0.0% |
-| `backbone.features.6.0.block.0.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 61.4789 | 21.7053 | 14.5249 | 167.9312 | 1689.9854 | 0.0% |
-| `backbone.features.6.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.0.block.1.0.weight` | `weight` | `[672, 1, 5, 5]` | `float32` | `16,800` | 0.0079 | 0.1024 | -0.4267 | 0.3488 | 13.3174 | 0.0% |
-| `backbone.features.6.0.block.1.1.weight` | `weight` | `[672]` | `float32` | `672` | 0.9577 | 0.4987 | 0.4593 | 6.4009 | 27.9871 | 0.0% |
-| `backbone.features.6.0.block.1.1.bias` | `bias` | `[672]` | `float32` | `672` | 1.2555 | 1.2605 | -3.0836 | 4.3363 | 46.1020 | 0.0% |
-| `backbone.features.6.0.block.1.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | -0.2453 | 0.6254 | -13.1589 | 0.3674 | 17.4035 | 0.0% |
-| `backbone.features.6.0.block.1.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 0.1044 | 0.3772 | 0.0001 | 7.1216 | 10.1398 | 0.0% |
-| `backbone.features.6.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.0.block.2.fc1.weight` | `weight` | `[28, 672, 1, 1]` | `float32` | `18,816` | -0.0037 | 0.0340 | -1.0525 | 0.9163 | 4.6875 | 0.0% |
-| `backbone.features.6.0.block.2.fc1.bias` | `bias` | `[28]` | `float32` | `28` | 0.7962 | 0.8549 | -1.6578 | 2.2678 | 6.1222 | 0.0% |
-| `backbone.features.6.0.block.2.fc2.weight` | `weight` | `[672, 28, 1, 1]` | `float32` | `18,816` | 0.0065 | 0.0390 | -0.6442 | 0.6067 | 5.4293 | 0.0% |
-| `backbone.features.6.0.block.2.fc2.bias` | `bias` | `[672]` | `float32` | `672` | 1.6941 | 0.6748 | -2.0329 | 3.2093 | 47.2678 | 0.0% |
-| `backbone.features.6.0.block.3.0.weight` | `weight` | `[192, 672, 1, 1]` | `float32` | `129,024` | -0.0001 | 0.0953 | -0.8523 | 0.6629 | 34.2437 | 0.0% |
-| `backbone.features.6.0.block.3.1.weight` | `weight` | `[192]` | `float32` | `192` | 4.2952 | 0.5863 | 3.3796 | 6.8801 | 60.0647 | 0.0% |
-| `backbone.features.6.0.block.3.1.bias` | `bias` | `[192]` | `float32` | `192` | 0.0017 | 0.0118 | -0.0257 | 0.0272 | 0.1641 | 0.0% |
-| `backbone.features.6.0.block.3.1.running_mean` | `running_mean` | `[192]` | `float32` | `192` | 0.0962 | 3.1561 | -7.2742 | 6.8268 | 43.6387 | 0.0% |
-| `backbone.features.6.0.block.3.1.running_var` | `running_var` | `[192]` | `float32` | `192` | 3.1807 | 2.3439 | 1.2768 | 19.2861 | 54.6969 | 0.0% |
-| `backbone.features.6.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.1.block.0.0.weight` | `weight` | `[1152, 192, 1, 1]` | `float32` | `221,184` | 0.0004 | 0.0594 | -0.3487 | 0.3816 | 27.9300 | 0.0% |
-| `backbone.features.6.1.block.0.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 0.8310 | 0.5371 | -0.2911 | 2.6268 | 33.5802 | 0.0% |
-| `backbone.features.6.1.block.0.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.4950 | 0.7937 | -3.3009 | 2.0357 | 31.7397 | 0.0% |
-| `backbone.features.6.1.block.0.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.0009 | 0.0096 | -0.0295 | 0.0243 | 0.3280 | 0.0% |
-| `backbone.features.6.1.block.0.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 17.3813 | 4.5029 | 7.3491 | 44.7826 | 609.4001 | 0.0% |
-| `backbone.features.6.1.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.1.block.1.0.weight` | `weight` | `[1152, 1, 5, 5]` | `float32` | `28,800` | 0.0039 | 0.0680 | -0.5924 | 0.5877 | 11.5535 | 0.0% |
-| `backbone.features.6.1.block.1.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 1.6280 | 0.4530 | 0.4664 | 3.5476 | 57.3521 | 0.0% |
-| `backbone.features.6.1.block.1.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.8938 | 0.8148 | -4.5061 | 1.0438 | 41.0420 | 0.0% |
-| `backbone.features.6.1.block.1.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.0619 | 0.1255 | -1.0991 | 0.7158 | 4.7478 | 0.0% |
-| `backbone.features.6.1.block.1.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 0.0285 | 0.0675 | 0.0001 | 1.2927 | 2.4860 | 0.0% |
-| `backbone.features.6.1.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.1.block.2.fc1.weight` | `weight` | `[48, 1152, 1, 1]` | `float32` | `55,296` | 0.0004 | 0.0684 | -0.5164 | 0.6518 | 16.0885 | 0.0% |
-| `backbone.features.6.1.block.2.fc1.bias` | `bias` | `[48]` | `float32` | `48` | 0.2080 | 0.3706 | -0.5737 | 1.0937 | 2.9207 | 0.0% |
-| `backbone.features.6.1.block.2.fc2.weight` | `weight` | `[1152, 48, 1, 1]` | `float32` | `55,296` | -0.0173 | 0.0782 | -0.5425 | 0.6772 | 18.8400 | 0.0% |
-| `backbone.features.6.1.block.2.fc2.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.3393 | 0.5553 | -3.1344 | 1.1547 | 22.0800 | 0.0% |
-| `backbone.features.6.1.block.3.0.weight` | `weight` | `[192, 1152, 1, 1]` | `float32` | `221,184` | -0.0000 | 0.0566 | -0.3318 | 0.4310 | 26.6299 | 0.0% |
-| `backbone.features.6.1.block.3.1.weight` | `weight` | `[192]` | `float32` | `192` | 1.7100 | 0.5442 | 0.8482 | 4.7782 | 24.8601 | 0.0% |
-| `backbone.features.6.1.block.3.1.bias` | `bias` | `[192]` | `float32` | `192` | -0.0179 | 0.4718 | -1.3139 | 2.6199 | 6.5247 | 0.0% |
-| `backbone.features.6.1.block.3.1.running_mean` | `running_mean` | `[192]` | `float32` | `192` | -0.0118 | 0.1681 | -0.5607 | 0.6307 | 2.3293 | 0.0% |
-| `backbone.features.6.1.block.3.1.running_var` | `running_var` | `[192]` | `float32` | `192` | 0.2092 | 0.0741 | 0.1306 | 0.7472 | 3.0744 | 0.0% |
-| `backbone.features.6.1.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.2.block.0.0.weight` | `weight` | `[1152, 192, 1, 1]` | `float32` | `221,184` | 0.0004 | 0.0593 | -0.3592 | 0.3678 | 27.9129 | 0.0% |
-| `backbone.features.6.2.block.0.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 0.9292 | 0.4774 | -0.5363 | 3.1108 | 35.4544 | 0.0% |
-| `backbone.features.6.2.block.0.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.7626 | 0.8918 | -3.2488 | 2.2867 | 39.8159 | 0.0% |
-| `backbone.features.6.2.block.0.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.5391 | 0.4858 | -2.0957 | 1.6030 | 24.6256 | 0.0% |
-| `backbone.features.6.2.block.0.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 21.2000 | 6.0675 | 8.2132 | 75.1575 | 748.4164 | 0.0% |
-| `backbone.features.6.2.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.2.block.1.0.weight` | `weight` | `[1152, 1, 5, 5]` | `float32` | `28,800` | 0.0088 | 0.0637 | -0.6011 | 0.5350 | 10.9148 | 0.0% |
-| `backbone.features.6.2.block.1.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 1.5829 | 0.4451 | 0.2732 | 3.2070 | 55.8075 | 0.0% |
-| `backbone.features.6.2.block.1.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.8877 | 0.7951 | -3.5511 | 1.1800 | 40.4395 | 0.0% |
-| `backbone.features.6.2.block.1.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.0600 | 0.1200 | -1.0537 | 0.8641 | 4.5530 | 0.0% |
-| `backbone.features.6.2.block.1.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 0.0288 | 0.1185 | 0.0001 | 3.2228 | 4.1373 | 0.0% |
-| `backbone.features.6.2.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.2.block.2.fc1.weight` | `weight` | `[48, 1152, 1, 1]` | `float32` | `55,296` | 0.0005 | 0.0676 | -0.4748 | 0.6516 | 15.8954 | 0.0% |
-| `backbone.features.6.2.block.2.fc1.bias` | `bias` | `[48]` | `float32` | `48` | 0.3426 | 0.4520 | -0.6766 | 1.7286 | 3.9035 | 0.0% |
-| `backbone.features.6.2.block.2.fc2.weight` | `weight` | `[1152, 48, 1, 1]` | `float32` | `55,296` | -0.0193 | 0.0769 | -0.7663 | 0.8125 | 18.6460 | 0.0% |
-| `backbone.features.6.2.block.2.fc2.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.3865 | 0.5057 | -2.2123 | 1.6353 | 21.5971 | 0.0% |
-| `backbone.features.6.2.block.3.0.weight` | `weight` | `[192, 1152, 1, 1]` | `float32` | `221,184` | 0.0001 | 0.0543 | -0.3998 | 0.4023 | 25.5205 | 0.0% |
-| `backbone.features.6.2.block.3.1.weight` | `weight` | `[192]` | `float32` | `192` | 1.6432 | 0.4799 | 0.8034 | 4.1125 | 23.7154 | 0.0% |
-| `backbone.features.6.2.block.3.1.bias` | `bias` | `[192]` | `float32` | `192` | -0.0073 | 0.4597 | -1.1144 | 2.3763 | 6.3535 | 0.0% |
-| `backbone.features.6.2.block.3.1.running_mean` | `running_mean` | `[192]` | `float32` | `192` | -0.0143 | 0.1422 | -0.3303 | 0.4284 | 1.9746 | 0.0% |
-| `backbone.features.6.2.block.3.1.running_var` | `running_var` | `[192]` | `float32` | `192` | 0.1417 | 0.0472 | 0.0911 | 0.5463 | 2.0695 | 0.0% |
-| `backbone.features.6.2.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.3.block.0.0.weight` | `weight` | `[1152, 192, 1, 1]` | `float32` | `221,184` | 0.0003 | 0.0605 | -0.4077 | 0.3666 | 28.4415 | 0.0% |
-| `backbone.features.6.3.block.0.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 1.0069 | 0.4516 | -0.4003 | 2.9896 | 37.4523 | 0.0% |
-| `backbone.features.6.3.block.0.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.9984 | 0.9241 | -3.7086 | 2.1868 | 46.1669 | 0.0% |
-| `backbone.features.6.3.block.0.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -1.2053 | 1.0057 | -4.4891 | 7.7393 | 53.2707 | 0.0% |
-| `backbone.features.6.3.block.0.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 25.9767 | 7.1610 | 11.1142 | 91.4555 | 914.5381 | 0.0% |
-| `backbone.features.6.3.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.3.block.1.0.weight` | `weight` | `[1152, 1, 5, 5]` | `float32` | `28,800` | 0.0130 | 0.0584 | -0.7240 | 0.5930 | 10.1566 | 0.0% |
-| `backbone.features.6.3.block.1.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 1.4954 | 0.4397 | 0.2706 | 3.2731 | 52.9014 | 0.0% |
-| `backbone.features.6.3.block.1.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.8514 | 0.8009 | -3.7268 | 1.2729 | 39.6672 | 0.0% |
-| `backbone.features.6.3.block.1.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.0645 | 0.1137 | -1.5543 | 0.4709 | 4.4351 | 0.0% |
-| `backbone.features.6.3.block.1.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 0.0215 | 0.0682 | 0.0001 | 1.0720 | 2.4254 | 0.0% |
-| `backbone.features.6.3.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.6.3.block.2.fc1.weight` | `weight` | `[48, 1152, 1, 1]` | `float32` | `55,296` | 0.0006 | 0.0684 | -0.4383 | 0.5694 | 16.0833 | 0.0% |
-| `backbone.features.6.3.block.2.fc1.bias` | `bias` | `[48]` | `float32` | `48` | 0.3743 | 0.6049 | -0.4504 | 2.1357 | 4.8913 | 0.0% |
-| `backbone.features.6.3.block.2.fc2.weight` | `weight` | `[1152, 48, 1, 1]` | `float32` | `55,296` | -0.0214 | 0.0773 | -0.5596 | 0.4565 | 18.8616 | 0.0% |
-| `backbone.features.6.3.block.2.fc2.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.4453 | 0.4926 | -2.1682 | 1.6300 | 22.5329 | 0.0% |
-| `backbone.features.6.3.block.3.0.weight` | `weight` | `[192, 1152, 1, 1]` | `float32` | `221,184` | 0.0002 | 0.0529 | -0.3506 | 0.3787 | 24.8716 | 0.0% |
-| `backbone.features.6.3.block.3.1.weight` | `weight` | `[192]` | `float32` | `192` | 1.6731 | 0.4072 | 0.8747 | 3.5317 | 23.8567 | 0.0% |
-| `backbone.features.6.3.block.3.1.bias` | `bias` | `[192]` | `float32` | `192` | 0.0158 | 0.3757 | -0.8995 | 1.9829 | 5.1970 | 0.0% |
-| `backbone.features.6.3.block.3.1.running_mean` | `running_mean` | `[192]` | `float32` | `192` | 0.0084 | 0.1475 | -0.3375 | 0.7827 | 2.0413 | 0.0% |
-| `backbone.features.6.3.block.3.1.running_var` | `running_var` | `[192]` | `float32` | `192` | 0.0971 | 0.0325 | 0.0620 | 0.4145 | 1.4186 | 0.0% |
-| `backbone.features.6.3.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.7.0.block.0.0.weight` | `weight` | `[1152, 192, 1, 1]` | `float32` | `221,184` | -0.0004 | 0.0813 | -0.5265 | 0.6284 | 38.2121 | 0.0% |
-| `backbone.features.7.0.block.0.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 0.3440 | 0.5884 | -1.2073 | 2.9410 | 23.1265 | 0.0% |
-| `backbone.features.7.0.block.0.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.3783 | 0.9018 | -5.0886 | 3.5262 | 33.1794 | 0.0% |
-| `backbone.features.7.0.block.0.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.7581 | 2.6709 | -9.5078 | 9.9755 | 94.1973 | 0.0% |
-| `backbone.features.7.0.block.0.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 53.1113 | 14.6663 | 16.2338 | 117.5692 | 1870.0673 | 0.0% |
-| `backbone.features.7.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.7.0.block.1.0.weight` | `weight` | `[1152, 1, 3, 3]` | `float32` | `10,368` | 0.0196 | 0.0915 | -0.5541 | 0.4444 | 9.5260 | 0.0% |
-| `backbone.features.7.0.block.1.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 1.5312 | 0.5411 | 0.4284 | 4.2047 | 55.1186 | 0.0% |
-| `backbone.features.7.0.block.1.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -1.0125 | 1.3075 | -7.8860 | 1.3031 | 56.1132 | 0.0% |
-| `backbone.features.7.0.block.1.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.1518 | 0.2945 | -3.0518 | 0.6737 | 11.2412 | 0.0% |
-| `backbone.features.7.0.block.1.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 0.0180 | 0.0669 | 0.0000 | 1.1343 | 2.3491 | 0.0% |
-| `backbone.features.7.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.7.0.block.2.fc1.weight` | `weight` | `[48, 1152, 1, 1]` | `float32` | `55,296` | -0.0023 | 0.1008 | -0.6962 | 1.1748 | 23.7059 | 0.0% |
-| `backbone.features.7.0.block.2.fc1.bias` | `bias` | `[48]` | `float32` | `48` | -0.7818 | 0.7549 | -2.2491 | 2.6154 | 7.4914 | 0.0% |
-| `backbone.features.7.0.block.2.fc2.weight` | `weight` | `[1152, 48, 1, 1]` | `float32` | `55,296` | -0.0322 | 0.0991 | -0.7636 | 0.9640 | 24.4965 | 0.0% |
-| `backbone.features.7.0.block.2.fc2.bias` | `bias` | `[1152]` | `float32` | `1,152` | 0.8804 | 0.7620 | -6.6537 | 5.7919 | 39.5128 | 0.0% |
-| `backbone.features.7.0.block.3.0.weight` | `weight` | `[320, 1152, 1, 1]` | `float32` | `368,640` | -0.0003 | 0.0665 | -0.3906 | 0.3548 | 40.3768 | 0.0% |
-| `backbone.features.7.0.block.3.1.weight` | `weight` | `[320]` | `float32` | `320` | 2.5830 | 0.0931 | 2.2495 | 2.9427 | 46.2368 | 0.0% |
-| `backbone.features.7.0.block.3.1.bias` | `bias` | `[320]` | `float32` | `320` | 0.0003 | 0.0092 | -0.0246 | 0.0257 | 0.1649 | 0.0% |
-| `backbone.features.7.0.block.3.1.running_mean` | `running_mean` | `[320]` | `float32` | `320` | 0.0044 | 0.3483 | -0.9125 | 0.9272 | 6.2214 | 0.0% |
-| `backbone.features.7.0.block.3.1.running_var` | `running_var` | `[320]` | `float32` | `320` | 0.8920 | 0.2425 | 0.5452 | 2.1943 | 16.5341 | 0.0% |
-| `backbone.features.7.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.features.8.0.weight` | `weight` | `[1280, 320, 1, 1]` | `float32` | `409,600` | 0.0007 | 0.0625 | -0.2792 | 0.2856 | 39.9825 | 0.0% |
-| `backbone.features.8.1.weight` | `weight` | `[1280]` | `float32` | `1,280` | 2.6201 | 0.2543 | 1.7653 | 3.3988 | 94.1803 | 0.0% |
-| `backbone.features.8.1.bias` | `bias` | `[1280]` | `float32` | `1,280` | -2.1729 | 0.4547 | -4.1898 | -0.8364 | 79.4216 | 0.0% |
-| `backbone.features.8.1.running_mean` | `running_mean` | `[1280]` | `float32` | `1,280` | -0.0048 | 0.0104 | -0.0379 | 0.0331 | 0.4108 | 0.0% |
-| `backbone.features.8.1.running_var` | `running_var` | `[1280]` | `float32` | `1,280` | 13.0223 | 3.4786 | 4.5679 | 29.2780 | 482.2228 | 0.0% |
-| `backbone.features.8.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 705240.0000 | 0.0000 | 705240.0000 | 705240.0000 | 705240.0000 | 0.0% |
-| `backbone.classifier.1.weight` | `weight` | `[6, 1280]` | `float32` | `7,680` | -0.0014 | 0.0199 | -0.0642 | 0.0487 | 1.7462 | 0.0% |
-| `backbone.classifier.1.bias` | `bias` | `[6]` | `float32` | `6` | 0.0098 | 0.0170 | -0.0208 | 0.0224 | 0.0449 | 0.0% |
+| `backbone.features.0.0.weight` | `weight` | `[32, 3, 3, 3]` | `float32` | `864` | -0.0021 | 0.4746 | -2.5309 | 2.3636 | 13.9418 | 0.0% |
+| `backbone.features.0.1.weight` | `weight` | `[32]` | `float32` | `32` | 2.5125 | 2.3951 | -0.4982 | 10.8269 | 19.4896 | 0.0% |
+| `backbone.features.0.1.bias` | `bias` | `[32]` | `float32` | `32` | 1.2928 | 5.1212 | -13.1316 | 10.7475 | 29.4366 | 0.0% |
+| `backbone.features.0.1.running_mean` | `running_mean` | `[32]` | `float32` | `32` | 0.0595 | 0.5916 | -1.4469 | 1.6587 | 3.3110 | 0.0% |
+| `backbone.features.0.1.running_var` | `running_var` | `[32]` | `float32` | `32` | 8.1429 | 9.6238 | 0.2889 | 45.7774 | 70.6607 | 0.0% |
+| `backbone.features.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.1.0.block.0.0.weight` | `weight` | `[32, 1, 3, 3]` | `float32` | `288` | -0.0146 | 0.6986 | -2.4619 | 3.6379 | 11.8370 | 0.0% |
+| `backbone.features.1.0.block.0.1.weight` | `weight` | `[32]` | `float32` | `32` | 2.0563 | 1.8280 | -2.2514 | 6.4555 | 15.4560 | 0.0% |
+| `backbone.features.1.0.block.0.1.bias` | `bias` | `[32]` | `float32` | `32` | 2.2874 | 3.4721 | -2.4676 | 9.8878 | 23.2627 | 0.0% |
+| `backbone.features.1.0.block.0.1.running_mean` | `running_mean` | `[32]` | `float32` | `32` | -0.4639 | 1.7342 | -6.1734 | 2.9588 | 10.0058 | 0.0% |
+| `backbone.features.1.0.block.0.1.running_var` | `running_var` | `[32]` | `float32` | `32` | 16.9960 | 48.2551 | 0.0023 | 210.4530 | 285.3575 | 0.0% |
+| `backbone.features.1.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.1.0.block.1.fc1.weight` | `weight` | `[8, 32, 1, 1]` | `float32` | `256` | -0.0443 | 0.2052 | -1.1131 | 0.6949 | 3.3528 | 0.0% |
+| `backbone.features.1.0.block.1.fc1.bias` | `bias` | `[8]` | `float32` | `8` | -1.1869 | 0.5576 | -1.8091 | -0.1342 | 3.6670 | 0.0% |
+| `backbone.features.1.0.block.1.fc2.weight` | `weight` | `[32, 8, 1, 1]` | `float32` | `256` | -0.0358 | 0.2501 | -1.1890 | 0.6831 | 4.0345 | 0.0% |
+| `backbone.features.1.0.block.1.fc2.bias` | `bias` | `[32]` | `float32` | `32` | 0.7558 | 1.7870 | -2.1253 | 4.2527 | 10.8296 | 0.0% |
+| `backbone.features.1.0.block.2.0.weight` | `weight` | `[16, 32, 1, 1]` | `float32` | `512` | 0.0230 | 0.3998 | -1.2558 | 1.8483 | 9.0519 | 0.0% |
+| `backbone.features.1.0.block.2.1.weight` | `weight` | `[16]` | `float32` | `16` | 6.3423 | 0.6585 | 4.9833 | 7.2972 | 25.4969 | 0.0% |
+| `backbone.features.1.0.block.2.1.bias` | `bias` | `[16]` | `float32` | `16` | 0.0028 | 0.0119 | -0.0245 | 0.0244 | 0.0474 | 0.0% |
+| `backbone.features.1.0.block.2.1.running_mean` | `running_mean` | `[16]` | `float32` | `16` | 2.0954 | 6.5287 | -11.1755 | 13.0533 | 26.6386 | 0.0% |
+| `backbone.features.1.0.block.2.1.running_var` | `running_var` | `[16]` | `float32` | `16` | 3.9908 | 2.1751 | 0.9561 | 8.5416 | 18.0496 | 0.0% |
+| `backbone.features.1.0.block.2.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.2.0.block.0.0.weight` | `weight` | `[96, 16, 1, 1]` | `float32` | `1,536` | -0.0060 | 0.3120 | -1.9354 | 1.7689 | 12.2281 | 0.0% |
+| `backbone.features.2.0.block.0.1.weight` | `weight` | `[96]` | `float32` | `96` | 3.1516 | 2.8054 | -0.8281 | 10.2473 | 41.2453 | 0.0% |
+| `backbone.features.2.0.block.0.1.bias` | `bias` | `[96]` | `float32` | `96` | 1.1931 | 1.7591 | -5.1710 | 5.1744 | 20.7510 | 0.0% |
+| `backbone.features.2.0.block.0.1.running_mean` | `running_mean` | `[96]` | `float32` | `96` | 0.0008 | 0.0213 | -0.0847 | 0.0731 | 0.2079 | 0.0% |
+| `backbone.features.2.0.block.0.1.running_var` | `running_var` | `[96]` | `float32` | `96` | 63.6799 | 55.1727 | 7.1658 | 259.5053 | 823.6962 | 0.0% |
+| `backbone.features.2.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.2.0.block.1.0.weight` | `weight` | `[96, 1, 3, 3]` | `float32` | `864` | -0.0056 | 0.2788 | -0.8634 | 0.8444 | 8.1928 | 0.0% |
+| `backbone.features.2.0.block.1.1.weight` | `weight` | `[96]` | `float32` | `96` | 5.5212 | 2.1559 | 1.9994 | 12.0037 | 58.0344 | 0.0% |
+| `backbone.features.2.0.block.1.1.bias` | `bias` | `[96]` | `float32` | `96` | 1.8166 | 2.9360 | -3.0185 | 15.5834 | 33.7001 | 0.0% |
+| `backbone.features.2.0.block.1.1.running_mean` | `running_mean` | `[96]` | `float32` | `96` | -0.4224 | 2.8588 | -12.5879 | 7.5975 | 28.1696 | 0.0% |
+| `backbone.features.2.0.block.1.1.running_var` | `running_var` | `[96]` | `float32` | `96` | 10.3061 | 17.5433 | 0.0004 | 81.7196 | 198.5815 | 0.0% |
+| `backbone.features.2.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.2.0.block.2.fc1.weight` | `weight` | `[4, 96, 1, 1]` | `float32` | `384` | -0.0103 | 0.1185 | -0.4368 | 0.3179 | 2.3281 | 0.0% |
+| `backbone.features.2.0.block.2.fc1.bias` | `bias` | `[4]` | `float32` | `4` | 0.5487 | 0.9304 | -0.1548 | 1.8802 | 1.9496 | 0.0% |
+| `backbone.features.2.0.block.2.fc2.weight` | `weight` | `[96, 4, 1, 1]` | `float32` | `384` | 0.0466 | 0.1546 | -1.1335 | 0.3749 | 3.1613 | 0.0% |
+| `backbone.features.2.0.block.2.fc2.bias` | `bias` | `[96]` | `float32` | `96` | 1.1261 | 0.7241 | -1.7947 | 3.0621 | 13.0979 | 0.0% |
+| `backbone.features.2.0.block.3.0.weight` | `weight` | `[24, 96, 1, 1]` | `float32` | `2,304` | -0.0080 | 0.2927 | -1.7638 | 1.7057 | 14.0512 | 0.0% |
+| `backbone.features.2.0.block.3.1.weight` | `weight` | `[24]` | `float32` | `24` | 6.8978 | 1.3623 | 3.4302 | 8.9517 | 34.4182 | 0.0% |
+| `backbone.features.2.0.block.3.1.bias` | `bias` | `[24]` | `float32` | `24` | 0.0040 | 0.0088 | -0.0121 | 0.0210 | 0.0467 | 0.0% |
+| `backbone.features.2.0.block.3.1.running_mean` | `running_mean` | `[24]` | `float32` | `24` | -2.3342 | 11.8144 | -21.8788 | 23.0728 | 57.8021 | 0.0% |
+| `backbone.features.2.0.block.3.1.running_var` | `running_var` | `[24]` | `float32` | `24` | 111.5919 | 90.1549 | 15.3024 | 433.2647 | 696.9994 | 0.0% |
+| `backbone.features.2.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.2.1.block.0.0.weight` | `weight` | `[144, 24, 1, 1]` | `float32` | `3,456` | -0.0059 | 0.2044 | -1.1202 | 1.2553 | 12.0173 | 0.0% |
+| `backbone.features.2.1.block.0.1.weight` | `weight` | `[144]` | `float32` | `144` | 1.7407 | 1.3207 | -0.6603 | 7.5899 | 26.1869 | 0.0% |
+| `backbone.features.2.1.block.0.1.bias` | `bias` | `[144]` | `float32` | `144` | 0.4856 | 1.9258 | -7.4572 | 4.9380 | 23.7547 | 0.0% |
+| `backbone.features.2.1.block.0.1.running_mean` | `running_mean` | `[144]` | `float32` | `144` | -0.0018 | 0.0104 | -0.0290 | 0.0259 | 0.1264 | 0.0% |
+| `backbone.features.2.1.block.0.1.running_var` | `running_var` | `[144]` | `float32` | `144` | 69.8927 | 70.2432 | 15.8372 | 477.3900 | 1187.0195 | 0.0% |
+| `backbone.features.2.1.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.2.1.block.1.0.weight` | `weight` | `[144, 1, 3, 3]` | `float32` | `1,296` | 0.0037 | 0.2805 | -1.3834 | 1.3752 | 10.0941 | 0.0% |
+| `backbone.features.2.1.block.1.1.weight` | `weight` | `[144]` | `float32` | `144` | 1.8653 | 0.7337 | 0.6123 | 4.3404 | 24.0412 | 0.0% |
+| `backbone.features.2.1.block.1.1.bias` | `bias` | `[144]` | `float32` | `144` | 0.0321 | 1.2617 | -3.7176 | 2.6100 | 15.0933 | 0.0% |
+| `backbone.features.2.1.block.1.1.running_mean` | `running_mean` | `[144]` | `float32` | `144` | -0.1454 | 0.9475 | -4.1399 | 2.6193 | 11.4642 | 0.0% |
+| `backbone.features.2.1.block.1.1.running_var` | `running_var` | `[144]` | `float32` | `144` | 0.6771 | 1.0304 | 0.0004 | 6.0412 | 14.7598 | 0.0% |
+| `backbone.features.2.1.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.2.1.block.2.fc1.weight` | `weight` | `[6, 144, 1, 1]` | `float32` | `864` | -0.0024 | 0.1702 | -0.9614 | 0.9826 | 5.0008 | 0.0% |
+| `backbone.features.2.1.block.2.fc1.bias` | `bias` | `[6]` | `float32` | `6` | 1.0957 | 1.3896 | -0.7479 | 2.6012 | 4.1058 | 0.0% |
+| `backbone.features.2.1.block.2.fc2.weight` | `weight` | `[144, 6, 1, 1]` | `float32` | `864` | -0.0083 | 0.1821 | -0.7354 | 0.6945 | 5.3542 | 0.0% |
+| `backbone.features.2.1.block.2.fc2.bias` | `bias` | `[144]` | `float32` | `144` | 0.9927 | 1.0857 | -2.4042 | 3.8912 | 17.6201 | 0.0% |
+| `backbone.features.2.1.block.3.0.weight` | `weight` | `[24, 144, 1, 1]` | `float32` | `3,456` | -0.0003 | 0.1887 | -0.9343 | 0.9478 | 11.0932 | 0.0% |
+| `backbone.features.2.1.block.3.1.weight` | `weight` | `[24]` | `float32` | `24` | 4.2310 | 2.2778 | -2.5569 | 8.1866 | 23.4299 | 0.0% |
+| `backbone.features.2.1.block.3.1.bias` | `bias` | `[24]` | `float32` | `24` | -0.1989 | 2.5121 | -5.2068 | 4.7123 | 12.0868 | 0.0% |
+| `backbone.features.2.1.block.3.1.running_mean` | `running_mean` | `[24]` | `float32` | `24` | -0.1588 | 1.8308 | -2.7642 | 4.1771 | 8.8147 | 0.0% |
+| `backbone.features.2.1.block.3.1.running_var` | `running_var` | `[24]` | `float32` | `24` | 3.1362 | 0.9778 | 1.1371 | 4.8616 | 16.0641 | 0.0% |
+| `backbone.features.2.1.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.3.0.block.0.0.weight` | `weight` | `[144, 24, 1, 1]` | `float32` | `3,456` | 0.0002 | 0.2648 | -1.4238 | 1.5933 | 15.5633 | 0.0% |
+| `backbone.features.3.0.block.0.1.weight` | `weight` | `[144]` | `float32` | `144` | 1.2792 | 0.9932 | -1.6023 | 6.4138 | 19.4089 | 0.0% |
+| `backbone.features.3.0.block.0.1.bias` | `bias` | `[144]` | `float32` | `144` | -0.1173 | 1.3809 | -5.3031 | 4.8830 | 16.5731 | 0.0% |
+| `backbone.features.3.0.block.0.1.running_mean` | `running_mean` | `[144]` | `float32` | `144` | -1.7786 | 2.6225 | -10.8857 | 10.5165 | 37.9348 | 0.0% |
+| `backbone.features.3.0.block.0.1.running_var` | `running_var` | `[144]` | `float32` | `144` | 142.9051 | 98.9996 | 18.6132 | 494.6064 | 2083.8147 | 0.0% |
+| `backbone.features.3.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.3.0.block.1.0.weight` | `weight` | `[144, 1, 5, 5]` | `float32` | `3,600` | -0.0045 | 0.1783 | -0.7329 | 0.8053 | 10.6982 | 0.0% |
+| `backbone.features.3.0.block.1.1.weight` | `weight` | `[144]` | `float32` | `144` | 1.6759 | 1.3729 | 0.5720 | 11.1743 | 25.9609 | 0.0% |
+| `backbone.features.3.0.block.1.1.bias` | `bias` | `[144]` | `float32` | `144` | 1.1375 | 1.4879 | -3.5417 | 4.6062 | 22.4256 | 0.0% |
+| `backbone.features.3.0.block.1.1.running_mean` | `running_mean` | `[144]` | `float32` | `144` | -0.4856 | 1.4918 | -7.9074 | 3.4230 | 18.7671 | 0.0% |
+| `backbone.features.3.0.block.1.1.running_var` | `running_var` | `[144]` | `float32` | `144` | 1.6061 | 3.6832 | 0.0002 | 28.2573 | 48.0771 | 0.0% |
+| `backbone.features.3.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.3.0.block.2.fc1.weight` | `weight` | `[6, 144, 1, 1]` | `float32` | `864` | -0.0008 | 0.1731 | -1.7432 | 1.0969 | 5.0839 | 0.0% |
+| `backbone.features.3.0.block.2.fc1.bias` | `bias` | `[6]` | `float32` | `6` | 0.8039 | 0.5144 | 0.2132 | 1.5801 | 2.2804 | 0.0% |
+| `backbone.features.3.0.block.2.fc2.weight` | `weight` | `[144, 6, 1, 1]` | `float32` | `864` | 0.0316 | 0.1488 | -1.3370 | 1.0139 | 4.4678 | 0.0% |
+| `backbone.features.3.0.block.2.fc2.bias` | `bias` | `[144]` | `float32` | `144` | 1.4379 | 0.8623 | -1.5760 | 3.4761 | 20.1007 | 0.0% |
+| `backbone.features.3.0.block.3.0.weight` | `weight` | `[40, 144, 1, 1]` | `float32` | `5,760` | -0.0013 | 0.2221 | -1.2778 | 1.3638 | 16.8525 | 0.0% |
+| `backbone.features.3.0.block.3.1.weight` | `weight` | `[40]` | `float32` | `40` | 6.2951 | 1.0601 | 5.0442 | 9.9743 | 40.3605 | 0.0% |
+| `backbone.features.3.0.block.3.1.bias` | `bias` | `[40]` | `float32` | `40` | 0.0005 | 0.0107 | -0.0215 | 0.0246 | 0.0671 | 0.0% |
+| `backbone.features.3.0.block.3.1.running_mean` | `running_mean` | `[40]` | `float32` | `40` | -0.1061 | 4.2743 | -9.8392 | 9.8874 | 26.7016 | 0.0% |
+| `backbone.features.3.0.block.3.1.running_var` | `running_var` | `[40]` | `float32` | `40` | 9.5008 | 8.8396 | 2.6932 | 50.7601 | 81.5969 | 0.0% |
+| `backbone.features.3.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.3.1.block.0.0.weight` | `weight` | `[240, 40, 1, 1]` | `float32` | `9,600` | 0.0007 | 0.1306 | -0.7232 | 0.6524 | 12.7928 | 0.0% |
+| `backbone.features.3.1.block.0.1.weight` | `weight` | `[240]` | `float32` | `240` | 1.1082 | 0.8805 | -1.2862 | 3.5885 | 21.9097 | 0.0% |
+| `backbone.features.3.1.block.0.1.bias` | `bias` | `[240]` | `float32` | `240` | 0.2150 | 1.1572 | -4.6894 | 3.8725 | 18.1970 | 0.0% |
+| `backbone.features.3.1.block.0.1.running_mean` | `running_mean` | `[240]` | `float32` | `240` | -0.0008 | 0.0095 | -0.0340 | 0.0277 | 0.1472 | 0.0% |
+| `backbone.features.3.1.block.0.1.running_var` | `running_var` | `[240]` | `float32` | `240` | 38.5976 | 19.1021 | 11.8930 | 119.0492 | 666.8994 | 0.0% |
+| `backbone.features.3.1.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.3.1.block.1.0.weight` | `weight` | `[240, 1, 5, 5]` | `float32` | `6,000` | -0.0047 | 0.1457 | -1.0750 | 1.1773 | 11.2926 | 0.0% |
+| `backbone.features.3.1.block.1.1.weight` | `weight` | `[240]` | `float32` | `240` | 1.5432 | 0.8450 | -0.6165 | 4.6628 | 27.2433 | 0.0% |
+| `backbone.features.3.1.block.1.1.bias` | `bias` | `[240]` | `float32` | `240` | -0.6121 | 1.1114 | -4.3793 | 2.0446 | 19.6250 | 0.0% |
+| `backbone.features.3.1.block.1.1.running_mean` | `running_mean` | `[240]` | `float32` | `240` | -0.2209 | 0.6503 | -3.3642 | 1.2218 | 10.6195 | 0.0% |
+| `backbone.features.3.1.block.1.1.running_var` | `running_var` | `[240]` | `float32` | `240` | 0.4520 | 0.7464 | 0.0002 | 4.2958 | 13.4977 | 0.0% |
+| `backbone.features.3.1.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.3.1.block.2.fc1.weight` | `weight` | `[10, 240, 1, 1]` | `float32` | `2,400` | -0.0003 | 0.1286 | -1.0242 | 1.0523 | 6.2971 | 0.0% |
+| `backbone.features.3.1.block.2.fc1.bias` | `bias` | `[10]` | `float32` | `10` | 1.1809 | 0.6429 | -0.0797 | 2.4893 | 4.2030 | 0.0% |
+| `backbone.features.3.1.block.2.fc2.weight` | `weight` | `[240, 10, 1, 1]` | `float32` | `2,400` | 0.0082 | 0.1472 | -1.0174 | 1.0502 | 7.2215 | 0.0% |
+| `backbone.features.3.1.block.2.fc2.bias` | `bias` | `[240]` | `float32` | `240` | -0.0546 | 1.1857 | -3.1472 | 2.8880 | 18.3505 | 0.0% |
+| `backbone.features.3.1.block.3.0.weight` | `weight` | `[40, 240, 1, 1]` | `float32` | `9,600` | -0.0003 | 0.1271 | -0.6932 | 0.6692 | 12.4497 | 0.0% |
+| `backbone.features.3.1.block.3.1.weight` | `weight` | `[40]` | `float32` | `40` | 2.6835 | 1.3283 | 1.2709 | 6.7230 | 18.8905 | 0.0% |
+| `backbone.features.3.1.block.3.1.bias` | `bias` | `[40]` | `float32` | `40` | -0.2373 | 1.3481 | -3.6884 | 2.8244 | 8.5514 | 0.0% |
+| `backbone.features.3.1.block.3.1.running_mean` | `running_mean` | `[40]` | `float32` | `40` | -0.0460 | 0.4473 | -0.8434 | 1.0152 | 2.8086 | 0.0% |
+| `backbone.features.3.1.block.3.1.running_var` | `running_var` | `[40]` | `float32` | `40` | 0.3930 | 0.1780 | 0.2006 | 1.0949 | 2.7228 | 0.0% |
+| `backbone.features.3.1.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.4.0.block.0.0.weight` | `weight` | `[240, 40, 1, 1]` | `float32` | `9,600` | -0.0014 | 0.1946 | -0.9819 | 1.0800 | 19.0693 | 0.0% |
+| `backbone.features.4.0.block.0.1.weight` | `weight` | `[240]` | `float32` | `240` | 1.1670 | 0.6801 | -1.6270 | 3.0320 | 20.9138 | 0.0% |
+| `backbone.features.4.0.block.0.1.bias` | `bias` | `[240]` | `float32` | `240` | -0.3953 | 1.0629 | -3.0632 | 3.8180 | 17.5365 | 0.0% |
+| `backbone.features.4.0.block.0.1.running_mean` | `running_mean` | `[240]` | `float32` | `240` | -0.8917 | 1.1540 | -6.5178 | 2.3509 | 22.5634 | 0.0% |
+| `backbone.features.4.0.block.0.1.running_var` | `running_var` | `[240]` | `float32` | `240` | 130.5997 | 78.8606 | 11.3203 | 770.3660 | 2362.1694 | 0.0% |
+| `backbone.features.4.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.4.0.block.1.0.weight` | `weight` | `[240, 1, 3, 3]` | `float32` | `2,160` | -0.0041 | 0.1794 | -0.5605 | 0.4552 | 8.3395 | 0.0% |
+| `backbone.features.4.0.block.1.1.weight` | `weight` | `[240]` | `float32` | `240` | 1.2161 | 0.4725 | 0.3731 | 3.3987 | 20.2060 | 0.0% |
+| `backbone.features.4.0.block.1.1.bias` | `bias` | `[240]` | `float32` | `240` | 1.3517 | 1.5371 | -3.8685 | 5.6870 | 31.6730 | 0.0% |
+| `backbone.features.4.0.block.1.1.running_mean` | `running_mean` | `[240]` | `float32` | `240` | -0.4145 | 0.7475 | -5.0471 | 0.8690 | 13.2207 | 0.0% |
+| `backbone.features.4.0.block.1.1.running_var` | `running_var` | `[240]` | `float32` | `240` | 0.3862 | 0.7045 | 0.0005 | 3.8377 | 12.4269 | 0.0% |
+| `backbone.features.4.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.4.0.block.2.fc1.weight` | `weight` | `[10, 240, 1, 1]` | `float32` | `2,400` | -0.0069 | 0.0783 | -0.4466 | 0.3800 | 3.8508 | 0.0% |
+| `backbone.features.4.0.block.2.fc1.bias` | `bias` | `[10]` | `float32` | `10` | -0.0406 | 0.2886 | -0.4095 | 0.3451 | 0.8753 | 0.0% |
+| `backbone.features.4.0.block.2.fc2.weight` | `weight` | `[240, 10, 1, 1]` | `float32` | `2,400` | -0.0242 | 0.1088 | -0.8033 | 0.5763 | 5.4607 | 0.0% |
+| `backbone.features.4.0.block.2.fc2.bias` | `bias` | `[240]` | `float32` | `240` | 0.7218 | 1.5983 | -1.5567 | 3.3975 | 27.1225 | 0.0% |
+| `backbone.features.4.0.block.3.0.weight` | `weight` | `[80, 240, 1, 1]` | `float32` | `19,200` | -0.0007 | 0.1595 | -1.0748 | 0.9333 | 22.0954 | 0.0% |
+| `backbone.features.4.0.block.3.1.weight` | `weight` | `[80]` | `float32` | `80` | 5.4320 | 1.0945 | 2.7333 | 9.2888 | 49.5498 | 0.0% |
+| `backbone.features.4.0.block.3.1.bias` | `bias` | `[80]` | `float32` | `80` | -0.0031 | 0.0124 | -0.0374 | 0.0261 | 0.1134 | 0.0% |
+| `backbone.features.4.0.block.3.1.running_mean` | `running_mean` | `[80]` | `float32` | `80` | -0.1526 | 2.4409 | -7.7896 | 7.3273 | 21.7377 | 0.0% |
+| `backbone.features.4.0.block.3.1.running_var` | `running_var` | `[80]` | `float32` | `80` | 1.6789 | 2.1678 | 0.2740 | 15.6008 | 24.4280 | 0.0% |
+| `backbone.features.4.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.4.1.block.0.0.weight` | `weight` | `[480, 80, 1, 1]` | `float32` | `38,400` | -0.0009 | 0.0863 | -0.6521 | 0.5058 | 16.9067 | 0.0% |
+| `backbone.features.4.1.block.0.1.weight` | `weight` | `[480]` | `float32` | `480` | 0.9857 | 0.6450 | -0.7488 | 2.9690 | 25.8000 | 0.0% |
+| `backbone.features.4.1.block.0.1.bias` | `bias` | `[480]` | `float32` | `480` | -0.0089 | 1.3009 | -7.5730 | 2.8720 | 28.4713 | 0.0% |
+| `backbone.features.4.1.block.0.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | 0.0004 | 0.0097 | -0.0314 | 0.0259 | 0.2132 | 0.0% |
+| `backbone.features.4.1.block.0.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 25.6528 | 10.1590 | 8.5961 | 83.8534 | 604.4056 | 0.0% |
+| `backbone.features.4.1.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.4.1.block.1.0.weight` | `weight` | `[480, 1, 3, 3]` | `float32` | `4,320` | -0.0037 | 0.1306 | -0.6897 | 0.6596 | 8.5878 | 0.0% |
+| `backbone.features.4.1.block.1.1.weight` | `weight` | `[480]` | `float32` | `480` | 1.5035 | 0.7525 | 0.2353 | 5.0626 | 36.8291 | 0.0% |
+| `backbone.features.4.1.block.1.1.bias` | `bias` | `[480]` | `float32` | `480` | -0.7246 | 0.9458 | -4.1536 | 1.2727 | 26.0879 | 0.0% |
+| `backbone.features.4.1.block.1.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | -0.0944 | 0.3095 | -2.4810 | 1.3655 | 7.0828 | 0.0% |
+| `backbone.features.4.1.block.1.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 0.0882 | 0.1458 | 0.0001 | 1.1603 | 3.7304 | 0.0% |
+| `backbone.features.4.1.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.4.1.block.2.fc1.weight` | `weight` | `[20, 480, 1, 1]` | `float32` | `9,600` | 0.0031 | 0.1019 | -1.1382 | 1.4058 | 9.9850 | 0.0% |
+| `backbone.features.4.1.block.2.fc1.bias` | `bias` | `[20]` | `float32` | `20` | 0.9497 | 0.5905 | -0.2705 | 1.9886 | 4.9662 | 0.0% |
+| `backbone.features.4.1.block.2.fc2.weight` | `weight` | `[480, 20, 1, 1]` | `float32` | `9,600` | -0.0140 | 0.1175 | -0.9876 | 1.2054 | 11.5946 | 0.0% |
+| `backbone.features.4.1.block.2.fc2.bias` | `bias` | `[480]` | `float32` | `480` | -0.1594 | 0.8743 | -3.4279 | 1.4910 | 19.4511 | 0.0% |
+| `backbone.features.4.1.block.3.0.weight` | `weight` | `[80, 480, 1, 1]` | `float32` | `38,400` | -0.0000 | 0.0803 | -0.7085 | 0.4420 | 15.7437 | 0.0% |
+| `backbone.features.4.1.block.3.1.weight` | `weight` | `[80]` | `float32` | `80` | 2.0171 | 0.7263 | 0.9191 | 5.0378 | 19.1614 | 0.0% |
+| `backbone.features.4.1.block.3.1.bias` | `bias` | `[80]` | `float32` | `80` | -0.0771 | 0.7710 | -2.8911 | 1.4418 | 6.8872 | 0.0% |
+| `backbone.features.4.1.block.3.1.running_mean` | `running_mean` | `[80]` | `float32` | `80` | -0.0211 | 0.2367 | -0.5617 | 0.7140 | 2.1126 | 0.0% |
+| `backbone.features.4.1.block.3.1.running_var` | `running_var` | `[80]` | `float32` | `80` | 0.1271 | 0.0363 | 0.0719 | 0.3058 | 1.1818 | 0.0% |
+| `backbone.features.4.1.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.4.2.block.0.0.weight` | `weight` | `[480, 80, 1, 1]` | `float32` | `38,400` | 0.0002 | 0.0860 | -0.5179 | 0.6267 | 16.8443 | 0.0% |
+| `backbone.features.4.2.block.0.1.weight` | `weight` | `[480]` | `float32` | `480` | 0.9336 | 0.6206 | -1.0758 | 2.7597 | 24.5539 | 0.0% |
+| `backbone.features.4.2.block.0.1.bias` | `bias` | `[480]` | `float32` | `480` | -0.0096 | 1.1315 | -6.2739 | 3.5323 | 24.7657 | 0.0% |
+| `backbone.features.4.2.block.0.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | -0.3066 | 0.6243 | -2.4384 | 1.7012 | 15.2258 | 0.0% |
+| `backbone.features.4.2.block.0.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 31.8960 | 16.4894 | 5.8540 | 104.9412 | 786.4927 | 0.0% |
+| `backbone.features.4.2.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.4.2.block.1.0.weight` | `weight` | `[480, 1, 3, 3]` | `float32` | `4,320` | -0.0043 | 0.1239 | -0.6220 | 0.6078 | 8.1449 | 0.0% |
+| `backbone.features.4.2.block.1.1.weight` | `weight` | `[480]` | `float32` | `480` | 1.3073 | 0.7120 | 0.1849 | 5.5803 | 32.6066 | 0.0% |
+| `backbone.features.4.2.block.1.1.bias` | `bias` | `[480]` | `float32` | `480` | -0.6959 | 0.9426 | -3.7597 | 1.1874 | 25.6528 | 0.0% |
+| `backbone.features.4.2.block.1.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | -0.0964 | 0.3240 | -1.5213 | 2.4837 | 7.3996 | 0.0% |
+| `backbone.features.4.2.block.1.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 0.0766 | 0.1415 | 0.0001 | 1.4173 | 3.5211 | 0.0% |
+| `backbone.features.4.2.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.4.2.block.2.fc1.weight` | `weight` | `[20, 480, 1, 1]` | `float32` | `9,600` | 0.0027 | 0.0936 | -1.3186 | 1.3306 | 9.1771 | 0.0% |
+| `backbone.features.4.2.block.2.fc1.bias` | `bias` | `[20]` | `float32` | `20` | 0.9051 | 0.4440 | 0.0207 | 2.0491 | 4.4865 | 0.0% |
+| `backbone.features.4.2.block.2.fc2.weight` | `weight` | `[480, 20, 1, 1]` | `float32` | `9,600` | -0.0114 | 0.1102 | -0.8033 | 1.1440 | 10.8511 | 0.0% |
+| `backbone.features.4.2.block.2.fc2.bias` | `bias` | `[480]` | `float32` | `480` | -0.3267 | 0.9564 | -3.9387 | 1.5602 | 22.1222 | 0.0% |
+| `backbone.features.4.2.block.3.0.weight` | `weight` | `[80, 480, 1, 1]` | `float32` | `38,400` | -0.0010 | 0.0771 | -0.4802 | 0.4978 | 15.1050 | 0.0% |
+| `backbone.features.4.2.block.3.1.weight` | `weight` | `[80]` | `float32` | `80` | 1.8383 | 0.6075 | 0.8158 | 4.4752 | 17.3057 | 0.0% |
+| `backbone.features.4.2.block.3.1.bias` | `bias` | `[80]` | `float32` | `80` | -0.0827 | 0.6576 | -2.0354 | 1.5265 | 5.8913 | 0.0% |
+| `backbone.features.4.2.block.3.1.running_mean` | `running_mean` | `[80]` | `float32` | `80` | -0.0076 | 0.1818 | -0.4084 | 0.4499 | 1.6171 | 0.0% |
+| `backbone.features.4.2.block.3.1.running_var` | `running_var` | `[80]` | `float32` | `80` | 0.0645 | 0.0194 | 0.0394 | 0.1266 | 0.6018 | 0.0% |
+| `backbone.features.4.2.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.5.0.block.0.0.weight` | `weight` | `[480, 80, 1, 1]` | `float32` | `38,400` | 0.0031 | 0.1190 | -0.8100 | 0.8878 | 23.3200 | 0.0% |
+| `backbone.features.5.0.block.0.1.weight` | `weight` | `[480]` | `float32` | `480` | 1.0675 | 0.8373 | -1.1469 | 4.6619 | 29.7109 | 0.0% |
+| `backbone.features.5.0.block.0.1.bias` | `bias` | `[480]` | `float32` | `480` | -0.0033 | 1.0036 | -3.9276 | 6.2975 | 21.9648 | 0.0% |
+| `backbone.features.5.0.block.0.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | -0.8922 | 1.1300 | -5.6463 | 3.1805 | 31.5238 | 0.0% |
+| `backbone.features.5.0.block.0.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 70.1016 | 30.7628 | 17.5593 | 198.8106 | 1676.9409 | 0.0% |
+| `backbone.features.5.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.5.0.block.1.0.weight` | `weight` | `[480, 1, 5, 5]` | `float32` | `12,000` | -0.0097 | 0.1491 | -1.2088 | 1.2366 | 16.3705 | 0.0% |
+| `backbone.features.5.0.block.1.1.weight` | `weight` | `[480]` | `float32` | `480` | 1.1488 | 0.5934 | 0.1864 | 4.6891 | 28.3228 | 0.0% |
+| `backbone.features.5.0.block.1.1.bias` | `bias` | `[480]` | `float32` | `480` | 0.0192 | 0.7865 | -4.4247 | 1.8873 | 17.2177 | 0.0% |
+| `backbone.features.5.0.block.1.1.running_mean` | `running_mean` | `[480]` | `float32` | `480` | -0.2350 | 1.0671 | -20.2238 | 1.8185 | 23.9159 | 0.0% |
+| `backbone.features.5.0.block.1.1.running_var` | `running_var` | `[480]` | `float32` | `480` | 0.4527 | 1.6298 | 0.0002 | 33.2737 | 37.0226 | 0.0% |
+| `backbone.features.5.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.5.0.block.2.fc1.weight` | `weight` | `[20, 480, 1, 1]` | `float32` | `9,600` | 0.0008 | 0.1069 | -1.1533 | 1.3189 | 10.4770 | 0.0% |
+| `backbone.features.5.0.block.2.fc1.bias` | `bias` | `[20]` | `float32` | `20` | 0.9911 | 0.7637 | -1.0723 | 2.0473 | 5.5431 | 0.0% |
+| `backbone.features.5.0.block.2.fc2.weight` | `weight` | `[480, 20, 1, 1]` | `float32` | `9,600` | -0.0114 | 0.1123 | -1.2056 | 1.1844 | 11.0618 | 0.0% |
+| `backbone.features.5.0.block.2.fc2.bias` | `bias` | `[480]` | `float32` | `480` | 0.9946 | 1.1535 | -3.3433 | 3.6400 | 33.3478 | 0.0% |
+| `backbone.features.5.0.block.3.0.weight` | `weight` | `[112, 480, 1, 1]` | `float32` | `53,760` | 0.0001 | 0.1075 | -0.7980 | 0.8913 | 24.9307 | 0.0% |
+| `backbone.features.5.0.block.3.1.weight` | `weight` | `[112]` | `float32` | `112` | 4.9947 | 0.7824 | 3.7020 | 7.2261 | 53.4977 | 0.0% |
+| `backbone.features.5.0.block.3.1.bias` | `bias` | `[112]` | `float32` | `112` | 0.0002 | 0.0123 | -0.0287 | 0.0325 | 0.1299 | 0.0% |
+| `backbone.features.5.0.block.3.1.running_mean` | `running_mean` | `[112]` | `float32` | `112` | 0.0536 | 1.0924 | -2.3027 | 3.5505 | 11.5231 | 0.0% |
+| `backbone.features.5.0.block.3.1.running_var` | `running_var` | `[112]` | `float32` | `112` | 1.7923 | 1.5133 | 0.5745 | 8.5399 | 24.7785 | 0.0% |
+| `backbone.features.5.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.5.1.block.0.0.weight` | `weight` | `[672, 112, 1, 1]` | `float32` | `75,264` | -0.0004 | 0.0733 | -0.4149 | 0.5154 | 20.1111 | 0.0% |
+| `backbone.features.5.1.block.0.1.weight` | `weight` | `[672]` | `float32` | `672` | 0.9968 | 0.5770 | -1.4258 | 2.6189 | 29.8512 | 0.0% |
+| `backbone.features.5.1.block.0.1.bias` | `bias` | `[672]` | `float32` | `672` | -0.3891 | 0.8449 | -2.9364 | 2.7145 | 24.0977 | 0.0% |
+| `backbone.features.5.1.block.0.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | 0.0002 | 0.0100 | -0.0269 | 0.0294 | 0.2592 | 0.0% |
+| `backbone.features.5.1.block.0.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 23.7241 | 8.8266 | 8.5746 | 64.8631 | 656.1257 | 0.0% |
+| `backbone.features.5.1.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.5.1.block.1.0.weight` | `weight` | `[672, 1, 5, 5]` | `float32` | `16,800` | 0.0025 | 0.0855 | -0.6248 | 0.7317 | 11.0904 | 0.0% |
+| `backbone.features.5.1.block.1.1.weight` | `weight` | `[672]` | `float32` | `672` | 1.4894 | 0.5679 | 0.3307 | 3.5512 | 41.3160 | 0.0% |
+| `backbone.features.5.1.block.1.1.bias` | `bias` | `[672]` | `float32` | `672` | -0.6845 | 0.8794 | -4.1132 | 0.9818 | 28.8745 | 0.0% |
+| `backbone.features.5.1.block.1.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | -0.0815 | 0.2790 | -3.9803 | 1.0763 | 7.5284 | 0.0% |
+| `backbone.features.5.1.block.1.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 0.0844 | 0.1339 | 0.0001 | 1.0862 | 4.1002 | 0.0% |
+| `backbone.features.5.1.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.5.1.block.2.fc1.weight` | `weight` | `[28, 672, 1, 1]` | `float32` | `18,816` | 0.0014 | 0.0809 | -0.8210 | 0.8915 | 11.0983 | 0.0% |
+| `backbone.features.5.1.block.2.fc1.bias` | `bias` | `[28]` | `float32` | `28` | 0.9108 | 0.3559 | 0.2375 | 1.5899 | 5.1622 | 0.0% |
+| `backbone.features.5.1.block.2.fc2.weight` | `weight` | `[672, 28, 1, 1]` | `float32` | `18,816` | -0.0142 | 0.0919 | -0.9012 | 1.0553 | 12.7505 | 0.0% |
+| `backbone.features.5.1.block.2.fc2.bias` | `bias` | `[672]` | `float32` | `672` | -0.1887 | 0.7810 | -2.5999 | 1.8890 | 20.8129 | 0.0% |
+| `backbone.features.5.1.block.3.0.weight` | `weight` | `[112, 672, 1, 1]` | `float32` | `75,264` | 0.0002 | 0.0685 | -0.3851 | 0.3863 | 18.7828 | 0.0% |
+| `backbone.features.5.1.block.3.1.weight` | `weight` | `[112]` | `float32` | `112` | 1.8355 | 0.7728 | 0.7195 | 4.9627 | 21.0630 | 0.0% |
+| `backbone.features.5.1.block.3.1.bias` | `bias` | `[112]` | `float32` | `112` | -0.0360 | 0.5098 | -1.6512 | 1.4828 | 5.3847 | 0.0% |
+| `backbone.features.5.1.block.3.1.running_mean` | `running_mean` | `[112]` | `float32` | `112` | 0.0065 | 0.1915 | -0.6562 | 0.6380 | 2.0184 | 0.0% |
+| `backbone.features.5.1.block.3.1.running_var` | `running_var` | `[112]` | `float32` | `112` | 0.1706 | 0.0621 | 0.0970 | 0.5488 | 1.9199 | 0.0% |
+| `backbone.features.5.1.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.5.2.block.0.0.weight` | `weight` | `[672, 112, 1, 1]` | `float32` | `75,264` | -0.0002 | 0.0722 | -0.4747 | 0.4512 | 19.8202 | 0.0% |
+| `backbone.features.5.2.block.0.1.weight` | `weight` | `[672]` | `float32` | `672` | 1.0386 | 0.5465 | -1.2499 | 2.7365 | 30.4198 | 0.0% |
+| `backbone.features.5.2.block.0.1.bias` | `bias` | `[672]` | `float32` | `672` | -0.4819 | 0.8973 | -3.5980 | 2.0512 | 26.3889 | 0.0% |
+| `backbone.features.5.2.block.0.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | -0.3825 | 0.4489 | -1.8653 | 3.0010 | 15.2821 | 0.0% |
+| `backbone.features.5.2.block.0.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 27.2027 | 10.1239 | 9.3681 | 76.9155 | 752.3592 | 0.0% |
+| `backbone.features.5.2.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.5.2.block.1.0.weight` | `weight` | `[672, 1, 5, 5]` | `float32` | `16,800` | 0.0024 | 0.0838 | -0.6490 | 0.7078 | 10.8711 | 0.0% |
+| `backbone.features.5.2.block.1.1.weight` | `weight` | `[672]` | `float32` | `672` | 1.4852 | 0.5929 | 0.2380 | 4.0687 | 41.4520 | 0.0% |
+| `backbone.features.5.2.block.1.1.bias` | `bias` | `[672]` | `float32` | `672` | -0.7984 | 0.9177 | -5.7596 | 1.1233 | 31.5194 | 0.0% |
+| `backbone.features.5.2.block.1.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | -0.0879 | 0.2407 | -1.4137 | 1.5822 | 6.6374 | 0.0% |
+| `backbone.features.5.2.block.1.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 0.0849 | 0.1615 | 0.0001 | 1.5921 | 4.7269 | 0.0% |
+| `backbone.features.5.2.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.5.2.block.2.fc1.weight` | `weight` | `[28, 672, 1, 1]` | `float32` | `18,816` | 0.0023 | 0.0778 | -0.7370 | 0.8629 | 10.6744 | 0.0% |
+| `backbone.features.5.2.block.2.fc1.bias` | `bias` | `[28]` | `float32` | `28` | 0.7146 | 0.3012 | 0.2185 | 1.6136 | 4.0924 | 0.0% |
+| `backbone.features.5.2.block.2.fc2.weight` | `weight` | `[672, 28, 1, 1]` | `float32` | `18,816` | -0.0162 | 0.0887 | -0.7931 | 0.8748 | 12.3638 | 0.0% |
+| `backbone.features.5.2.block.2.fc2.bias` | `bias` | `[672]` | `float32` | `672` | -0.3800 | 0.6777 | -3.1158 | 1.5109 | 20.1308 | 0.0% |
+| `backbone.features.5.2.block.3.0.weight` | `weight` | `[112, 672, 1, 1]` | `float32` | `75,264` | 0.0004 | 0.0660 | -0.4263 | 0.3590 | 18.1184 | 0.0% |
+| `backbone.features.5.2.block.3.1.weight` | `weight` | `[112]` | `float32` | `112` | 1.6451 | 0.6612 | 0.4089 | 3.9468 | 18.7517 | 0.0% |
+| `backbone.features.5.2.block.3.1.bias` | `bias` | `[112]` | `float32` | `112` | -0.0079 | 0.3497 | -1.2721 | 1.0713 | 3.6850 | 0.0% |
+| `backbone.features.5.2.block.3.1.running_mean` | `running_mean` | `[112]` | `float32` | `112` | 0.0065 | 0.1417 | -0.3848 | 0.3532 | 1.4942 | 0.0% |
+| `backbone.features.5.2.block.3.1.running_var` | `running_var` | `[112]` | `float32` | `112` | 0.1045 | 0.0386 | 0.0652 | 0.3562 | 1.1782 | 0.0% |
+| `backbone.features.5.2.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.0.block.0.0.weight` | `weight` | `[672, 112, 1, 1]` | `float32` | `75,264` | -0.0010 | 0.1062 | -0.7837 | 0.7815 | 29.1450 | 0.0% |
+| `backbone.features.6.0.block.0.1.weight` | `weight` | `[672]` | `float32` | `672` | 0.9154 | 0.5202 | -0.8437 | 4.7767 | 27.2902 | 0.0% |
+| `backbone.features.6.0.block.0.1.bias` | `bias` | `[672]` | `float32` | `672` | -1.0457 | 0.8107 | -3.2602 | 4.3772 | 34.2904 | 0.0% |
+| `backbone.features.6.0.block.0.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | -0.8036 | 0.7053 | -3.1062 | 1.4512 | 27.7073 | 0.0% |
+| `backbone.features.6.0.block.0.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 64.4965 | 22.6293 | 16.5861 | 151.3387 | 1771.7218 | 0.0% |
+| `backbone.features.6.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.0.block.1.0.weight` | `weight` | `[672, 1, 5, 5]` | `float32` | `16,800` | 0.0076 | 0.1025 | -0.4277 | 0.3599 | 13.3235 | 0.0% |
+| `backbone.features.6.0.block.1.1.weight` | `weight` | `[672]` | `float32` | `672` | 0.9574 | 0.4988 | 0.4544 | 6.3802 | 27.9795 | 0.0% |
+| `backbone.features.6.0.block.1.1.bias` | `bias` | `[672]` | `float32` | `672` | 1.2561 | 1.2596 | -3.0845 | 4.3710 | 46.0976 | 0.0% |
+| `backbone.features.6.0.block.1.1.running_mean` | `running_mean` | `[672]` | `float32` | `672` | -0.2452 | 0.6236 | -13.1747 | 0.3688 | 17.3602 | 0.0% |
+| `backbone.features.6.0.block.1.1.running_var` | `running_var` | `[672]` | `float32` | `672` | 0.1082 | 0.3928 | 0.0000 | 6.8916 | 10.5555 | 0.0% |
+| `backbone.features.6.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.0.block.2.fc1.weight` | `weight` | `[28, 672, 1, 1]` | `float32` | `18,816` | -0.0046 | 0.0339 | -1.0364 | 0.9204 | 4.6953 | 0.0% |
+| `backbone.features.6.0.block.2.fc1.bias` | `bias` | `[28]` | `float32` | `28` | 0.7951 | 0.8546 | -1.6579 | 2.2644 | 6.1173 | 0.0% |
+| `backbone.features.6.0.block.2.fc2.weight` | `weight` | `[672, 28, 1, 1]` | `float32` | `18,816` | 0.0070 | 0.0386 | -0.6625 | 0.5959 | 5.3846 | 0.0% |
+| `backbone.features.6.0.block.2.fc2.bias` | `bias` | `[672]` | `float32` | `672` | 1.6932 | 0.6748 | -2.0501 | 3.2267 | 47.2454 | 0.0% |
+| `backbone.features.6.0.block.3.0.weight` | `weight` | `[192, 672, 1, 1]` | `float32` | `129,024` | -0.0001 | 0.0954 | -0.8486 | 0.6646 | 34.2498 | 0.0% |
+| `backbone.features.6.0.block.3.1.weight` | `weight` | `[192]` | `float32` | `192` | 4.2987 | 0.5859 | 3.3602 | 6.8836 | 60.1126 | 0.0% |
+| `backbone.features.6.0.block.3.1.bias` | `bias` | `[192]` | `float32` | `192` | 0.0007 | 0.0117 | -0.0296 | 0.0388 | 0.1620 | 0.0% |
+| `backbone.features.6.0.block.3.1.running_mean` | `running_mean` | `[192]` | `float32` | `192` | 0.0999 | 3.1884 | -8.6325 | 7.7083 | 44.0863 | 0.0% |
+| `backbone.features.6.0.block.3.1.running_var` | `running_var` | `[192]` | `float32` | `192` | 3.2108 | 2.1750 | 1.3339 | 16.0723 | 53.6928 | 0.0% |
+| `backbone.features.6.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.1.block.0.0.weight` | `weight` | `[1152, 192, 1, 1]` | `float32` | `221,184` | 0.0004 | 0.0595 | -0.3460 | 0.3887 | 27.9679 | 0.0% |
+| `backbone.features.6.1.block.0.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 0.8311 | 0.5375 | -0.2988 | 2.6140 | 33.5880 | 0.0% |
+| `backbone.features.6.1.block.0.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.4946 | 0.7937 | -3.2893 | 2.0529 | 31.7312 | 0.0% |
+| `backbone.features.6.1.block.0.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.0003 | 0.0098 | -0.0299 | 0.0286 | 0.3335 | 0.0% |
+| `backbone.features.6.1.block.0.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 17.6045 | 4.7696 | 7.9542 | 47.1271 | 619.0412 | 0.0% |
+| `backbone.features.6.1.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.1.block.1.0.weight` | `weight` | `[1152, 1, 5, 5]` | `float32` | `28,800` | 0.0038 | 0.0680 | -0.6135 | 0.5648 | 11.5572 | 0.0% |
+| `backbone.features.6.1.block.1.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 1.6281 | 0.4525 | 0.4573 | 3.5529 | 57.3511 | 0.0% |
+| `backbone.features.6.1.block.1.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.8937 | 0.8150 | -4.5068 | 1.0529 | 41.0426 | 0.0% |
+| `backbone.features.6.1.block.1.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.0633 | 0.1269 | -1.0112 | 0.7244 | 4.8131 | 0.0% |
+| `backbone.features.6.1.block.1.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 0.0286 | 0.0677 | 0.0000 | 1.1279 | 2.4937 | 0.0% |
+| `backbone.features.6.1.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.1.block.2.fc1.weight` | `weight` | `[48, 1152, 1, 1]` | `float32` | `55,296` | 0.0004 | 0.0683 | -0.5197 | 0.6601 | 16.0674 | 0.0% |
+| `backbone.features.6.1.block.2.fc1.bias` | `bias` | `[48]` | `float32` | `48` | 0.2072 | 0.3712 | -0.5707 | 1.0982 | 2.9215 | 0.0% |
+| `backbone.features.6.1.block.2.fc2.weight` | `weight` | `[1152, 48, 1, 1]` | `float32` | `55,296` | -0.0171 | 0.0783 | -0.5655 | 0.6758 | 18.8350 | 0.0% |
+| `backbone.features.6.1.block.2.fc2.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.3388 | 0.5554 | -3.1214 | 1.1541 | 22.0752 | 0.0% |
+| `backbone.features.6.1.block.3.0.weight` | `weight` | `[192, 1152, 1, 1]` | `float32` | `221,184` | -0.0000 | 0.0567 | -0.3453 | 0.4128 | 26.6880 | 0.0% |
+| `backbone.features.6.1.block.3.1.weight` | `weight` | `[192]` | `float32` | `192` | 1.7077 | 0.5446 | 0.8329 | 4.7730 | 24.8305 | 0.0% |
+| `backbone.features.6.1.block.3.1.bias` | `bias` | `[192]` | `float32` | `192` | -0.0171 | 0.4723 | -1.2982 | 2.6194 | 6.5321 | 0.0% |
+| `backbone.features.6.1.block.3.1.running_mean` | `running_mean` | `[192]` | `float32` | `192` | -0.0125 | 0.1662 | -0.5868 | 0.6514 | 2.3031 | 0.0% |
+| `backbone.features.6.1.block.3.1.running_var` | `running_var` | `[192]` | `float32` | `192` | 0.2130 | 0.0684 | 0.1396 | 0.7871 | 3.0991 | 0.0% |
+| `backbone.features.6.1.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.2.block.0.0.weight` | `weight` | `[1152, 192, 1, 1]` | `float32` | `221,184` | 0.0004 | 0.0594 | -0.3655 | 0.3747 | 27.9358 | 0.0% |
+| `backbone.features.6.2.block.0.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 0.9290 | 0.4768 | -0.5217 | 3.1040 | 35.4394 | 0.0% |
+| `backbone.features.6.2.block.0.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.7633 | 0.8917 | -3.2455 | 2.2839 | 39.8287 | 0.0% |
+| `backbone.features.6.2.block.0.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.5505 | 0.4919 | -2.1477 | 1.5801 | 25.0539 | 0.0% |
+| `backbone.features.6.2.block.0.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 22.2298 | 7.1586 | 7.9348 | 112.4317 | 792.6283 | 0.0% |
+| `backbone.features.6.2.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.2.block.1.0.weight` | `weight` | `[1152, 1, 5, 5]` | `float32` | `28,800` | 0.0085 | 0.0638 | -0.6016 | 0.5270 | 10.9286 | 0.0% |
+| `backbone.features.6.2.block.1.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 1.5828 | 0.4449 | 0.2595 | 3.2004 | 55.8028 | 0.0% |
+| `backbone.features.6.2.block.1.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.8877 | 0.7954 | -3.5495 | 1.1720 | 40.4474 | 0.0% |
+| `backbone.features.6.2.block.1.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.0592 | 0.1192 | -1.2578 | 0.8807 | 4.5167 | 0.0% |
+| `backbone.features.6.2.block.1.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 0.0289 | 0.1031 | 0.0000 | 2.4417 | 3.6344 | 0.0% |
+| `backbone.features.6.2.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.2.block.2.fc1.weight` | `weight` | `[48, 1152, 1, 1]` | `float32` | `55,296` | 0.0006 | 0.0675 | -0.5054 | 0.6560 | 15.8806 | 0.0% |
+| `backbone.features.6.2.block.2.fc1.bias` | `bias` | `[48]` | `float32` | `48` | 0.3424 | 0.4525 | -0.6966 | 1.7256 | 3.9052 | 0.0% |
+| `backbone.features.6.2.block.2.fc2.weight` | `weight` | `[1152, 48, 1, 1]` | `float32` | `55,296` | -0.0193 | 0.0769 | -0.7587 | 0.7887 | 18.6411 | 0.0% |
+| `backbone.features.6.2.block.2.fc2.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.3863 | 0.5056 | -2.2088 | 1.6331 | 21.5908 | 0.0% |
+| `backbone.features.6.2.block.3.0.weight` | `weight` | `[192, 1152, 1, 1]` | `float32` | `221,184` | 0.0000 | 0.0544 | -0.3996 | 0.4059 | 25.5761 | 0.0% |
+| `backbone.features.6.2.block.3.1.weight` | `weight` | `[192]` | `float32` | `192` | 1.6395 | 0.4779 | 0.8007 | 4.1083 | 23.6577 | 0.0% |
+| `backbone.features.6.2.block.3.1.bias` | `bias` | `[192]` | `float32` | `192` | -0.0073 | 0.4599 | -1.0831 | 2.3863 | 6.3573 | 0.0% |
+| `backbone.features.6.2.block.3.1.running_mean` | `running_mean` | `[192]` | `float32` | `192` | -0.0179 | 0.1572 | -0.3976 | 0.4834 | 2.1871 | 0.0% |
+| `backbone.features.6.2.block.3.1.running_var` | `running_var` | `[192]` | `float32` | `192` | 0.1479 | 0.0681 | 0.0856 | 0.7083 | 2.2551 | 0.0% |
+| `backbone.features.6.2.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.3.block.0.0.weight` | `weight` | `[1152, 192, 1, 1]` | `float32` | `221,184` | 0.0003 | 0.0605 | -0.4210 | 0.3952 | 28.4745 | 0.0% |
+| `backbone.features.6.3.block.0.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 1.0075 | 0.4521 | -0.3881 | 2.9898 | 37.4765 | 0.0% |
+| `backbone.features.6.3.block.0.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.9972 | 0.9246 | -3.7057 | 2.1854 | 46.1458 | 0.0% |
+| `backbone.features.6.3.block.0.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -1.1928 | 1.0345 | -4.3849 | 7.9144 | 53.5799 | 0.0% |
+| `backbone.features.6.3.block.0.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 27.6324 | 8.5294 | 9.5178 | 104.9967 | 981.5008 | 0.0% |
+| `backbone.features.6.3.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.3.block.1.0.weight` | `weight` | `[1152, 1, 5, 5]` | `float32` | `28,800` | 0.0125 | 0.0586 | -0.7176 | 0.6008 | 10.1708 | 0.0% |
+| `backbone.features.6.3.block.1.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 1.4960 | 0.4399 | 0.2776 | 3.2770 | 52.9225 | 0.0% |
+| `backbone.features.6.3.block.1.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.8503 | 0.8011 | -3.7444 | 1.2722 | 39.6431 | 0.0% |
+| `backbone.features.6.3.block.1.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.0644 | 0.1155 | -1.6642 | 0.5005 | 4.4855 | 0.0% |
+| `backbone.features.6.3.block.1.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 0.0216 | 0.0668 | 0.0001 | 0.9388 | 2.3812 | 0.0% |
+| `backbone.features.6.3.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.6.3.block.2.fc1.weight` | `weight` | `[48, 1152, 1, 1]` | `float32` | `55,296` | 0.0005 | 0.0685 | -0.4396 | 0.5805 | 16.1114 | 0.0% |
+| `backbone.features.6.3.block.2.fc1.bias` | `bias` | `[48]` | `float32` | `48` | 0.3748 | 0.6060 | -0.4453 | 2.1398 | 4.8989 | 0.0% |
+| `backbone.features.6.3.block.2.fc2.weight` | `weight` | `[1152, 48, 1, 1]` | `float32` | `55,296` | -0.0213 | 0.0774 | -0.5344 | 0.4602 | 18.8702 | 0.0% |
+| `backbone.features.6.3.block.2.fc2.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.4452 | 0.4924 | -2.1680 | 1.6451 | 22.5242 | 0.0% |
+| `backbone.features.6.3.block.3.0.weight` | `weight` | `[192, 1152, 1, 1]` | `float32` | `221,184` | 0.0001 | 0.0530 | -0.3311 | 0.3915 | 24.9329 | 0.0% |
+| `backbone.features.6.3.block.3.1.weight` | `weight` | `[192]` | `float32` | `192` | 1.6682 | 0.4083 | 0.8590 | 3.5216 | 23.7935 | 0.0% |
+| `backbone.features.6.3.block.3.1.bias` | `bias` | `[192]` | `float32` | `192` | 0.0162 | 0.3762 | -0.8809 | 1.9882 | 5.2041 | 0.0% |
+| `backbone.features.6.3.block.3.1.running_mean` | `running_mean` | `[192]` | `float32` | `192` | 0.0088 | 0.1634 | -0.4506 | 0.9221 | 2.2619 | 0.0% |
+| `backbone.features.6.3.block.3.1.running_var` | `running_var` | `[192]` | `float32` | `192` | 0.0980 | 0.0456 | 0.0619 | 0.5287 | 1.4965 | 0.0% |
+| `backbone.features.6.3.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.7.0.block.0.0.weight` | `weight` | `[1152, 192, 1, 1]` | `float32` | `221,184` | -0.0004 | 0.0814 | -0.5318 | 0.6211 | 38.2782 | 0.0% |
+| `backbone.features.7.0.block.0.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 0.3438 | 0.5885 | -1.2094 | 2.9469 | 23.1250 | 0.0% |
+| `backbone.features.7.0.block.0.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -0.3782 | 0.9013 | -5.0867 | 3.5355 | 33.1631 | 0.0% |
+| `backbone.features.7.0.block.0.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.7531 | 2.6764 | -9.3976 | 10.1685 | 94.3306 | 0.0% |
+| `backbone.features.7.0.block.0.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 58.3277 | 19.8066 | 16.9994 | 205.7061 | 2090.6423 | 0.0% |
+| `backbone.features.7.0.block.0.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.7.0.block.1.0.weight` | `weight` | `[1152, 1, 3, 3]` | `float32` | `10,368` | 0.0194 | 0.0918 | -0.5593 | 0.4459 | 9.5493 | 0.0% |
+| `backbone.features.7.0.block.1.1.weight` | `weight` | `[1152]` | `float32` | `1,152` | 1.5312 | 0.5410 | 0.4390 | 4.2089 | 55.1175 | 0.0% |
+| `backbone.features.7.0.block.1.1.bias` | `bias` | `[1152]` | `float32` | `1,152` | -1.0124 | 1.3078 | -7.8788 | 1.3107 | 56.1182 | 0.0% |
+| `backbone.features.7.0.block.1.1.running_mean` | `running_mean` | `[1152]` | `float32` | `1,152` | -0.1513 | 0.2927 | -3.0182 | 0.7019 | 11.1785 | 0.0% |
+| `backbone.features.7.0.block.1.1.running_var` | `running_var` | `[1152]` | `float32` | `1,152` | 0.0175 | 0.0678 | 0.0000 | 1.2439 | 2.3762 | 0.0% |
+| `backbone.features.7.0.block.1.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.7.0.block.2.fc1.weight` | `weight` | `[48, 1152, 1, 1]` | `float32` | `55,296` | -0.0030 | 0.1008 | -0.7025 | 1.1708 | 23.7126 | 0.0% |
+| `backbone.features.7.0.block.2.fc1.bias` | `bias` | `[48]` | `float32` | `48` | -0.7837 | 0.7547 | -2.2428 | 2.6078 | 7.4999 | 0.0% |
+| `backbone.features.7.0.block.2.fc2.weight` | `weight` | `[1152, 48, 1, 1]` | `float32` | `55,296` | -0.0317 | 0.0993 | -0.7453 | 0.9734 | 24.5147 | 0.0% |
+| `backbone.features.7.0.block.2.fc2.bias` | `bias` | `[1152]` | `float32` | `1,152` | 0.8811 | 0.7623 | -6.6633 | 5.7548 | 39.5389 | 0.0% |
+| `backbone.features.7.0.block.3.0.weight` | `weight` | `[320, 1152, 1, 1]` | `float32` | `368,640` | -0.0003 | 0.0667 | -0.3949 | 0.3629 | 40.4945 | 0.0% |
+| `backbone.features.7.0.block.3.1.weight` | `weight` | `[320]` | `float32` | `320` | 2.5830 | 0.0931 | 2.2327 | 2.9169 | 46.2361 | 0.0% |
+| `backbone.features.7.0.block.3.1.bias` | `bias` | `[320]` | `float32` | `320` | 0.0000 | 0.0098 | -0.0282 | 0.0295 | 0.1746 | 0.0% |
+| `backbone.features.7.0.block.3.1.running_mean` | `running_mean` | `[320]` | `float32` | `320` | -0.0063 | 0.3750 | -1.1720 | 1.0932 | 6.6989 | 0.0% |
+| `backbone.features.7.0.block.3.1.running_var` | `running_var` | `[320]` | `float32` | `320` | 1.3352 | 0.3927 | 0.6309 | 3.1064 | 24.8938 | 0.0% |
+| `backbone.features.7.0.block.3.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.features.8.0.weight` | `weight` | `[1280, 320, 1, 1]` | `float32` | `409,600` | 0.0007 | 0.0626 | -0.2833 | 0.2947 | 40.0981 | 0.0% |
+| `backbone.features.8.1.weight` | `weight` | `[1280]` | `float32` | `1,280` | 2.6217 | 0.2536 | 1.7819 | 3.3965 | 94.2357 | 0.0% |
+| `backbone.features.8.1.bias` | `bias` | `[1280]` | `float32` | `1,280` | -2.1704 | 0.4554 | -4.1829 | -0.8203 | 79.3408 | 0.0% |
+| `backbone.features.8.1.running_mean` | `running_mean` | `[1280]` | `float32` | `1,280` | -0.0025 | 0.0110 | -0.0464 | 0.0426 | 0.4036 | 0.0% |
+| `backbone.features.8.1.running_var` | `running_var` | `[1280]` | `float32` | `1,280` | 13.9728 | 3.7465 | 6.3667 | 30.3235 | 517.5497 | 0.0% |
+| `backbone.features.8.1.num_batches_tracked` | `parameter` | `[]` | `int64` | `1` | 704928.0000 | 0.0000 | 704928.0000 | 704928.0000 | 704928.0000 | 0.0% |
+| `backbone.classifier.1.weight` | `weight` | `[6, 1280]` | `float32` | `7,680` | -0.0022 | 0.0219 | -0.0838 | 0.0532 | 1.9299 | 0.0% |
+| `backbone.classifier.1.bias` | `bias` | `[6]` | `float32` | `6` | -0.0082 | 0.0162 | -0.0270 | 0.0195 | 0.0414 | 0.0% |
 
 ---
 
-<sub>Report auto-generated by SETU Model Evaluation Engine at 2026-12-07T18:55:22.895272+00:00.</sub>
+<sub>Report auto-generated by SETU Model Evaluation Engine at 2026-12-09T05:09:42.088562+00:00.</sub>

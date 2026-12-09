@@ -6,8 +6,8 @@ Recursively scans `data/raw/` for sign language image directories representing c
 hand landmark features via MediaPipe (static_image_mode=True, max_num_hands=1) and
 `setu.features.extractor.extract_realsign_hand_features`, merges with existing dataset archives,
 generates a stratified 80% Train / 10% Validation / 10% Test split across y, and saves both archives:
-  - `data/processed/realsign/realsign_landmarks_26class.npz`
-  - `data/processed/realsign_landmarks_26class.npz`
+  - `data/processed/archive/legacy_realsign_26class.npz`
+  - `data/processed/archive/legacy_realsign_26class.npz`
 retaining all four keys: 'X', 'y', 'splits', and 'classes'.
 """
 
@@ -42,8 +42,8 @@ CLASS_SET_26: Set[str] = set(CLASSES_26)
 CLASS_TO_IDX: Dict[str, int] = {c: i for i, c in enumerate(CLASSES_26)}
 
 DEFAULT_RAW_DIR = PROJECT_ROOT / "data" / "raw"
-DEFAULT_OUTPUT_NPZ = PROJECT_ROOT / "data" / "processed" / "realsign_landmarks_26class.npz"
-DEFAULT_ALT_OUTPUT_NPZ = PROJECT_ROOT / "data" / "processed" / "realsign_landmarks_26class.npz"
+DEFAULT_OUTPUT_NPZ = PROJECT_ROOT / "data" / "processed" / "archive" / "legacy_realsign_26class.npz"
+DEFAULT_ALT_OUTPUT_NPZ = PROJECT_ROOT / "data" / "processed" / "archive" / "legacy_realsign_26class.npz"
 
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
 

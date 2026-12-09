@@ -74,16 +74,35 @@ def fit_temperature(logits: np.ndarray, y_true: np.ndarray) -> Tuple[float, Dict
     }
 
 
+def _resolve_static_classifier(registry_id: str, weight_filename: str, loader: Any) -> Any:
+    """Load via ModelRegistry when active, or fall back cleanly to archived standalone checkpoint."""
+    clf = ModelRegistry.get(registry_id)
+    if clf is not None:
+        return clf
+    arch_path = ROOT_DIR / "models" / "archive" / "weights" / weight_filename
+    if arch_path.exists():
+        return loader(arch_path)
+    raise FileNotFoundError(f"Could not resolve '{registry_id}' or {arch_path}")
+
+
 def _collect_validation_logits() -> Dict[str, Tuple[np.ndarray, np.ndarray, float]]:
-    rs_clf = ModelRegistry.get("realsign")
-    num_clf = ModelRegistry.get("isl_numerals")
+    from models.adapters.realsign import RealSignClassifier
+    from models.adapters.unified_static_moe import UnifiedStaticMoEClassifier
+
+    rs_clf = _resolve_static_classifier("realsign", "realsign_multisigner_mlp.pth", RealSignClassifier)
+    num_clf = _resolve_static_classifier("isl_numerals", "isl_numerals_mlp.pth", RealSignClassifier)
     moe_clf = ModelRegistry.get("unified")
+    if moe_clf is None:
+        master = ModelRegistry.get("setu_unified_master")
+        moe_clf = master.static_classifier if master is not None else _resolve_static_classifier(
+            "unified", "setu_unified_static_moe_mlp.pth", UnifiedStaticMoEClassifier
+        )
     dyn_clf = ModelRegistry.get("isl_dynamic_master_bilstm")
 
-    st_a = np.load(ROOT_DIR / "data" / "processed" / "static_isl_alphabet_126d.npz", allow_pickle=True)
-    cu_a = np.load(ROOT_DIR / "data" / "processed" / "setu_custom_video_split_126d.npz", allow_pickle=True)
-    num_d = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
-    dyn_d = np.load(ROOT_DIR / "data" / "processed" / "isl_dynamic_master_53class.npz", allow_pickle=True)
+    st_a = np.load(ROOT_DIR / "data" / "processed" / "static" / "static_isl_alphabet_126d.npz", allow_pickle=True)
+    cu_a = np.load(ROOT_DIR / "data" / "processed" / "static" / "setu_webcam_custom_126d.npz", allow_pickle=True)
+    num_d = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
+    dyn_d = np.load(ROOT_DIR / "data" / "processed" / "dynamic" / "isl_dynamic_53class.npz", allow_pickle=True)
 
     ma = np.asarray([str(s) == "val" for s in st_a["splits"]])
     mc = np.asarray([str(s) == "val" for s in cu_a["splits"]])

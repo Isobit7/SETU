@@ -42,7 +42,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger("SETU.TrainDynamicMaster")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-PROCESSED_NPZ = ROOT_DIR / "data" / "processed" / "isl_dynamic_master_53class.npz"
+PROCESSED_NPZ = ROOT_DIR / "data" / "processed" / "dynamic" / "isl_dynamic_53class.npz"
 MASTER_MODEL_PATH = ROOT_DIR / "models" / "weights" / "isl_dynamic_master_bilstm.pth"
 AMRITA_COMPAT_PATH = ROOT_DIR / "models" / "weights" / "amrita_isl_phrase_bilstm.pth"
 SEQ_COMPAT_PATH = ROOT_DIR / "models" / "weights" / "isl_sequence_lstm.pth"
@@ -166,10 +166,10 @@ class DynamicMasterBiLSTM(nn.Module):
     def __init__(
         self,
         input_size: int = FEATURE_DIM,
-        hidden_size: int = 128,
+        hidden_size: int = 64,
         num_layers: int = 2,
         num_classes: int = 53,
-        dropout: float = 0.30,
+        dropout: float = 0.50,
     ) -> None:
         super().__init__()
         self.input_norm = nn.LayerNorm(input_size)
@@ -223,30 +223,44 @@ def train_master_model(
     epochs: int = 70,
     batch_size: int = 32,
     lr: float = 1.2e-3,
-    weight_decay: float = 1e-4,
+    weight_decay: float = 5e-4,
 ) -> Dict[str, Any]:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     logger.info("Starting Master 53-Class Dynamic Training on device: %s", device)
 
     # 1. Load Dataset
+    # Supports both old format (X/y/splits/classes) and new format (X_train/y_train/...)
     data = np.load(PROCESSED_NPZ, allow_pickle=True)
-    X = data["X"]
-    y = data["y"]
-    splits = data["splits"]
-    class_names = [str(c) for c in data["classes"]]
-    num_classes = len(class_names)
-
-    train_mask = splits == "train"
-    val_mask = splits == "val"
-    test_mask = splits == "test"
-
-    X_train, y_train = X[train_mask], y[train_mask]
-    X_val, y_val = X[val_mask], y[val_mask]
-    X_test, y_test = X[test_mask], y[test_mask]
+    if "X_train" in data:
+        # New split format — load pre-split arrays
+        X_train = data["X_train"].astype(np.float32)
+        y_train = data["y_train"].astype(np.int64)
+        X_val   = data["X_val"].astype(np.float32)
+        y_val   = data["y_val"].astype(np.int64)
+        X_test  = data["X_test"].astype(np.float32)
+        y_test  = data["y_test"].astype(np.int64)
+        # Build class_names from label map (all classes, not just those in NPZ)
+        with open(LABEL_MAP_PATH) as _lm_f:
+            _lm = json.load(_lm_f)
+        class_names = [_lm["idx_to_label"][str(i)] for i in range(len(_lm["idx_to_label"]))]
+        num_classes = len(class_names)
+    else:
+        # Old flat format
+        X = data["X"]
+        y = data["y"]
+        splits = data["splits"]
+        class_names = [str(c) for c in data["classes"]]
+        num_classes = len(class_names)
+        train_mask = splits == "train"
+        val_mask   = splits == "val"
+        test_mask  = splits == "test"
+        X_train, y_train = X[train_mask], y[train_mask]
+        X_val,   y_val   = X[val_mask],   y[val_mask]
+        X_test,  y_test  = X[test_mask],  y[test_mask]
 
     logger.info("Dataset Splitting: Base Train=%d | Val=%d | Test=%d", len(X_train), len(X_val), len(X_test))
 
-    train_ds = ClassBalancedDynamicDataset(X_train, y_train, is_train=True, target_min_samples=35, multiplier=3)
+    train_ds = ClassBalancedDynamicDataset(X_train, y_train, is_train=True, target_min_samples=35, multiplier=2)
     val_ds = ClassBalancedDynamicDataset(X_val, y_val, is_train=False)
     test_ds = ClassBalancedDynamicDataset(X_test, y_test, is_train=False)
 
@@ -258,12 +272,14 @@ def train_master_model(
 
     # 2. Model, Loss, Optimizer, Scheduler
     model = DynamicMasterBiLSTM(input_size=FEATURE_DIM, num_classes=num_classes).to(device)
-    criterion = nn.CrossEntropyLoss(label_smoothing=0.08)
+    criterion = nn.CrossEntropyLoss(label_smoothing=0.15)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs, eta_min=1e-5)
 
     best_val_acc = 0.0
     best_state: Optional[Dict[str, Any]] = None
+    no_improve_epochs = 0          # ADD THIS
+    EARLY_STOP_PATIENCE = 15       # ADD THIS
 
     # 3. Training Loop
     for epoch in range(1, epochs + 1):
@@ -299,10 +315,17 @@ def train_master_model(
                 total_val += len(by)
 
         val_acc = val_correct / max(total_val, 1)
-
+        
         if val_acc > best_val_acc:
             best_val_acc = val_acc
             best_state = {k: v.cpu().clone() for k, v in model.state_dict().items()}
+            no_improve_epochs = 0
+        else:
+            no_improve_epochs += 1
+            if no_improve_epochs >= EARLY_STOP_PATIENCE:
+                logger.info("Early stopping at epoch %d — no improvement for %d epochs", epoch, EARLY_STOP_PATIENCE)
+                break
+
 
         if epoch % 5 == 0 or epoch == epochs or epoch == 1:
             logger.info(
@@ -375,10 +398,10 @@ def train_master_model(
         "architecture": {
             "name": "DynamicMasterBiLSTM",
             "input_size": FEATURE_DIM,
-            "hidden_size": 128,
+            "hidden_size": 64,
             "num_layers": 2,
             "num_classes": num_classes,
-            "dropout": 0.30,
+            "dropout": 0.50,
             "bidirectional": True,
             "temporal_attention": True,
             "sequence_length": NUM_FRAMES,

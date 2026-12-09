@@ -250,7 +250,7 @@ def main():
     )
     onnx_path = PROJECT_ROOT / "models" / "training_runs" / "export" / "candidate_realsign_26class_mlp_63d.onnx"
     onnx_path.parent.mkdir(parents=True, exist_ok=True)
-    npz_path = PROJECT_ROOT / "data" / "processed" / "realsign_landmarks_26class.npz"
+    npz_path = PROJECT_ROOT / "data" / "processed" / "archive" / "legacy_realsign_26class.npz"
 
     print(format_header("SETU 26-CLASS ISL REAL-SIGN MLP ONNX EXPORT & BENCHMARK"))
 

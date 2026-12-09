@@ -176,7 +176,7 @@ ModelRegistry.register(
     input_dim=126,
     num_classes=26,
     weights_path=Path("models/weights/realsign_26class_mlp.pth"),
-    description="RealSign 26-class ISL alphabet fingerspelling (A–Z) PyTorch MLP classifier trained on dual-hand 126-D MediaPipe landmarks (21 left + 21 right wrist-normalized 3D coordinates).",
+    description="[Legacy Baseline] RealSign 26-class ISL alphabet fingerspelling (A–Z) PyTorch MLP classifier (superseded by setu_graph_static_36class).",
     factory=lambda: RealSignClassifier(Path("models/weights/realsign_26class_mlp.pth")),
     version="1.1.0",
     metrics={"test_accuracy": 0.9499, "macro_f1": 0.8319},
@@ -189,7 +189,7 @@ ModelRegistry.register(
     input_dim=158,
     num_classes=6,
     weights_path=Path("models/weights/isl_mvp_model.npz"),
-    description="Conversational ISL MVP classifier recognizing 5 essential phrases (HELLO, THANK_YOU, GOOD_MORNING, I, YOU) plus NO_SIGN background (6 classes total) from (T, 158) sequence pooled to 1,264-D.",
+    description="[Legacy Baseline] Conversational ISL MVP classifier recognizing 5 essential phrases (HELLO, THANK_YOU, GOOD_MORNING, I, YOU) plus NO_SIGN background (superseded by setu_unified_conformer_ctc).",
     factory=lambda: ISLMvpClassifier(Path("models/weights/isl_mvp_model.npz")),
     version="1.0.0",
     metrics={"accuracy": 1.0, "latency_ms": 0.42},
@@ -202,7 +202,7 @@ ModelRegistry.register(
     input_dim=158,
     num_classes=7,
     weights_path=Path("models/weights/isl_sequence_lstm.pth"),
-    description="Bidirectional LSTM model processing 30-frame temporal landmark sequences for dynamic ISL expressions.",
+    description="[Legacy Baseline] Bidirectional LSTM model processing 30-frame temporal landmark sequences for dynamic ISL expressions (superseded by setu_unified_conformer_ctc).",
     factory=lambda: ISLSequenceLSTMClassifier(Path("models/weights/isl_sequence_lstm.pth")),
     version="1.0.0",
     metrics={"accuracy": 0.942, "sequence_length": 30},
@@ -231,7 +231,7 @@ ModelRegistry.register(
     input_dim=63,
     num_classes=26,
     weights_path=Path("models/pretrained/rf_uv_11_model.h5"),
-    description="RF-UV-11 pretrained 26-class single-hand ISL alphabet fingerspelling (A–Z) MLP evaluated via NumPy matrix operations on 21 3D landmarks.",
+    description="[Legacy Pretrained Baseline - Deprecated for canonical 126-D] RF-UV-11 pretrained 26-class single-hand ISL alphabet fingerspelling (A–Z) MLP expecting raw un-normalized 63-D inputs.",
     factory=lambda: RFUV11Adapter(model_path=Path("models/pretrained/rf_uv_11_model.h5")),
     version="1.0.0",
     metrics={},
@@ -296,7 +296,7 @@ ModelRegistry.register(
     input_dim=316,
     num_classes=53,
     weights_path=Path("models/weights/amrita_isl_phrase_bilstm.pth"),
-    description="Residual Temporal Conv1D + 2-Layer Bidirectional LSTM with Attention for continuous dynamic ISL conversational phrase recognition from 316-D spatio-temporal features.",
+    description="[Duplicate Checkpoint of isl_dynamic_master_bilstm] Residual Temporal Conv1D + 2-Layer Bidirectional LSTM with Attention for 53 dynamic classes.",
     factory=lambda: AmritaPhraseClassifier(Path("models/weights/amrita_isl_phrase_bilstm.pth")),
     version="2.1.0",
     metrics={"test_accuracy": 0.8558, "val_accuracy": 0.9135, "top3_accuracy": 0.9712, "top5_accuracy": 0.9904, "macro_f1": 0.8491},
@@ -355,7 +355,7 @@ ModelRegistry.register(
     description="Multi-partition Spatial GCN over 48 hand+torso nodes + camera-space SO(3) palm basis and twin margin loss separating A-Z and 0-9 without pre-rotation distortion.",
     factory=lambda: GraphV3StaticAdapter(Path("models/weights/setu_graph_static_36class.pth")),
     version="3.0.0",
-    metrics={"combined_unrotated_test_accuracy": 0.9201, "realsign_test_accuracy": 0.9478, "legacy_numerals_test_accuracy": 0.9617},
+    metrics={"combined_unrotated_test_accuracy": 0.9228, "realsign_test_accuracy": 0.9430, "static_unrotated_accuracy": 0.9013, "legacy_numerals_test_accuracy": 0.9408, "setu_custom_v3_accuracy": 0.6286},
 )
 
 ModelRegistry.register(
@@ -368,7 +368,7 @@ ModelRegistry.register(
     description="Causal SlowFast Graph Conformer-CTC with boundary state supervision and un-suppressed dynamic vocabulary over continuous Graph v3 streams.",
     factory=lambda: GraphV3StreamAdapter(Path("models/weights/setu_unified_conformer_ctc.pth")),
     version="3.0.0",
-    metrics={"real_fingerspelling_cer_beam": 0.2386, "isolated_dynamic_accuracy": 0.7957, "restored_colliding_accuracy": 0.8421, "clean_silence_rate": 1.0},
+    metrics={"isolated_dynamic_accuracy": 0.9677, "restored_colliding_accuracy": 0.9474, "mixed_stream_beam_ter": 0.2167, "mixed_stream_greedy_ter": 0.2708, "real_fingerspelling_cer_beam": 0.2698, "clean_silence_rate": 1.0},
 )
 
 ModelRegistry.register(
@@ -378,10 +378,10 @@ ModelRegistry.register(
     input_dim=84,
     num_classes=6,
     weights_path=Path("models/weights/facial_expression_mlp.pth"),
-    description="Multimodal fusion combining EfficientNet-B0 (160x160 RGB face crop, 79.85% test / 84.55% RAF-DB) and 84-D ARKit blendshape + FACS geometric ResMLP with neutral baseline calibration (83.67% calibrated multimodal fusion accuracy on 600 held-out faces).",
+    description="Multimodal fusion combining ViT-distilled EfficientNet-B0 (160x160 RGB face crop, 80.44% test / 82.07% RAF-DB / 79.48% AffectNet) and 84-D ARKit blendshape + FACS geometric ResMLP with neutral baseline calibration.",
     factory=lambda: FacialExpressionClassifier(Path("models/weights/facial_expression_mlp.pth")),
     version="2.0.0",
-    metrics={"test_accuracy": 0.7985, "macro_f1": 0.7613, "rafdb_test_accuracy": 0.8455, "affectnet_val_accuracy": 0.7710, "multimodal_fusion_600_accuracy": 0.8367, "mlp_84d_test_accuracy": 0.6190},
+    metrics={"test_accuracy": 0.8044, "macro_f1": 0.7714, "rafdb_test_accuracy": 0.8207, "affectnet_val_accuracy": 0.7948, "multimodal_fusion_600_accuracy": 0.8367, "mlp_84d_test_accuracy": 0.6190},
 )
 
 __all__ = [

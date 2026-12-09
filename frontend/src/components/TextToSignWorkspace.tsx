@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 
 interface TextToSignWorkspaceProps {
-  onSpeak?: (text: string) => void;
+  onSpeak?: (text: string, lang?: string) => void;
   isSpeaking?: boolean;
 }
 
@@ -405,7 +405,7 @@ export const TextToSignWorkspace: React.FC<TextToSignWorkspaceProps> = ({ onSpea
                     <button
                       type="button"
                       className={`composer-icon-btn ${isSpeaking ? 'active-speaking' : ''}`}
-                      onClick={() => onSpeak(inputText)}
+                      onClick={() => onSpeak(inputText, 'en-IN')}
                       title="Speak English Text"
                       aria-label="Speak text"
                       disabled={!inputText.trim()}

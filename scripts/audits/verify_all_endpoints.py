@@ -90,7 +90,7 @@ def run_preflight_checks():
 
         # Clean up temporary preflight file if created
         from pathlib import Path
-        for f in Path("data/processed").glob("custom_test_preflight_check_*.npz"):
+        for f in Path("data/processed/custom").glob("custom_test_preflight_check_*.npz"):
             try:
                 f.unlink()
             except Exception:

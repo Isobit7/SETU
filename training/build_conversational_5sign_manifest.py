@@ -29,7 +29,7 @@ def build_mvp_manifest() -> DatasetManifest:
         (10, "no_sign", "Background", "SETU Controlled Generator")
     ]
     
-    processed_dir = PROJECT_ROOT / "data" / "processed"
+    processed_dir = PROJECT_ROOT / "data" / "processed" / "dynamic" / "mvp_clips"
     processed_dir.mkdir(parents=True, exist_ok=True)
     
     # 2. Generate initial verified NO_SIGN feature bundles (15 samples across 3 signers)
@@ -77,8 +77,8 @@ def build_mvp_manifest() -> DatasetManifest:
         test_signers=["signer_03"]   # 5 samples (~33%)
     )
 
-    # 4. Save manifest to data/manifests/setu_isl_mvp_manifest.json
-    manifest_path = PROJECT_ROOT / "data" / "manifests" / "setu_isl_mvp_manifest.json"
+    # 4. Save manifest to data/manifests/isl_mvp_controlled_manifest.json
+    manifest_path = PROJECT_ROOT / "data" / "manifests" / "isl_mvp_controlled_manifest.json"
     manifest.save_json(manifest_path)
     print(f"Manifest saved to: {manifest_path}")
     print("Summary:", manifest.get_summary())

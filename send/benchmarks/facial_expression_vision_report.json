@@ -1,0 +1,77 @@
+{
+  "model_id": "facial_expression_vision",
+  "img_size": 160,
+  "classes": [
+    "neutral",
+    "question_surprise",
+    "happy_polite",
+    "angry_negation",
+    "distress_pain",
+    "sad_unwell"
+  ],
+  "dataset_splits": {
+    "train": 29886,
+    "val": 3321,
+    "test": 8303
+  },
+  "validation": {
+    "accuracy": 0.7925,
+    "macro_f1": 0.7569
+  },
+  "heldout_test": {
+    "accuracy": 0.7969,
+    "macro_f1": 0.7609,
+    "per_source": {
+      "elipaluma/RAF-DB_Kaggle": {
+        "samples": 3068,
+        "accuracy": 0.8198,
+        "macro_f1": 0.764
+      },
+      "Mauregato/affectnet_short": {
+        "samples": 5235,
+        "accuracy": 0.7836,
+        "macro_f1": 0.7558
+      }
+    },
+    "per_class": {
+      "neutral": {
+        "precision": 0.856628674265147,
+        "recall": 0.8375366568914956,
+        "f1-score": 0.8469750889679716,
+        "support": 1705.0
+      },
+      "question_surprise": {
+        "precision": 0.7480988593155894,
+        "recall": 0.6921723834652594,
+        "f1-score": 0.7190497944266788,
+        "support": 1137.0
+      },
+      "happy_polite": {
+        "precision": 0.951126018207954,
+        "recall": 0.9047402005469463,
+        "f1-score": 0.9273534220976407,
+        "support": 2194.0
+      },
+      "angry_negation": {
+        "precision": 0.7234421364985163,
+        "recall": 0.8337893296853626,
+        "f1-score": 0.7747060692723229,
+        "support": 1462.0
+      },
+      "distress_pain": {
+        "precision": 0.6265625,
+        "recall": 0.5655853314527504,
+        "f1-score": 0.5945144551519644,
+        "support": 709.0
+      },
+      "sad_unwell": {
+        "precision": 0.6800341296928327,
+        "recall": 0.7271897810218978,
+        "f1-score": 0.7028218694885362,
+        "support": 1096.0
+      }
+    }
+  },
+  "onnx_size_kb": 15683.04,
+  "onnx_max_logit_diff": 2.3096799850463867e-06
+}

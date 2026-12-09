@@ -45,8 +45,8 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-DEFAULT_MANIFEST_PATH = ROOT_DIR / "data" / "manifests" / "setu_isl_mvp_manifest.json"
-DEFAULT_PROCESSED_DIR = ROOT_DIR / "data" / "processed"
+DEFAULT_MANIFEST_PATH = ROOT_DIR / "data" / "manifests" / "isl_mvp_controlled_manifest.json"
+DEFAULT_PROCESSED_DIR = ROOT_DIR / "data" / "processed" / "dynamic" / "mvp_clips" / "custom"
 DEFAULT_MODEL_SAVE_PATH = ROOT_DIR / "models" / "training_runs" / "isl_sequence_lstm" / "candidate_isl_sequence_lstm.pth"
 DEFAULT_MODEL_SAVE_PATH.parent.mkdir(parents=True, exist_ok=True)
 DEFAULT_REPORT_SAVE_PATH = ROOT_DIR / "reports" / "isl_sequence_lstm_evaluation.json"

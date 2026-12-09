@@ -52,7 +52,8 @@
     "namaste",
     "i",
     "you",
-    "no_sign"
+    "no_sign",
+    "wrong"
   ],
   "label_to_idx": {
     "bird": 0,
@@ -107,7 +108,8 @@
     "namaste": 49,
     "i": 50,
     "you": 51,
-    "no_sign": 52
+    "no_sign": 52,
+    "wrong": 53
   },
   "idx_to_label": {
     "0": "bird",
@@ -162,10 +164,11 @@
     "49": "namaste",
     "50": "i",
     "51": "you",
-    "52": "no_sign"
+    "52": "no_sign",
+    "53": "wrong"
   },
-  "num_classes": 53,
-  "total_samples": 1026,
+  "num_classes": 54,
+  "total_samples": 3363,
   "input_dim": 316,
   "sequence_length": 20
 }

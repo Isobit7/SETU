@@ -60,7 +60,7 @@ logger = logging.getLogger("SETU.IngestINCLUDE")
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 INCLUDE_RAW_DIR = ROOT_DIR / "data" / "raw" / "INCLUDE"
-EXISTING_NPZ    = ROOT_DIR / "data" / "processed" / "isl_dynamic_master_53class.npz"
+EXISTING_NPZ    = ROOT_DIR / "data" / "processed" / "dynamic" / "isl_dynamic_53class.npz"
 BACKUP_NPZ      = ROOT_DIR / "data" / "processed" / "isl_dynamic_master_53class_pre_include.npz.bak"
 LABEL_MAP_PATH  = ROOT_DIR / "models" / "metadata" / "dynamic_master_label_map.json"
 TASK_PATH       = ROOT_DIR / "models" / "tasks" / "holistic_landmarker.task"

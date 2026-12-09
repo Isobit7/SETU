@@ -278,8 +278,20 @@ class NeuralGlossTranslator:
             if result and not result.endswith((".", "!", "?")):
                 result += "."
 
-            if facial_intent and facial_intent != "neutral":
-                result = syntax_transformer._apply_facial_intent(result, [w.upper() for w in deduped], facial_intent)
+            is_question_ctx = bool(
+                (facial_intent in ("question_surprise", "question"))
+                or (nmm_flags is not None and len(nmm_flags) >= 1 and float(nmm_flags[0]) >= 0.5)
+                or any(w.upper() in ("WHAT", "WHERE", "WHEN", "WHY", "HOW", "WHO", "WHICH") for w in deduped)
+            )
+            effective_intent = (
+                "question_surprise"
+                if (is_question_ctx and (not facial_intent or facial_intent in ("neutral", "question")))
+                else facial_intent
+            )
+            if effective_intent and effective_intent != "neutral":
+                result = syntax_transformer._apply_facial_intent(result, [w.upper() for w in deduped], effective_intent)
+            if is_question_ctx and not result.endswith("?"):
+                result = result.rstrip(".!").strip() + "?"
 
             return result
         except Exception as e:

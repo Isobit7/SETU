@@ -1,6 +1,14 @@
 {
   "model_id": "facial_expression_vision",
-  "img_size": 160,
+  "architecture": {
+    "type": "FacialJointFusionNet",
+    "backbone": "hsemotion_enet_b2_8",
+    "img_size": 192,
+    "vec_dim": 84,
+    "num_classes": 6,
+    "dropout": 0.28
+  },
+  "img_size": 192,
   "classes": [
     "neutral",
     "question_surprise",
@@ -15,63 +23,65 @@
     "test": 8303
   },
   "validation": {
-    "accuracy": 0.7898,
-    "macro_f1": 0.7522
+    "accuracy": 0.8163,
+    "macro_f1": 0.7859
   },
   "heldout_test": {
-    "accuracy": 0.7985,
-    "macro_f1": 0.7613,
+    "accuracy": 0.8262,
+    "vision_only_accuracy": 0.8239,
+    "macro_f1": 0.7951,
     "per_source": {
       "elipaluma/RAF-DB_Kaggle": {
         "samples": 3068,
-        "accuracy": 0.8455,
-        "macro_f1": 0.789
+        "accuracy": 0.853,
+        "macro_f1": 0.7984
       },
       "Mauregato/affectnet_short": {
         "samples": 5235,
-        "accuracy": 0.771,
-        "macro_f1": 0.7445
+        "accuracy": 0.8105,
+        "macro_f1": 0.7866
       }
     },
     "per_class": {
       "neutral": {
-        "precision": 0.8551724137931035,
-        "recall": 0.8727272727272727,
-        "f1-score": 0.8638606676342525,
+        "precision": 0.8695150115473441,
+        "recall": 0.8832844574780059,
+        "f1-score": 0.8763456502764039,
         "support": 1705.0
       },
       "question_surprise": {
-        "precision": 0.6927038626609442,
-        "recall": 0.7097625329815304,
-        "f1-score": 0.7011294526498697,
+        "precision": 0.739879414298019,
+        "recall": 0.7554969217238346,
+        "f1-score": 0.7476066144473456,
         "support": 1137.0
       },
       "happy_polite": {
-        "precision": 0.9507883420926899,
-        "recall": 0.9070191431175935,
-        "f1-score": 0.9283881502216002,
+        "precision": 0.9675544794188862,
+        "recall": 0.910665451230629,
+        "f1-score": 0.9382484151209204,
         "support": 2194.0
       },
       "angry_negation": {
-        "precision": 0.7474424552429667,
-        "recall": 0.7995896032831737,
-        "f1-score": 0.7726371447455387,
+        "precision": 0.7599024984765387,
+        "recall": 0.8529411764705882,
+        "f1-score": 0.8037383177570093,
         "support": 1462.0
       },
       "distress_pain": {
-        "precision": 0.6085672082717873,
-        "recall": 0.5811001410437235,
-        "f1-score": 0.5945165945165946,
+        "precision": 0.6529160739687055,
+        "recall": 0.6473906911142454,
+        "f1-score": 0.6501416430594901,
         "support": 709.0
       },
       "sad_unwell": {
-        "precision": 0.7180451127819549,
-        "recall": 0.6970802919708029,
-        "f1-score": 0.7074074074074074,
+        "precision": 0.7902097902097902,
+        "recall": 0.7217153284671532,
+        "f1-score": 0.7544110634239389,
         "support": 1096.0
       }
     }
   },
-  "onnx_size_kb": 15683.04,
-  "onnx_max_logit_diff": 5.245208740234375e-06
+  "onnx_size_kb": 32239.99,
+  "onnx_max_logit_diff": 6.67572021484375e-06,
+  "onnx_cpu_latency_ms": 20.12
 }

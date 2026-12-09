@@ -143,7 +143,7 @@ def test_ws_unified_conformer_restored_colliding_and_custom_sign() -> None:
     from models.adapters.sequence_lstm import ISLSequencePrediction
     from tests.test_unified_continuous import _vec126_to_holistic_hands
 
-    rs = np.load("data/processed/realsign_dualhand_126d.npz", allow_pickle=True)
+    rs = np.load("data/processed/static/realsign_126d.npz", allow_pickle=True)
     a_idx = np.where((rs["y"] == list(rs["classes"]).index("A")) & (rs["splits"] == "test"))[0][0]
     vec_a = rs["X"][a_idx]
     ok, buf = cv2.imencode(".jpg", np.zeros((480, 640, 3), dtype=np.uint8))

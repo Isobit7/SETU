@@ -126,7 +126,7 @@ def run_active_learning_retrain(
             }
 
         def _eval_heldout_acc(net_model: "torch.nn.Module") -> Optional[float]:
-            ds_path = Path("data/processed/realsign_dualhand_126d.npz")
+            ds_path = Path("data/processed/static/realsign_126d.npz")
             if not ds_path.exists():
                 return None
             with np.load(ds_path, allow_pickle=True) as d:

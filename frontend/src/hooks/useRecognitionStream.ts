@@ -257,8 +257,8 @@ export function useRecognitionStream({
   // Initialize offscreen helper canvas for frame capture at full 640x480 for crisp MediaPipe landmark resolution
   useEffect(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 640;
-    canvas.height = 480;
+    canvas.width = 480;
+    canvas.height = 360;
     frameCanvasRef.current = canvas;
   }, []);
 
@@ -367,7 +367,6 @@ export function useRecognitionStream({
         ws.send(JSON.stringify({ action: 'set_buffer_mode', mode: bufferModeRef.current }));
         ws.send(JSON.stringify({ action: 'set_head_threshold', scale: ht.scale, min_frequency_hz: ht.min_frequency_hz }));
         ws.send(JSON.stringify({ action: 'set_domain', domain: activeDomainRef.current }));
-        ws.send(JSON.stringify({ action: 'set_object_detection', enabled: objectDetectionRef.current }));
         ws.send(JSON.stringify({ action: 'set_calibration', rest_y: calibratedRestYRef.current }));
         ws.send(JSON.stringify({ action: 'set_facial_meaning_mode', mode: facialMeaningModeRef.current }));
       };
@@ -677,9 +676,9 @@ export function useRecognitionStream({
             waitingForResponseRef.current = true;
 
             if (video.videoWidth > 0 && video.videoHeight > 0) {
-              const maxDim = 640;
-              let targetW = 640;
-              let targetH = 480;
+              const maxDim = 480;
+              let targetW = 480;
+              let targetH = 360;
               if (video.videoWidth >= video.videoHeight) {
                 targetW = maxDim;
                 targetH = Math.round((video.videoHeight / video.videoWidth) * maxDim);
@@ -711,7 +710,7 @@ export function useRecognitionStream({
                   waitingForResponseRef.current = false;
                 },
                 'image/jpeg',
-                0.82
+                0.74
               );
             } else {
               waitingForResponseRef.current = false;

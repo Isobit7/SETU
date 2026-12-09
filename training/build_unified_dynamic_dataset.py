@@ -9,13 +9,14 @@ into a single canonical 53-Class Dynamic Spatio-Temporal Dataset:
 - 'no_sign' (negative / resting hand postures)
 
 Standardizes all sequences to (T=20, Dim=316: 158 Holistic + 158 Velocity).
-Outputs: data/processed/isl_dynamic_master_53class.npz
+Outputs: data/processed/dynamic/isl_dynamic_53class.npz
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -26,8 +27,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger("SETU.BuildDynamicMaster")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 PROCESSED_DIR = ROOT_DIR / "data" / "processed"
-OUTPUT_NPZ = PROCESSED_DIR / "isl_dynamic_master_53class.npz"
+OUTPUT_NPZ = PROCESSED_DIR / "dynamic" / "isl_dynamic_53class.npz"
 LABEL_MAP_PATH = ROOT_DIR / "models" / "metadata" / "dynamic_master_label_map.json"
 
 
@@ -65,8 +68,8 @@ def resample_to_20x316(features: np.ndarray, dt: float = 1.0 / 30.0) -> np.ndarr
 def main() -> None:
     logger.info("Building SETU Master 53-Class Dynamic Dataset...")
 
-    # 1. Load Base Amrita 49-class dataset
-    amrita_path = PROCESSED_DIR / "amrita_slr_sequences.npz"
+    # 1. Load Base Amrita 49-class dataset (and preserve any unique pre-merged sequences from existing OUTPUT_NPZ)
+    amrita_path = PROCESSED_DIR / "dynamic" / "amrita_50word_sequences.npz"
     if not amrita_path.exists():
         raise FileNotFoundError(f"Amrita base dataset not found at {amrita_path}")
 
@@ -78,7 +81,7 @@ def main() -> None:
 
     logger.info("Loaded Amrita dataset: %d samples across %d classes.", len(amrita_X), len(amrita_classes))
 
-    # Define master classes: 49 Amrita + 'namaste', 'i', 'you', 'no_sign'
+    # Define master classes: 49 Amrita + 'namaste', 'i', 'you', 'no_sign' (strictly 53 classes)
     extra_classes = ["namaste", "i", "you", "no_sign"]
     master_classes = list(amrita_classes)
     for ec in extra_classes:
@@ -86,31 +89,64 @@ def main() -> None:
             master_classes.append(ec)
 
     label_to_idx = {name: idx for idx, name in enumerate(master_classes)}
-    logger.info("Total Master Classes: %d (%s)", len(master_classes), master_classes)
+    logger.info("Total Master Classes: %d", len(master_classes))
 
-    all_samples: List[Tuple[np.ndarray, int, str]] = []
+    all_samples: List[Tuple[np.ndarray, int, str, str]] = []
+    seen_hashes: set[bytes] = set()
 
-    # Add existing Amrita samples (remap indices to master classes)
-    for i in range(len(amrita_X)):
-        class_name = amrita_classes[amrita_y[i]]
-        new_idx = label_to_idx[class_name]
-        all_samples.append((amrita_X[i], new_idx, amrita_ids[i]))
+    def _add_sample(seq: np.ndarray, class_idx: int, sample_id: str, split_name: str = "") -> bool:
+        seq_f32 = seq.astype(np.float32)
+        if not np.isfinite(seq_f32).all():
+            logger.warning("Skipping non-finite sequence '%s' (%d)", sample_id, class_idx)
+            return False
+        h = seq_f32.round(4).tobytes()
+        if h in seen_hashes:
+            return False
+        seen_hashes.add(h)
+        all_samples.append((seq_f32, int(class_idx), sample_id, split_name))
+        return True
 
-    # 2. Add custom namaste samples
-    namaste_files = sorted(PROCESSED_DIR.glob("custom_namaste_*.npz"))
+    # Preserve canonical 3,280-sample base + original train/val/test splits when available
+    base_npz = PROCESSED_DIR / "dynamic" / "isl_dynamic_53class_pre_include.npz.bak"
+    if not base_npz.exists():
+        base_npz = OUTPUT_NPZ
+
+    if base_npz.exists() and len(np.load(base_npz, allow_pickle=True)["X"]) >= 3000:
+        cur_data = np.load(base_npz, allow_pickle=True)
+        cur_X = cur_data["X"]
+        cur_y = cur_data["y"]
+        cur_splits = [str(s) for s in cur_data["splits"]]
+        cur_classes = [str(c) for c in cur_data["classes"]]
+        cur_ids = [str(s) for s in cur_data["sample_ids"]] if "sample_ids" in cur_data else [f"base_{i}" for i in range(len(cur_X))]
+        kept_existing = 0
+        for i in range(len(cur_X)):
+            cname = cur_classes[int(cur_y[i])]
+            if cname in label_to_idx and _add_sample(cur_X[i], label_to_idx[cname], cur_ids[i], cur_splits[i]):
+                kept_existing += 1
+        logger.info("Preserved %d unique sequences (and original splits) from %s.", kept_existing, base_npz.name)
+    else:
+        for i in range(len(amrita_X)):
+            class_name = amrita_classes[amrita_y[i]]
+            _add_sample(amrita_X[i], label_to_idx[class_name], amrita_ids[i])
+
+    custom_dir = PROCESSED_DIR / "custom"
+    mvp_dir = PROCESSED_DIR / "dynamic" / "mvp_clips"
+
+    # 2. Add custom namaste samples (support both restructured custom/ and legacy root)
+    namaste_files = sorted(set(list(custom_dir.glob("custom_namaste_*.npz")) + list(PROCESSED_DIR.glob("custom_namaste_*.npz"))))
+    added_namaste = 0
     for nf in namaste_files:
         with np.load(nf) as d:
-            feat = d["features"]
-            feat_316 = resample_to_20x316(feat)
-            all_samples.append((feat_316, label_to_idx["namaste"], nf.stem))
-    logger.info("Added %d 'namaste' samples.", len(namaste_files))
+            feat_316 = resample_to_20x316(d["features"])
+            if _add_sample(feat_316, label_to_idx["namaste"], nf.stem):
+                added_namaste += 1
+    logger.info("Added %d 'namaste' samples.", added_namaste)
 
-    # 3. Add INCLUDE samples ('i', 'you', and extra 'hello', 'thank_you', 'good_morning')
-    include_files = sorted(PROCESSED_DIR.glob("include_*.npz"))
+    # 3. Add INCLUDE clip samples ('i', 'you', and extra 'hello', 'thank_you', 'good_morning')
+    include_files = sorted(set(list(mvp_dir.glob("include_*.npz")) + list(PROCESSED_DIR.glob("include_*.npz"))))
     inc_counts: Dict[str, int] = {}
     for inf in include_files:
         stem = inf.stem  # e.g., include_i_s10_0013, include_you_s13_0022
-        # Parse label
         parts = stem.split("_")
         if len(parts) >= 2:
             if parts[1] == "good" and len(parts) >= 3 and parts[2] == "morning":
@@ -122,43 +158,64 @@ def main() -> None:
 
             if lbl in label_to_idx:
                 with np.load(inf) as d:
-                    feat = d["features"]
-                    feat_316 = resample_to_20x316(feat)
-                    all_samples.append((feat_316, label_to_idx[lbl], stem))
-                    inc_counts[lbl] = inc_counts.get(lbl, 0) + 1
+                    feat_316 = resample_to_20x316(d["features"])
+                    if _add_sample(feat_316, label_to_idx[lbl], stem):
+                        inc_counts[lbl] = inc_counts.get(lbl, 0) + 1
+
+    # Also backfill 'i' and 'you' from INCLUDE keypoints/pronouns if missing/low
+    pronouns_dir = ROOT_DIR / "data" / "raw" / "INCLUDE" / "landmarks" / "extracted" / "keypoints" / "pronouns"
+    if pronouns_dir.exists():
+        from training.ingest_include_landmarks import parquet_to_sequence
+        for folder_name, target_lbl in (("I", "i"), ("You", "you")):
+            fdir = pronouns_dir / folder_name
+            if not fdir.exists():
+                for candidate in pronouns_dir.iterdir():
+                    if candidate.is_dir() and candidate.name.lower() == folder_name.lower():
+                        fdir = candidate
+                        break
+            if fdir.exists():
+                for pq in sorted(fdir.glob("*.parquet")):
+                    seq = parquet_to_sequence(pq)
+                    if seq is not None and _add_sample(seq, label_to_idx[target_lbl], pq.stem):
+                        inc_counts[target_lbl] = inc_counts.get(target_lbl, 0) + 1
 
     logger.info("Added INCLUDE dynamic samples: %s", inc_counts)
 
     # 4. Add custom hello samples
-    custom_hello_files = sorted(PROCESSED_DIR.glob("custom_hello_*.npz"))
+    custom_hello_files = sorted(set(list(custom_dir.glob("custom_hello_*.npz")) + list(PROCESSED_DIR.glob("custom_hello_*.npz"))))
+    added_hello = 0
     for ch in custom_hello_files:
         with np.load(ch) as d:
-            feat = d["features"]
-            feat_316 = resample_to_20x316(feat)
-            all_samples.append((feat_316, label_to_idx["hello"], ch.stem))
-    logger.info("Added %d extra custom 'hello' samples.", len(custom_hello_files))
+            feat_316 = resample_to_20x316(d["features"])
+            if _add_sample(feat_316, label_to_idx["hello"], ch.stem):
+                added_hello += 1
+    logger.info("Added %d extra custom 'hello' samples.", added_hello)
 
     # 5. Add resting / idle 'no_sign' samples
-    no_sign_files = sorted(PROCESSED_DIR.glob("no_sign_*.npz")) + sorted(PROCESSED_DIR.glob("real_no_sign_*.npz"))
+    no_sign_files = sorted(set(list(mvp_dir.glob("no_sign_*.npz")) + list(mvp_dir.glob("webcam_no_sign_*.npz"))))
+    added_nosign = 0
     for nsf in no_sign_files:
         with np.load(nsf) as d:
-            feat = d["features"]
-            feat_316 = resample_to_20x316(feat)
-            all_samples.append((feat_316, label_to_idx["no_sign"], nsf.stem))
-    logger.info("Added %d 'no_sign' resting background samples.", len(no_sign_files))
+            feat_316 = resample_to_20x316(d["features"])
+            if _add_sample(feat_316, label_to_idx["no_sign"], nsf.stem):
+                added_nosign += 1
+    logger.info("Added %d 'no_sign' resting background samples.", added_nosign)
 
     logger.info("Total Combined Samples: %d across %d classes.", len(all_samples), len(master_classes))
 
-    # 6. Clean Per-Class Split: 80% Train, 10% Validation, 10% Test
+    # 6. Clean Per-Class Split: preserve existing split labels, split newly added samples 80/10/10
     X_arr = np.stack([s[0] for s in all_samples], axis=0).astype(np.float32)
     y_arr = np.array([s[1] for s in all_samples], dtype=np.int64)
     ids_arr = np.array([s[2] for s in all_samples])
+    preset_splits = np.array([s[3] for s in all_samples], dtype="<U10")
 
-    splits = np.empty(len(y_arr), dtype="<U10")
+    splits = preset_splits.copy()
     rng = np.random.RandomState(42)
 
     for c_idx in range(len(master_classes)):
-        c_indices = np.where(y_arr == c_idx)[0]
+        c_indices = np.where((y_arr == c_idx) & (preset_splits == ""))[0]
+        if len(c_indices) == 0:
+            continue
         rng.shuffle(c_indices)
         n = len(c_indices)
         if n >= 10:

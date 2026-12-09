@@ -2,14 +2,14 @@
 SETU — Comprehensive Multi-Source Dataset Ingestion & Feature Extraction Pipeline
 
 Extracts 63-D normalized hand landmark features from:
-1. User-recorded JPEGs and MP4 video clips in `data/raw/setu_custom/SETU/`
+1. User-recorded JPEGs and MP4 video clips in `data/raw/static/setu_webcam_az/`
 2. Real-world signer photo archive in `data/raw/NEW ZIP/archive/` (especially for Y, Z, and full real-world coverage)
 
 Applies:
 - MediaPipe Hands with max_num_hands=2 for bimanual ISL sign detection
 - Pure wrist-centered, scale- and rotation-invariant 63-D coordinate normalization
 - Sagittal reflection data augmentation (both right- and left-handed execution invariance)
-- Merges into `data/processed/realsign_landmarks_26class.npz` with stratified 80/10/10 splits
+- Merges into `data/processed/archive/legacy_realsign_26class.npz` with stratified 80/10/10 splits
 """
 
 from __future__ import annotations
@@ -34,10 +34,10 @@ from training.features.geometry import normalize_landmarks_to_63d
 CLASSES_26: List[str] = [chr(ord("A") + i) for i in range(26)]
 CLASS_TO_IDX: Dict[str, int] = {c: i for i, c in enumerate(CLASSES_26)}
 
-CUSTOM_RAW_DIR = PROJECT_ROOT / "data" / "raw" / "setu_custom" / "SETU"
+CUSTOM_RAW_DIR = PROJECT_ROOT / "data" / "raw" / "static" / "setu_webcam_az"
 ARCHIVE_RAW_DIR = PROJECT_ROOT / "data" / "raw" / "NEW ZIP" / "archive"
-EXISTING_NPZ_PATH = PROJECT_ROOT / "data" / "processed" / "realsign_landmarks_26class.npz"
-ALT_NPZ_PATH = PROJECT_ROOT / "data" / "processed" / "realsign" / "realsign_landmarks_26class.npz"
+EXISTING_NPZ_PATH = PROJECT_ROOT / "data" / "processed" / "archive" / "legacy_realsign_26class.npz"
+ALT_NPZ_PATH = PROJECT_ROOT / "data" / "processed" / "archive" / "legacy_realsign_26class.npz"
 
 
 def extract_features_from_mediapipe_result(res: Any) -> List[np.ndarray]:

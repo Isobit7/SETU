@@ -1,41 +1,41 @@
 {
   "trainable_params": 2150529,
   "baseline_en": {
-    "bleu4": 4.54,
-    "chrf": 12.92
+    "bleu4": 6.29,
+    "chrf": 32.58
   },
-  "overall_chrf": 34.1,
-  "question_mark_fidelity": 1.0,
+  "overall_chrf": 37.2,
+  "question_mark_fidelity": 0.5,
   "negation_fidelity": 1.0,
   "by_language": {
     "en": {
       "count": 17,
-      "chrf": 70.27,
-      "bleu4": 37.44
+      "chrf": 72.01,
+      "bleu4": 64.69
     },
     "hi": {
       "count": 6,
-      "chrf": 21.35,
+      "chrf": 19.2,
       "bleu4": null
     },
     "kn": {
       "count": 6,
-      "chrf": 14.75,
+      "chrf": 23.9,
       "bleu4": null
     },
     "ml": {
       "count": 6,
-      "chrf": 12.18,
+      "chrf": 16.04,
       "bleu4": null
     },
     "ta": {
       "count": 6,
-      "chrf": 10.83,
+      "chrf": 13.74,
       "bleu4": null
     },
     "te": {
       "count": 6,
-      "chrf": 8.93,
+      "chrf": 14.48,
       "bleu4": null
     }
   }

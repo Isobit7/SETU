@@ -286,8 +286,8 @@ class PipelineManager:
         logger.info("SETU ML Pipeline loaded successfully. Supported ISL phrases: %s", self.classifier.class_names)
 
     def warmup_models(self) -> None:
-        """Execute dummy forward passes to pre-allocate CUDA/CPU caches."""
-        if self.realsign_classifier is not None:
+        """Execute dummy forward passes to pre-allocate CUDA/CPU caches for active core models."""
+        if self.unified_master is None and self.realsign_classifier is not None:
             try:
                 in_dim = getattr(self.realsign_classifier, "input_dim", 126)
                 dummy = np.ones(in_dim, dtype=np.float32) * 0.05
@@ -296,7 +296,7 @@ class PipelineManager:
             except Exception as e:
                 logger.warning("RealSign warmup encountered error: %s", e)
 
-        if self.static_unified_classifier is not None and self.static_unified_classifier is not self.realsign_classifier:
+        if self.unified_master is None and self.static_unified_classifier is not None and self.static_unified_classifier is not self.realsign_classifier:
             try:
                 dummy_u = np.ones(getattr(self.static_unified_classifier, "input_dim", 126), dtype=np.float32) * 0.05
                 self.static_unified_classifier.predict(dummy_u, confidence_threshold=0.0, apply_smoothing=False)
@@ -304,14 +304,7 @@ class PipelineManager:
             except Exception as e:
                 logger.warning("Unified Static MoE warmup encountered error: %s", e)
 
-        if self.sequence_lstm_classifier is not None:
-            try:
-                self.sequence_lstm_classifier.warmup()
-                logger.info("ISL Sequence LSTM PyTorch model warmed up successfully.")
-            except Exception as e:
-                logger.warning("ISL Sequence LSTM warmup encountered error: %s", e)
-
-        if self.unified_dynamic is not None:
+        if self.unified_master is None and self.unified_dynamic is not None:
             try:
                 dummy_amr = np.full((20, 316), 0.05, dtype=np.float32)
                 dummy_inc = np.full((20, 134), 0.05, dtype=np.float32)
@@ -323,15 +316,16 @@ class PipelineManager:
         if self.unified_master is not None:
             try:
                 dummy_static = np.full((126,), 0.05, dtype=np.float32)
-                dummy_amr = np.full((20, 316), 0.05, dtype=np.float32)
-                dummy_inc = np.full((20, 134), 0.05, dtype=np.float32)
                 self.unified_master.predict_static(dummy_static, confidence_threshold=0.45)
-                self.unified_master.predict_dynamic(dummy_amr, dummy_inc, 0.45)
-                logger.info("UnifiedMasterClassifier static & dynamic heads warmed up successfully.")
+                if self.graph_stream_adapter is None:
+                    dummy_amr = np.full((20, 316), 0.05, dtype=np.float32)
+                    dummy_inc = np.full((20, 134), 0.05, dtype=np.float32)
+                    self.unified_master.predict_dynamic(dummy_amr, dummy_inc, 0.45)
+                logger.info("UnifiedMasterClassifier static MLP warmed up successfully.")
             except Exception as e:
                 logger.warning("UnifiedMasterClassifier warmup encountered error: %s", e)
 
-        if self.graph_static_adapter is not None:
+        if os.getenv("SETU_USE_GRAPH_STATIC", "0").strip().lower() in ("1", "true", "yes") and self.graph_static_adapter is not None:
             try:
                 self.graph_static_adapter.warmup()
                 logger.info("GraphV3StaticAdapter warmed up successfully.")

@@ -13,7 +13,7 @@ Features:
 - True bimanual ISL signs (A, B, D, E, G, K, M, N, P, T, X, Y, Z) capture both hands.
 - Single-hand ISL signs (C, H, I, J, L, O, Q, R, S, U, V, W) populate active hand slot.
 - Generates stratified Train/Val/Test splits (80/10/10).
-- Produces `data/processed/isl_dualhand_26class.npz`.
+- Produces `data/processed/archive/legacy_isl_dualhand_26class.npz`.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ CLASS_TO_IDX: Dict[str, int] = {c: i for i, c in enumerate(CLASSES_26)}
 ISL_42K_DIR = PROJECT_ROOT / "data" / "raw" / "NEW ZIP" / "Indian Sign Language_Dataset"
 ARCHIVE_DIR = PROJECT_ROOT / "data" / "raw" / "NEW ZIP" / "archive"
 REALSIGN_DIR = PROJECT_ROOT / "data" / "raw" / "realsign"
-OUTPUT_NPZ = PROJECT_ROOT / "data" / "processed" / "isl_dualhand_26class.npz"
+OUTPUT_NPZ = PROJECT_ROOT / "data" / "processed" / "archive" / "legacy_isl_dualhand_26class.npz"
 
 
 def process_single_image(img_path: Path) -> List[np.ndarray]:

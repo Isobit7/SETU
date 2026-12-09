@@ -43,17 +43,17 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 def _load_sources() -> Dict[str, Tuple[np.ndarray, np.ndarray, np.ndarray]]:
-    setu_d = np.load(ROOT_DIR / "data" / "processed" / "setu_custom_video_split_126d.npz", allow_pickle=True)
-    num_d = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
+    setu_d = np.load(ROOT_DIR / "data" / "processed" / "static" / "setu_webcam_custom_126d.npz", allow_pickle=True)
+    num_d = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
     Xn_can = canonicalize_126d_batch(num_d["X"])
     yn_mapped = np.asarray([CLASS_TO_IDX[str(num_d["classes"][int(yi)])] for yi in num_d["y"]], dtype=np.int64)
     sp_num = np.asarray([str(s) for s in num_d["splits"]])
 
     return {
-        "realsign": load_canonical_source(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz"),
-        "static_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "static_isl_alphabet_126d.npz"),
-        "isl_master": load_canonical_source(ROOT_DIR / "data" / "processed" / "isl_master_clean_126d.npz"),
-        "hf_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "hf_isl_dualhand_26class.npz"),
+        "realsign": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz"),
+        "static_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "static_isl_alphabet_126d.npz"),
+        "isl_master": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "isl_master_clean_126d.npz"),
+        "hf_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "hf_isl_alphabet_126d.npz"),
         "setu_custom": (setu_d["X"], setu_d["y"].astype(np.int64), np.asarray([str(s) for s in setu_d["splits"]])),
         "isl_numerals": (Xn_can, yn_mapped, sp_num),
     }
@@ -110,7 +110,7 @@ def _load_non_static_dynamic_ood(split_name: str, static_prototypes: np.ndarray)
     from models.adapters.dynamic_unified import STATIC_COLLIDING_DYNAMIC_EXCLUSIONS
     from training.features.schema import LEFT_HAND_COORDS_SLICE, LEFT_PRESENCE_INDEX, RIGHT_HAND_COORDS_SLICE, RIGHT_PRESENCE_INDEX
 
-    dyn_d = np.load(ROOT_DIR / "data" / "processed" / "isl_dynamic_master_53class.npz", allow_pickle=True)
+    dyn_d = np.load(ROOT_DIR / "data" / "processed" / "dynamic" / "isl_dynamic_53class.npz", allow_pickle=True)
     classes = [str(c) for c in dyn_d["classes"]]
     sp = dyn_d["splits"].astype(str)
     mask = sp == split_name
@@ -138,7 +138,7 @@ def _load_non_static_dynamic_ood(split_name: str, static_prototypes: np.ndarray)
 
     # Add non-empty resting/idle hands when splitting train
     if split_name == "train":
-        for npz_p in sorted((ROOT_DIR / "data" / "processed").glob("real_no_sign_*.npz")):
+        for npz_p in sorted((ROOT_DIR / "data" / "processed" / "dynamic" / "mvp_clips").glob("webcam_no_sign_*.npz")):
             arr158 = np.load(npz_p)["features"][:, :158]
             for row in arr158[::2]:
                 lh = row[LEFT_HAND_COORDS_SLICE].reshape(21, 3).copy()

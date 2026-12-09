@@ -25,7 +25,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from training.features.geometry import extract_dual_hand_126d
 
 HF_DIR = PROJECT_ROOT / "data" / "raw" / "huggingface_isl"
-OUTPUT_NPZ = PROJECT_ROOT / "data" / "processed" / "hf_isl_dualhand_26class.npz"
+OUTPUT_NPZ = PROJECT_ROOT / "data" / "processed" / "static" / "hf_isl_alphabet_126d.npz"
 
 # HF Label Mapping (from dataset metadata)
 HF_LABEL_MAP: Dict[int, str] = {

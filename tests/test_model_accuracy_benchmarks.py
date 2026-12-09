@@ -271,8 +271,8 @@ def test_multisigner_model_accuracy_benchmark():
         pytest.skip(f"Model checkpoint not found at {model_path}")
 
     candidates = [
-        Path("data/processed/static_isl_alphabet_126d.npz"),
-        Path("data/processed/isl_master_clean_126d.npz"),
+        Path("data/processed/static/static_isl_alphabet_126d.npz"),
+        Path("data/processed/static/isl_master_clean_126d.npz"),
     ]
     dataset_path = next((p for p in candidates if p.exists()), None)
     if dataset_path is None or not dataset_path.exists():

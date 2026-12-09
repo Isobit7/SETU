@@ -24,7 +24,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from backend.app.services.realsign_classifier_service import RealSignMLP
 
-DEFAULT_DATASET = PROJECT_ROOT / "data" / "processed" / "realsign_landmarks_26class.npz"
+DEFAULT_DATASET = PROJECT_ROOT / "data" / "processed" / "archive" / "legacy_realsign_26class.npz"
 DEFAULT_CHECKPOINT = PROJECT_ROOT / "models" / "realsign_26class_mlp.pt"
 DEFAULT_REPORT = PROJECT_ROOT / "reports" / "realsign_26class_evaluation_report.json"
 

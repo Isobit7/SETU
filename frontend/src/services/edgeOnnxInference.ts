@@ -542,6 +542,13 @@ class EdgeOnnxEngine {
   private faceLandmarkerInitPromise: Promise<FaceLandmarker | null> | null = null;
   private facialSession: ort.InferenceSession | null = null;
   private facialSessionPromise: Promise<ort.InferenceSession | null> | null = null;
+  private conformerSession: ort.InferenceSession | null = null;
+  private conformerSessionPromise: Promise<ort.InferenceSession | null> | null = null;
+  private conformerVocab: string[] = [];
+  private graphSeqBuffer: Float32Array[] = [];
+  private prevWristPos: { x: number; y: number } | null = null;
+  private peakEdgeKe = 0;
+  private lastEdgeMotionMs = 0;
   private sessions = new Map<EdgeModelKey, ort.InferenceSession>();
   private sessionPromises = new Map<EdgeModelKey, Promise<ort.InferenceSession>>();
   private lastVideoTimestampMs = 0;
@@ -603,6 +610,35 @@ class EdgeOnnxEngine {
     })();
     this.sessionPromises.set(key, promise);
     return promise;
+  }
+
+  private async ensureConformerBundle(): Promise<{
+    session: ort.InferenceSession;
+    vocab: string[];
+  } | null> {
+    if (this.conformerSession && this.conformerVocab.length > 0) {
+      return { session: this.conformerSession, vocab: this.conformerVocab };
+    }
+    if (!this.conformerSessionPromise) {
+      this.conformerSessionPromise = (async () => {
+        try {
+          configureOrtWasm();
+          const [sess, vResp] = await Promise.all([
+            ort.InferenceSession.create('/models/setu_unified_conformer_ctc.onnx', {
+              executionProviders: ['wasm'],
+            }),
+            fetch('/models/setu_unified_conformer_ctc.vocab.json').then((r) => r.json()),
+          ]);
+          this.conformerSession = sess;
+          this.conformerVocab = Array.isArray(vResp?.vocab) ? vResp.vocab : [];
+          return sess;
+        } catch {
+          return null;
+        }
+      })();
+    }
+    const sess = await this.conformerSessionPromise;
+    return sess && this.conformerVocab.length > 0 ? { session: sess, vocab: this.conformerVocab } : null;
   }
 
   async ensureFaceLandmarker(): Promise<FaceLandmarker | null> {
@@ -813,6 +849,9 @@ class EdgeOnnxEngine {
     this.stableLabel = '';
     this.stableStreak = 0;
     this.lastEmittedLetter = '';
+    this.graphSeqBuffer = [];
+    this.prevWristPos = null;
+    this.peakEdgeKe = 0;
   }
 
   async predictVideoFrame(
@@ -906,25 +945,115 @@ class EdgeOnnxEngine {
       };
     }
 
-    let activeKey = edgeKey;
-    let activeMeta = meta;
-    let activeSession = session;
-    if (edgeKey === 'setu_unified_static_moe') {
-      try {
-        activeSession = await this.ensureSession('setu_graph_static_36class');
-        activeKey = 'setu_graph_static_36class';
-        activeMeta = EDGE_MODELS.setu_graph_static_36class;
-      } catch {
-        activeSession = session;
-      }
-    }
+    const activeKey = edgeKey;
+    const activeMeta = meta;
+    const activeSession = session;
 
     const inputName = activeSession.inputNames[0];
     const outputName = activeSession.outputNames[0];
     const twoHandsWebcam = detectedHands.length >= 2;
+    const frame648 =
+      activeKey === 'setu_unified_static_moe' || activeKey === 'setu_graph_static_36class'
+        ? extractGraphV3Frame648d(detectedHands, !twoHandsWebcam)
+        : null;
+
+    if (frame648 && edgeKey === 'setu_unified_static_moe') {
+      const leadHand = rightHand.length === 21 ? rightHand : leftHand;
+      const wPt = leadHand[0];
+      const ke =
+        wPt && this.prevWristPos
+          ? Math.hypot(wPt.x - this.prevWristPos.x, wPt.y - this.prevWristPos.y) * 20
+          : 0;
+      if (wPt) this.prevWristPos = { x: wPt.x, y: wPt.y };
+      if (ke > this.peakEdgeKe) this.peakEdgeKe = ke;
+      if (ke >= 0.14) this.lastEdgeMotionMs = nowMs;
+      this.graphSeqBuffer.push(frame648);
+      if (this.graphSeqBuffer.length > 24) this.graphSeqBuffer.shift();
+
+      const dynamicActive =
+        this.graphSeqBuffer.length >= 10 &&
+        this.peakEdgeKe >= 0.14 &&
+        nowMs - this.lastEdgeMotionMs <= 500 &&
+        (ke < 0.22 || this.graphSeqBuffer.length % 4 === 0);
+      if (dynamicActive) {
+        const bundle = await this.ensureConformerBundle();
+        if (bundle) {
+          const seqBuf = new Float32Array(24 * 648);
+          const padCount = 24 - this.graphSeqBuffer.length;
+          for (let t = 0; t < 24; t++) {
+            const srcIdx = Math.max(0, t - padCount);
+            const cur = this.graphSeqBuffer[srcIdx];
+            seqBuf.set(cur, t * 648);
+            if (t > 0) {
+              const prev = this.graphSeqBuffer[Math.max(0, srcIdx - 1)];
+              for (let n = 0; n < 48; n++) {
+                const base = t * 648 + n * 12;
+                const pBase = Math.max(0, t - 1) * 648 + n * 12;
+                seqBuf[base + 9] = (cur[n * 12] - prev[n * 12]) * 20;
+                seqBuf[base + 10] = (cur[n * 12 + 1] - prev[n * 12 + 1]) * 20;
+                seqBuf[base + 11] = (cur[n * 12 + 2] - prev[n * 12 + 2]) * 20;
+                void pBase;
+              }
+            }
+          }
+          const seqTensor = new ort.Tensor('float32', seqBuf, [1, 24, 648]);
+          const [cRes] = await Promise.all([
+            bundle.session.run({ x_flat: seqTensor }),
+            this.updateEdgeFacialState(video, nowMs, true),
+          ]);
+          const ctcData = cRes.ctc_logits?.data as Float32Array | undefined;
+          const stData = cRes.state_logits?.data as Float32Array | undefined;
+          const V = bundle.vocab.length;
+          if (ctcData && V > 1) {
+            const agg = new Float32Array(V);
+            let wSum = 0;
+            for (let t = 0; t < 24; t++) {
+              const row = ctcData.subarray(t * V, (t + 1) * V);
+              const probsT = softmaxWithTemperature(row, 1.0);
+              const dynW = stData ? Math.max(0.1, softmaxWithTemperature(stData.subarray(t * 3, (t + 1) * 3), 1.0)[2] ?? 0.3) : 0.5;
+              const w = dynW * (1 - (probsT[0] ?? 1));
+              wSum += w;
+              for (let v = 1; v < V; v++) agg[v] += probsT[v] * w;
+            }
+            if (wSum > 1e-4) {
+              let bestIdx = 1;
+              for (let v = 1; v < V; v++) {
+                agg[v] /= wSum;
+                const tok = bundle.vocab[v];
+                if (tok && tok.length > 1 && tok !== 'no_sign' && agg[v] > agg[bestIdx]) bestIdx = v;
+              }
+              const dynLabel = bundle.vocab[bestIdx] || '';
+              const dynConf = Number((agg[bestIdx] ?? 0).toFixed(4));
+              if (dynLabel.length > 1 && dynConf >= Math.max(0.38, confThresh * 0.8)) {
+                this.peakEdgeKe = 0;
+                return {
+                  type: 'prediction',
+                  active_model: options.activeModel || 'unified',
+                  unified_branch: 'dynamic',
+                  inference_mode: 'edge_onnx',
+                  label: dynLabel,
+                  display_name: dynLabel.toUpperCase().replace(/_/g, ' '),
+                  confidence: dynConf,
+                  is_known_sign: true,
+                  is_stable: true,
+                  hand_detected: true,
+                  hands_in_subtitle_zone: false,
+                  landmarks: baseLandmarks,
+                  latency_ms: Number((performance.now() - t0).toFixed(1)),
+                  guidance: `Edge Conformer ONNX: ${dynLabel}`,
+                  rest_y: restY,
+                  ...this.getFacialPayload(),
+                };
+              }
+            }
+          }
+        }
+      }
+    }
+
     const tensor =
-      activeKey === 'setu_graph_static_36class'
-        ? new ort.Tensor('float32', extractGraphV3Frame648d(detectedHands, !twoHandsWebcam), [1, 648])
+      activeKey === 'setu_graph_static_36class' && frame648
+        ? new ort.Tensor('float32', frame648, [1, 648])
         : new ort.Tensor('float32', extractDualHand126d(detectedHands), [1, 126]);
     const [results] = await Promise.all([
       activeSession.run({ [inputName]: tensor }),

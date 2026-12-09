@@ -100,6 +100,45 @@ describe('TranslationPanel', () => {
     expect(screen.getByRole('button', { name: /Speak English audio/i })).toBeEnabled();
     expect(screen.getByRole('button', { name: /Speak all 6 languages aloud/i })).toBeEnabled();
   });
+
+  it('syncs regional tab clicks with targetLanguage and speaks Indic text in the matching language code', () => {
+    const onSpeak = vi.fn();
+    const onTargetLanguageChange = vi.fn();
+
+    render(
+      <TranslationPanel
+        currentResult={{
+          label: 'hello',
+          confidence: 0.95,
+          is_known_sign: true,
+          hand_detected: true,
+          landmarks: { left_hand: [], right_hand: [], pose: [], face: [] },
+          sentence_buffer: 'HELLO',
+          translated_text: 'Hello!',
+          translations: {
+            en: 'Hello!',
+            hi: 'नमस्ते!',
+            ta: 'வணக்கம்!',
+            te: 'నమస్కారం!',
+            kn: 'ನಮಸ್ಕಾರ!',
+            ml: 'നമസ്കാരം!',
+          },
+        }}
+        sentence="HELLO"
+        onClearCurrent={vi.fn()}
+        historyCount={0}
+        onSpeak={onSpeak}
+        targetLanguage="en-IN"
+        onTargetLanguageChange={onTargetLanguageChange}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Tamil/i }));
+    expect(onTargetLanguageChange).toHaveBeenCalledWith('ta-IN');
+
+    fireEvent.click(screen.getByRole('button', { name: /Speak Tamil audio/i }));
+    expect(onSpeak).toHaveBeenCalledWith('வணக்கம்!', 'ta-IN', 'neutral');
+  });
 });
 
 describe('TextToSignWorkspace', () => {

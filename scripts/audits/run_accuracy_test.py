@@ -32,7 +32,7 @@ def run_alphabet_accuracy_test():
     print("Loading RealSignClassifier and 750 unseen test images from authentic ISL dataset...")
 
     classifier = RealSignClassifier("models/weights/realsign_26class_mlp.pth")
-    data_path = "data/processed/static_isl_alphabet_126d.npz"
+    data_path = "data/processed/static/static_isl_alphabet_126d.npz"
     if not os.path.exists(data_path):
         print(f"Dataset file {data_path} not found.")
         return
@@ -118,7 +118,7 @@ def run_word_accuracy_test():
     model.load_state_dict(ckpt["model_state_dict"])
     model.eval()
 
-    data_path = "data/processed/amrita_slr_sequences.npz"
+    data_path = "data/processed/dynamic/amrita_50word_sequences.npz"
     if not os.path.exists(data_path):
         print(f"Dataset file {data_path} not found.")
         return
@@ -182,7 +182,7 @@ def run_letter_vs_word_test():
     print("Testing pipeline behavior when user signs an isolated letter vs a dynamic word:\n")
 
     # 1. Test letter 'A'
-    alphabet_data = np.load("data/processed/static_isl_alphabet_126d.npz", allow_pickle=True)
+    alphabet_data = np.load("data/processed/static/static_isl_alphabet_126d.npz", allow_pickle=True)
     idx_a = np.where(alphabet_data["classes"] == "A")[0][0]
     sample_a = alphabet_data["X"][alphabet_data["y"] == idx_a][0]
 

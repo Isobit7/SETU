@@ -14,8 +14,8 @@ from training.feature_extractor import FEATURE_DIM, EXPANDED_FEATURE_DIM, valida
 from training.dataset_manifest import DatasetManifest, SampleRecord
 
 def test_mvp_manifest_structure_and_integrity():
-    """Verify that setu_isl_mvp_manifest.json exists, loads cleanly, and has valid metadata."""
-    manifest_path = PROJECT_ROOT / "data" / "manifests" / "setu_isl_mvp_manifest.json"
+    """Verify that isl_mvp_controlled_manifest.json exists, loads cleanly, and has valid metadata."""
+    manifest_path = PROJECT_ROOT / "data" / "manifests" / "isl_mvp_controlled_manifest.json"
     assert manifest_path.exists(), f"Manifest missing at {manifest_path}"
     
     manifest = DatasetManifest.load_json(manifest_path)
@@ -31,7 +31,7 @@ def test_mvp_manifest_structure_and_integrity():
 
 def test_strict_signer_isolation_and_no_leakage():
     """Verify that train, val, and test sets share ZERO signers."""
-    manifest_path = PROJECT_ROOT / "data" / "manifests" / "setu_isl_mvp_manifest.json"
+    manifest_path = PROJECT_ROOT / "data" / "manifests" / "isl_mvp_controlled_manifest.json"
     manifest = DatasetManifest.load_json(manifest_path)
     
     signers_by_split = {"train": set(), "val": set(), "test": set()}
@@ -49,7 +49,7 @@ def test_strict_signer_isolation_and_no_leakage():
 
 def test_separation_of_synthetic_and_genuine_samples():
     """Verify synthetic NO_SIGN samples are explicitly tagged and kept distinct from genuine samples."""
-    manifest_path = PROJECT_ROOT / "data" / "manifests" / "setu_isl_mvp_manifest.json"
+    manifest_path = PROJECT_ROOT / "data" / "manifests" / "isl_mvp_controlled_manifest.json"
     manifest = DatasetManifest.load_json(manifest_path)
     
     synthetic_samples = []
@@ -72,11 +72,15 @@ def test_separation_of_synthetic_and_genuine_samples():
     assert len(synthetic_samples) + len(genuine_samples) == len(manifest.samples)
 
 def test_all_processed_features_tensors_invariants():
-    """Verify all .npz feature files in data/processed have shape (30, 158), finite values, and valid schema."""
-    processed_dir = PROJECT_ROOT / "data" / "processed"
+    """Verify all .npz feature clips in data/processed/{dynamic/mvp_clips, custom} have shape (30, 158), finite values, and valid schema."""
+    mvp_dir = PROJECT_ROOT / "data" / "processed" / "dynamic" / "mvp_clips"
+    custom_dir = PROJECT_ROOT / "data" / "processed" / "custom"
     npz_files = [
-        p for p in processed_dir.glob("*.npz")
-        if p.name.startswith(("custom_", "include_", "no_sign_", "real_no_sign_"))
+        p for p in mvp_dir.glob("*.npz")
+        if p.name.startswith(("include_", "no_sign_", "webcam_no_sign_"))
+    ] + [
+        p for p in custom_dir.glob("*.npz")
+        if p.name.startswith("custom_")
     ]
     assert len(npz_files) >= 24
     

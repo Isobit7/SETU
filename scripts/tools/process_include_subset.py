@@ -2,7 +2,7 @@
 SETU - Real ISL Video Feature Extraction & Manifest Integration
 Processes genuine AI4Bharat INCLUDE videos through FeatureExtractionPipeline,
 validates 158-D invariants, integrates genuine webcam non-sign samples,
-and updates the versioned dataset manifest data/manifests/setu_isl_mvp_manifest.json.
+and updates the versioned dataset manifest data/manifests/isl_mvp_controlled_manifest.json.
 """
 
 from pathlib import Path
@@ -21,8 +21,8 @@ def process_all_samples():
     print("=" * 70)
 
     raw_include_dir = PROJECT_ROOT / "data" / "raw" / "include"
-    processed_dir = PROJECT_ROOT / "data" / "processed"
-    manifest_path = PROJECT_ROOT / "data" / "manifests" / "setu_isl_mvp_manifest.json"
+    processed_dir = PROJECT_ROOT / "data" / "processed" / "dynamic" / "mvp_clips"
+    manifest_path = PROJECT_ROOT / "data" / "manifests" / "isl_mvp_controlled_manifest.json"
 
     # 1. Initialize Pipeline & Landmarker
     landmarker = HolisticLandmarkerWrapper(config.vision.task_model_path)
@@ -217,7 +217,7 @@ def process_all_samples():
 
     # 3. Add Genuine Webcam Non-Sign Samples if on disk
     print("\n--- Integrating Genuine Webcam Non-Sign Samples ---")
-    raw_nonsign_dir = PROJECT_ROOT / "data" / "raw" / "real_no_sign"
+    raw_nonsign_dir = PROJECT_ROOT / "data" / "raw" / "negative" / "webcam_no_sign"
     for vid_file in sorted(raw_nonsign_dir.glob("*.mp4")):
         sample_id = vid_file.stem
         feat_file = processed_dir / f"{sample_id}.npz"

@@ -41,7 +41,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("SETU.Recorder")
 
-DEFAULT_PROCESSED_DIR = ROOT_DIR / "data" / "processed"
+DEFAULT_PROCESSED_DIR = ROOT_DIR / "data" / "processed" / "custom"
 
 
 def sanitize_label(label: str) -> str:

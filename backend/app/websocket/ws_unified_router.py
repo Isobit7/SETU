@@ -159,7 +159,7 @@ def is_entry_lift_apron(
     ]
     if not active_wrists:
         return False
-    apron_y = max(0.35, float(rest_y) - 0.12)
+    apron_y = max(0.45, float(rest_y) - 0.07)
     return all(wy >= apron_y for wy in active_wrists)
 
 
@@ -194,6 +194,19 @@ def derive_static_domain_context(state: RecognitionSessionState, now: float) -> 
     return None
 
 
+def _can_break_dynamic_cooldown(state: RecognitionSessionState, low_ke: bool, now: float) -> bool:
+    """Break dynamic cooldown into static hold only when not awaiting nod confirm on a fresh phrase."""
+    if not low_ke or state.static_hold_frames < UNIFIED_STATIC_COOLDOWN_BREAK_FRAMES:
+        return False
+    awaiting_phrase_nod = bool(
+        state.require_head_nod_confirm
+        and state.last_settled_phrase
+        and not state.phrase_nod_committed
+        and (now - state.last_word_pred_time) < 2.0
+    )
+    return not awaiting_phrase_nod
+
+
 def step_unified_routing(
     state: RecognitionSessionState,
     hand_detected: bool,
@@ -218,7 +231,7 @@ def step_unified_routing(
     if not hand_detected or is_resting_hand:
         finished_dyn_sweep = bool(
             state.is_actively_signing
-            and len(state.gesture_sequence_buffer) >= 7
+            and len(state.gesture_sequence_buffer) >= 5
             and not is_monotonic_entry_lift(state.gesture_hand_centers)
             and _has_dynamic_motion_evidence(state)
         )
@@ -299,10 +312,14 @@ def step_unified_routing(
         if seg_state in (GestureState.GESTURE_START, GestureState.GESTURE_ACTIVE):
             if prev_seg_state == GestureState.GESTURE_SETTLED:
                 _clear_dynamic_stroke(state)
-            # Entry-lift isolation: moving hands still rising from the lower apron must not open a
-            # dynamic sequence buffer, while stationary chest-height poses still fall through to IDLE static.
-            if len(state.gesture_sequence_buffer) == 0 and is_entry_lift_apron(
-                right_hand, left_hand, state.client_rest_y
+            # Entry-lift isolation: moving single hands rising gently from the lower apron must not open
+            # a dynamic buffer, whereas bimanual or sustained active strokes in lower torso zone proceed.
+            if (
+                len(state.gesture_sequence_buffer) == 0
+                and len(left_hand) == 0
+                and state.kinetic_segmenter.active_frame_count <= 3
+                and smoothed_ke < 0.30
+                and is_entry_lift_apron(right_hand, left_hand, state.client_rest_y)
             ):
                 state.is_actively_signing = False
                 state.settled_frames_count = 0
@@ -318,13 +335,19 @@ def step_unified_routing(
             append_gesture_frame(state, feat_176, right_hand, left_hand, feat_graph_648=feat_graph_648, dt_frame=dt_frame)
             state.alphabet_streak_count = 0
             state.alphabet_streak_candidate = "Awaiting Sign Input"
-            if state.kinetic_segmenter.active_frame_count >= 2:
+            nod_window = 2.0 if (state.require_head_nod_confirm and state.last_settled_phrase and not state.phrase_nod_committed) else 1.2
+            has_live_dynamic = bool(
+                state.unified_branch == "dynamic"
+                and state.last_word_is_known
+                and (now - state.last_word_pred_time) < nod_window
+            )
+            if state.kinetic_segmenter.active_frame_count >= 2 and not has_live_dynamic:
                 state.unified_branch = "idle"
             # Run periodic in-flight dynamic evaluation for longer/cyclical dynamic gestures (e.g. HELLO/WAVE)
             buf_len = len(state.gesture_sequence_buffer)
             if (
-                buf_len >= 14
-                and (buf_len - state.last_dynamic_eval_len >= 6)
+                buf_len >= 10
+                and (buf_len - state.last_dynamic_eval_len >= 4)
                 and _has_dynamic_motion_evidence(state)
             ):
                 state.last_dynamic_eval_len = buf_len
@@ -335,18 +358,18 @@ def step_unified_routing(
         # GestureState.IDLE: either steady hold, completed dynamic stroke, or transient <5-frame twitch
         if prev_seg_state in (GestureState.GESTURE_START, GestureState.GESTURE_ACTIVE, GestureState.GESTURE_SETTLED):
             _clear_dynamic_stroke(state)
-            state.static_hold_frames = max(
-                state.static_hold_frames, state.kinetic_segmenter.settled_frame_count
-            )
+            if prev_seg_state == GestureState.GESTURE_SETTLED and now < state.dynamic_cooldown_until:
+                state.static_hold_frames = 0
+            else:
+                state.static_hold_frames = max(
+                    state.static_hold_frames, state.kinetic_segmenter.settled_frame_count
+                )
         else:
             state.static_hold_frames += 1
             state.peak_kinetic_energy = 0.0
 
         if now < state.dynamic_cooldown_until and state.last_word_is_known:
-            if (
-                smoothed_ke < 0.008
-                and state.static_hold_frames >= UNIFIED_STATIC_COOLDOWN_BREAK_FRAMES
-            ):
+            if _can_break_dynamic_cooldown(state, smoothed_ke < 0.008, now):
                 state.dynamic_cooldown_until = 0.0
                 state.unified_branch = "static"
                 unified_eval_mode = "static"
@@ -416,10 +439,7 @@ def step_unified_routing(
     state.static_hold_frames += 1
     state.peak_kinetic_energy = 0.0
     if now < state.dynamic_cooldown_until and state.last_word_is_known:
-        if (
-            kinetic_energy < UNIFIED_STATIC_STEADY_KINETIC
-            and state.static_hold_frames >= UNIFIED_STATIC_COOLDOWN_BREAK_FRAMES
-        ):
+        if _can_break_dynamic_cooldown(state, kinetic_energy < UNIFIED_STATIC_STEADY_KINETIC, now):
             state.dynamic_cooldown_until = 0.0
             state.unified_branch = "static"
             unified_eval_mode = "static"

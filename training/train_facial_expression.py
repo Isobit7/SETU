@@ -1,7 +1,7 @@
 """SETU — Facial Expression Meaning-Shift Trainer & ONNX Exporter.
 
 Trains Standardized 2-Block Residual FacialExpressionMLP on real multi-dataset 84-D
-features (data/processed/facial_expressions_84d.npz), evaluates held-out macro-F1 /
+features (data/processed/facial/facial_nmm_84d.npz), evaluates held-out macro-F1 /
 accuracy per source (RAF-DB test & AffectNet val) + temporal onset trajectories,
 exports PyTorch (.pth) + ONNX (.onnx), and verifies strict PyTorch==ONNX parity.
 """
@@ -129,7 +129,7 @@ def _export_and_verify_onnx(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train and export SETU 6-class Facial Expression MLP + ONNX.")
-    parser.add_argument("--data", default="data/processed/facial_expressions_84d.npz")
+    parser.add_argument("--data", default="data/processed/facial/facial_nmm_84d.npz")
     parser.add_argument("--pth-out", default="models/weights/facial_expression_mlp.pth")
     parser.add_argument("--onnx-weights-out", default="models/weights/facial_expression.onnx")
     parser.add_argument("--onnx-frontend-out", default="frontend/public/models/facial_expression.onnx")

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-03T00:37:23.400387+00:00",
+  "timestamp": "2026-12-09T07:23:19.330420+00:00",
   "split": "validation_only",
   "models": {
     "alpha_26": {
@@ -54,20 +54,20 @@
       }
     },
     "dynamic_53": {
-      "val_samples": 104,
+      "val_samples": 338,
       "before": {
         "temperature": 1.0,
-        "accuracy": 0.9423,
-        "nll": 0.3573,
-        "ece": 0.0549,
-        "mean_confidence": 0.9274
+        "accuracy": 0.9941,
+        "nll": 0.0578,
+        "ece": 0.0213,
+        "mean_confidence": 0.9754
       },
       "after": {
-        "temperature": 0.98,
-        "accuracy": 0.9423,
-        "nll": 0.3571,
-        "ece": 0.0528,
-        "mean_confidence": 0.932
+        "temperature": 0.8,
+        "accuracy": 0.9941,
+        "nll": 0.0469,
+        "ece": 0.0052,
+        "mean_confidence": 0.9928
       }
     }
   }

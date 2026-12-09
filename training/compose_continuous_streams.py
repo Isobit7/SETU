@@ -46,7 +46,7 @@ STATE_REST_TRANSITION: int = 0
 STATE_STATIC_HOLD: int = 1
 STATE_DYNAMIC_STROKE: int = 2
 
-GRAPH_V3_DIR = Path("data/processed/graph_v3")
+GRAPH_V3_DIR = Path("data/processed/archive/graph_v3")
 
 
 def build_unified_vocab(extra_dynamic_words: Sequence[str] = ()) -> Tuple[Tuple[str, ...], Dict[str, int]]:
@@ -165,7 +165,7 @@ def load_unified_clip_pool(
     _add_static_npz(graph_dir / "setu_custom_graph_v3.npz")
 
     if include_legacy_static:
-        for fname in ("hf_isl_dualhand_26class.npz", "realsign_dualhand_126d.npz"):
+        for fname in ("static/hf_isl_alphabet_126d.npz", "static/realsign_126d.npz"):
             p = legacy_dir / fname
             if not p.exists():
                 continue

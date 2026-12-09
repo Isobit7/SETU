@@ -99,8 +99,8 @@ def augment_hand_landmarks(
 
 
 def generate_multisigner_dataset(
-    source_npz: str = "data/processed/isl_master_clean_126d.npz",
-    output_npz: str = "data/processed/isl_multisigner_augmented_26class.npz",
+    source_npz: str = "data/processed/static/isl_master_clean_126d.npz",
+    output_npz: str = "data/processed/archive/legacy_isl_multisigner_26class.npz",
     target_train_size: int = 40000,
     random_seed: int = 42,
 ) -> None:

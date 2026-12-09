@@ -476,7 +476,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dataset",
         type=str,
-        default="data/processed/isl_master_clean_126d.npz",
+        default="data/processed/static/isl_master_clean_126d.npz",
         help="Path to preprocessed landmarks NPZ dataset file",
     )
     parser.add_argument(

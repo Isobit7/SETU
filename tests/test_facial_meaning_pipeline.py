@@ -63,7 +63,7 @@ def test_facial_84d_invariance_and_zero_safety():
 def test_trained_checkpoint_registry_and_onnx_parity():
     pth_path = Path("models/weights/facial_expression_mlp.pth")
     onnx_path = Path("frontend/public/models/facial_expression.onnx")
-    npz_path = Path("data/processed/facial_expressions_84d.npz")
+    npz_path = Path("data/processed/facial/facial_nmm_84d.npz")
     assert pth_path.exists()
     assert onnx_path.exists()
     assert npz_path.exists()
@@ -89,7 +89,7 @@ def test_personal_neutral_calibration_and_sign_window_gating():
     tracker = FacialMeaningTracker(lock_threshold=0.55, min_hold_frames=4)
 
     # Mock a subject baseline and verify calibration keeps resting baseline classified cleanly
-    data = np.load("data/processed/facial_expressions_84d.npz", allow_pickle=False)
+    data = np.load("data/processed/facial/facial_nmm_84d.npz", allow_pickle=False)
     neutral_samples = data["X_test"][data["y_test"] == 0]
     happy_samples = data["X_test"][data["y_test"] == 2]
     assert len(neutral_samples) > 0 and len(happy_samples) > 0
@@ -200,7 +200,7 @@ def test_ws_passive_live_emotion_badge_updates_without_locking_sentence_grammar(
     import cv2
     from backend.app.services.vision.landmarks import HolisticLandmarkerResult
 
-    data = np.load(Path("data/processed/facial_expressions_84d.npz"), allow_pickle=False)
+    data = np.load(Path("data/processed/facial/facial_nmm_84d.npz"), allow_pickle=False)
     happy_idx = FACIAL_INTENT_CLASSES.index("happy_polite")
     clf = FacialExpressionClassifier()
     happy_vec = None
@@ -273,3 +273,57 @@ def test_vit_vision_ensemble_and_passive_smoothing():
     for _ in range(3):
         intent, _, _ = tracker.update_passive(mock_clf, None, face_bgr=crop)
     assert intent == "neutral"
+
+
+def test_eye_aligned_crop_and_joint_fusion_onnx(tmp_path):
+    """Eye-aligned 192x192 crop handles 468 tilted landmarks and FacialJointFusionNet dual-input ONNX matches PyTorch."""
+    import math
+    from types import SimpleNamespace
+    import torch
+    from models.adapters.facial_nmm import FACIAL_VISION_IMG_SIZE, FacialJointFusionNet, crop_face_from_landmarks
+
+    assert FACIAL_VISION_IMG_SIZE == 192
+    frame = np.full((280, 280, 3), 128, dtype=np.uint8)
+    # Build 468 landmarks centered at (0.5, 0.5) tilted by +18 degrees
+    lms = [SimpleNamespace(x=0.5, y=0.5) for _ in range(468)]
+    ang = math.radians(18.0)
+    dx, dy = math.cos(ang), math.sin(ang)
+    # Left eye inner/outer (33, 133) and right eye inner/outer (362, 263)
+    lms[33] = SimpleNamespace(x=0.5 - 0.14 * dx, y=0.45 - 0.14 * dy)
+    lms[133] = SimpleNamespace(x=0.5 - 0.08 * dx, y=0.45 - 0.08 * dy)
+    lms[362] = SimpleNamespace(x=0.5 + 0.08 * dx, y=0.45 + 0.08 * dy)
+    lms[263] = SimpleNamespace(x=0.5 + 0.14 * dx, y=0.45 + 0.14 * dy)
+    lms[1] = SimpleNamespace(x=0.5, y=0.32)
+    lms[2] = SimpleNamespace(x=0.5, y=0.66)
+
+    crop = crop_face_from_landmarks(frame, lms, img_size=FACIAL_VISION_IMG_SIZE)
+    assert crop is not None and crop.shape == (192, 192, 3)
+
+    net = FacialJointFusionNet(num_classes=6, dropout=0.0, vec_dim=84).eval()
+    onnx_out = tmp_path / "joint_test.onnx"
+    dummy_rgb = torch.randn(1, 3, 192, 192, dtype=torch.float32)
+    dummy_vec = torch.zeros(1, 84, dtype=torch.float32)
+    torch.onnx.export(
+        net,
+        (dummy_rgb, dummy_vec),
+        str(onnx_out),
+        input_names=["rgb_face", "vec_84d"],
+        output_names=["logits"],
+        opset_version=14,
+    )
+
+    clf = FacialExpressionClassifier(vision_model_path=onnx_out, vit_model_id="")
+    assert clf.vision_is_loaded and clf._vision_is_joint
+
+    probe_vec = np.linspace(-0.2, 0.2, 84, dtype=np.float32)
+    probs_ort = clf._predict_vision_probs(crop, vec_84d=probe_vec)
+    assert probs_ort is not None and abs(float(np.sum(probs_ort)) - 1.0) < 1e-4
+
+    rgb_t = torch.from_numpy((crop[:, :, ::-1].astype(np.float32) / 255.0).transpose(2, 0, 1)).unsqueeze(0)
+    with torch.no_grad():
+        logits_pt = net(rgb_t, torch.from_numpy(probe_vec).unsqueeze(0))
+        probs_pt = torch.softmax(logits_pt, dim=-1).squeeze(0).numpy()
+    assert float(np.max(np.abs(probs_ort - probs_pt))) < 1e-4
+
+    pred = clf.predict_multimodal(probe_vec, face_bgr=crop)
+    assert pred.intent in FACIAL_INTENT_CLASSES and 0.0 <= pred.confidence <= 1.0

@@ -104,9 +104,10 @@ class COCOObjectDetector:
         self._model_name = "None"
         self.categories: List[str] = []
 
-        # 1. Attempt loading lightweight Open-Vocabulary YOLO-World when weights exist locally unless explicitly disabled
-        yolo_env = os.environ.get("SETU_ENABLE_YOLOWORLD", "auto").strip().lower()
-        enable_yolo = yolo_env not in ("0", "false", "no")
+        # 1. YOLO-World is disabled by default so it never adds latency or noise to live camera;
+        # only explicit opt-in via SETU_ENABLE_YOLOWORLD=1 (e.g. unit tests) loads it.
+        yolo_env = os.environ.get("SETU_ENABLE_YOLOWORLD", "0").strip().lower()
+        enable_yolo = yolo_env in ("1", "true", "yes")
         if enable_yolo:
             try:
                 from ultralytics import YOLOWorld
@@ -165,7 +166,13 @@ class COCOObjectDetector:
             dummy = np.zeros((320, 320, 3), dtype=np.uint8)
             try:
                 dev = str(self.device) if self.device.type == "cuda" else "cpu"
-                _ = self._yolo_model.predict(dummy, conf=0.25, verbose=False, device=dev)
+                _ = self._yolo_model.predict(
+                    dummy,
+                    imgsz=320,
+                    conf=0.58,
+                    verbose=False,
+                    device=dev,
+                )
             except Exception as e:
                 logger.debug("YOLO warmup warning: %s", e)
         elif self._fallback_model is not None:
@@ -203,11 +210,17 @@ class COCOObjectDetector:
         labels = np.empty((0,), dtype=int)
         cat_lookup: Dict[int, str] = {}
 
-        # 1. Primary Engine: YOLO-World
+        # 1. Primary Engine: YOLO-World (320px fast path with strict confidence gate)
         if self._yolo_model is not None:
-            det_conf = max(0.50, thresh if thresh is not None else self.confidence_threshold)
+            det_conf = max(0.58, thresh if thresh is not None else self.confidence_threshold)
             dev = str(self.device) if self.device.type == "cuda" else "cpu"
-            preds = self._yolo_model.predict(frame, conf=det_conf, verbose=False, device=dev)[0]
+            preds = self._yolo_model.predict(
+                frame,
+                imgsz=320,
+                conf=det_conf,
+                verbose=False,
+                device=dev,
+            )[0]
             if len(preds.boxes) > 0:
                 boxes = preds.boxes.xyxy.cpu().numpy()
                 scores = preds.boxes.conf.cpu().numpy()
@@ -283,11 +296,15 @@ class COCOObjectDetector:
                 continue
 
             # Strict suppression for wristband/fitness band false alarms
-            if norm_name == "watch" and score_f < 0.58:
+            if norm_name == "watch" and score_f < 0.64:
                 continue
 
-            # 3. If not held in hands, require higher certainty to prevent passive background clutter
-            if not is_held and score_f < 0.55:
+            # When hands are visible, drop non-held background clutter unless confidence is very high
+            if hand_landmarks and not is_held and score_f < 0.78:
+                continue
+
+            # If not held in hands, require higher certainty to prevent passive background clutter
+            if not is_held and score_f < 0.72:
                 continue
 
             results.append(

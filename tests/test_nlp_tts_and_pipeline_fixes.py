@@ -103,7 +103,7 @@ def test_facial_vision_crop_and_multimodal_fusion_fallback():
     assert clf.is_loaded
     assert not clf.vision_is_loaded
 
-    data = np.load("data/processed/facial_expressions_84d.npz", allow_pickle=False)
+    data = np.load("data/processed/facial/facial_nmm_84d.npz", allow_pickle=False)
     sample = data["X_test"][0].astype(np.float32)
     res_vec = clf.predict_vector(sample)
     res_mm_fallback = clf.predict_multimodal(sample, face_bgr=crop)
@@ -265,6 +265,58 @@ def test_async_neural_translation_is_nonblocking_and_coalesced():
         time.sleep(0.02)
     # Rapid calls while in-flight coalesce to first + latest pending state (at most 2 runs for 3 calls)
     assert 1 <= len(calls) <= 2
+
+
+def test_indic_transformer_covers_active_conformer_aliases_and_question_guard():
+    import json
+    from pathlib import Path
+    from backend.app.services.nlp.indic_transformer import indic_transformer
+
+    vocab = json.loads(Path("models/weights/setu_unified_conformer_ctc.vocab.json").read_text(encoding="utf-8"))["vocab"]
+    dyn_words = [w for w in vocab if len(w) > 1 and w != "<blank>"]
+    for tok in dyn_words:
+        trans = indic_transformer.translate_all([tok])
+        for lang, text in trans.items():
+            assert text.strip(), f"Empty Indic translation for {tok} ({lang})"
+            assert tok.upper() not in text.upper(), f"Untranslated token leak {tok} -> {text} ({lang})"
+
+    # Ensure question guard enforces '?' even when a generative model omits punctuation
+    import torch
+    from backend.app.services.nlp.neural_translator import NeuralGlossTranslator
+
+    class _FakeTok:
+        eos_token_id = 0
+
+        def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=True):
+            return "prompt"
+
+        def __call__(self, texts, return_tensors="pt"):
+            class _B(dict):
+                def __init__(self):
+                    t = torch.tensor([[1, 2]])
+                    super().__init__(input_ids=t)
+                    self.input_ids = t
+
+                def to(self, _dev):
+                    return self
+
+            return _B()
+
+        def decode(self, ids, skip_special_tokens=True):
+            return "You are going home."
+
+    class _FakeModel:
+        device = "cpu"
+
+        def generate(self, **kwargs):
+            return torch.tensor([[1, 2, 3, 4]])
+
+    nt = NeuralGlossTranslator()
+    nt.is_loaded = True
+    nt.model = _FakeModel()
+    nt.tokenizer = _FakeTok()
+    out = nt.translate(["YOU", "HOME", "GO"], facial_intent="question_surprise", nmm_flags=(1.0, 0.0, 0.0))
+    assert out.endswith("?"), f"Expected question mark enforcement, got: {out}"
 
 
 

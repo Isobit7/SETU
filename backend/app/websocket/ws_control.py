@@ -214,15 +214,13 @@ async def handle_control_text(state: RecognitionSessionState, websocket: WebSock
             })
 
         elif action == "set_object_detection":
-            state.enable_object_detection = bool(payload.get("enabled", True))
-            if state.enable_object_detection:
-                pipeline.ensure_object_detector()
-            else:
-                state.current_detected_objects = []
+            # YOLO-World / Show-and-Sign object detection is disabled in live camera mode
+            state.enable_object_detection = False
+            state.current_detected_objects = []
             await websocket.send_json({
                 "type": "info",
-                "message": f"Object detection {'enabled' if state.enable_object_detection else 'disabled'}",
-                "object_detection_enabled": state.enable_object_detection,
+                "message": "Object detection disabled",
+                "object_detection_enabled": False,
             })
 
         elif action == "set_language":

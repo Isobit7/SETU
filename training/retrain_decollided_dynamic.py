@@ -60,8 +60,8 @@ def _vec126_to_158(vec126: np.ndarray) -> np.ndarray:
 
 def _load_split_pose_pool(split_name: str, samples_per_class: int, rng: np.random.Generator) -> List[np.ndarray]:
     """Load real 158-D A-Z and 0-9 static poses strictly from the requested split."""
-    rs_d = np.load(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz", allow_pickle=True)
-    num_d = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
+    rs_d = np.load(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz", allow_pickle=True)
+    num_d = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
     poses_158: List[np.ndarray] = []
 
     def _sample_from_npz(X: np.ndarray, y: np.ndarray, sp: np.ndarray, target_sp: str, per_cls: int) -> None:
@@ -77,7 +77,7 @@ def _load_split_pose_pool(split_name: str, samples_per_class: int, rng: np.rando
 
     # realsign has no 'val' split; sample val negatives from static_isl_alphabet val split cleanly
     if split_name == "val":
-        st_d = np.load(ROOT_DIR / "data" / "processed" / "static_isl_alphabet_126d.npz", allow_pickle=True)
+        st_d = np.load(ROOT_DIR / "data" / "processed" / "static" / "static_isl_alphabet_126d.npz", allow_pickle=True)
         _sample_from_npz(st_d["X"], st_d["y"], st_d["splits"], "val", samples_per_class)
     else:
         _sample_from_npz(rs_d["X"], rs_d["y"], rs_d["splits"], split_name, samples_per_class)
@@ -409,12 +409,15 @@ def _gpu_batch_augment(bx: torch.Tensor, by: torch.Tensor, no_sign_idx: int) -> 
 
 
 def main() -> None:
+    torch.set_num_threads(min(4, max(1, torch.get_num_threads() // 2)))
     torch.manual_seed(42)
     np.random.seed(42)
     t0 = time.perf_counter()
 
     data = np.load(PROCESSED_NPZ, allow_pickle=True)
     X, y, splits = data["X"], data["y"], data["splits"]
+    if not np.isfinite(X).all():
+        raise ValueError(f"Non-finite values detected in {PROCESSED_NPZ}; rebuild dataset cleanly first.")
     class_names = [str(c) for c in data["classes"]]
     num_classes = len(class_names)
     no_sign_idx = class_names.index("no_sign")
@@ -513,6 +516,9 @@ def main() -> None:
     model.x_mean.copy_(torch.from_numpy(mean_tr).to(DEVICE))
     model.x_inv_std.copy_(torch.from_numpy(inv_std_tr).to(DEVICE))
     ema_sd = {k: v.clone() for k, v in model.state_dict().items()}
+    live_sd = {**dict(model.named_parameters()), **dict(model.named_buffers())}
+    ema_fp_tgt = [ema_sd[k] for k, v in live_sd.items() if v.is_floating_point()]
+    ema_fp_src = [v for v in live_sd.values() if v.is_floating_point()]
 
     epochs = 100
     bs = 64
@@ -562,11 +568,8 @@ def main() -> None:
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
             with torch.no_grad():
-                for k, v in model.state_dict().items():
-                    if v.is_floating_point():
-                        ema_sd[k].mul_(0.985).add_(v, alpha=0.015)
-                    else:
-                        ema_sd[k].copy_(v)
+                torch._foreach_mul_(ema_fp_tgt, 0.985)
+                torch._foreach_add_(ema_fp_tgt, ema_fp_src, alpha=0.015)
         scheduler.step()
 
         orig_sd = {k: v.clone() for k, v in model.state_dict().items()}
@@ -587,7 +590,7 @@ def main() -> None:
             best_score = combo
             best_state = {k: v.cpu().clone() for k, v in ema_sd.items()}
         model.load_state_dict(orig_sd)
-        if epoch % 15 == 0 or epoch == epochs:
+        if epoch == 1 or epoch % 10 == 0 or epoch == epochs:
             logger.info(
                 "Epoch %3d/%d | ActVal=%.2f%% | FullVal=%.2f%% | EnsVal=%.2f%% | StaticRej=%.2f%% | Best=%.2f%%",
                 epoch, epochs, active_val * 100, dyn_val * 100, ens_val * 100, neg_val_rec * 100, best_score * 100,

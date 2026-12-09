@@ -2,12 +2,12 @@
 
 Combines canonical 126-D features from all verified real sources while strictly
 preserving existing train/val/test split boundaries and video-level holdout for
-user webcam recordings (`data/raw/setu_custom/SETU/`):
+user webcam recordings (`data/raw/static/setu_webcam_az/`):
 1. `realsign_dualhand_126d.npz`
 2. `static_isl_alphabet_126d.npz`
 3. `isl_master_clean_126d.npz` (re-canonicalized single-hand LH -> mirrored RH)
 4. `hf_isl_dualhand_26class.npz` (re-canonicalized single-hand LH -> mirrored RH)
-5. `data/raw/setu_custom/SETU/` (extracted via dedicated HandLandmarker, video-level split)
+5. `data/raw/static/setu_webcam_az/` (extracted via dedicated HandLandmarker, video-level split)
 """
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ def extract_or_load_setu_custom(cache_npz: Path, force_refresh: bool = False) ->
         d = np.load(cache_npz, allow_pickle=True)
         return {k: d[k] for k in d.files}
 
-    custom_root = ROOT_DIR / "data" / "raw" / "setu_custom" / "SETU"
+    custom_root = ROOT_DIR / "data" / "raw" / "static" / "setu_webcam_az"
     hl = HandLandmarkerWrapper(smooth_landmarks=False, min_detection_confidence=0.30)
     hl.initialize()
 
@@ -209,14 +209,14 @@ def load_canonical_source(npz_path: Path) -> Tuple[np.ndarray, np.ndarray, np.nd
 
 
 def train_unified() -> None:
-    setu_cache = ROOT_DIR / "data" / "processed" / "setu_custom_video_split_126d.npz"
+    setu_cache = ROOT_DIR / "data" / "processed" / "static" / "setu_webcam_custom_126d.npz"
     setu_data = extract_or_load_setu_custom(setu_cache, force_refresh=True)
 
     sources = {
-        "realsign": load_canonical_source(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz"),
-        "static_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "static_isl_alphabet_126d.npz"),
-        "isl_master": load_canonical_source(ROOT_DIR / "data" / "processed" / "isl_master_clean_126d.npz"),
-        "hf_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "hf_isl_dualhand_26class.npz"),
+        "realsign": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz"),
+        "static_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "static_isl_alphabet_126d.npz"),
+        "isl_master": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "isl_master_clean_126d.npz"),
+        "hf_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "hf_isl_alphabet_126d.npz"),
         "setu_custom": (setu_data["X"], setu_data["y"], np.asarray([str(s) for s in setu_data["splits"]])),
     }
 

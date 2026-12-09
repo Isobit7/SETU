@@ -35,7 +35,7 @@ from training.features.graph_v3 import (
     unpack_graph_v3_flat,
 )
 
-GRAPH_V3_DIR = Path("data/processed/graph_v3")
+GRAPH_V3_DIR = Path("data/processed/archive/graph_v3")
 LEGACY_DIR = Path("data/processed")
 CKPT_OUT = Path("models/weights/setu_graph_static_36class.pth")
 REPORT_OUT = Path("reports/graph_static_numeral_evaluation.json")
@@ -90,8 +90,8 @@ def _load_ood_pool(split: str) -> np.ndarray:
                 seg = flats[offs[i] : offs[i + 1]]
                 if len(seg) >= 3:
                     chunks.append(seg[len(seg) // 2 : len(seg) // 2 + 1])
-    elif (LEGACY_DIR / "amrita_slr_sequences.npz").exists():
-        d = np.load(LEGACY_DIR / "amrita_slr_sequences.npz", allow_pickle=True)
+    elif (LEGACY_DIR / "dynamic" / "amrita_50word_sequences.npz").exists():
+        d = np.load(LEGACY_DIR / "dynamic" / "amrita_50word_sequences.npz", allow_pickle=True)
         for i, sp in enumerate(d["splits"]):
             if _canon_split(sp) == split:
                 ns, gs = legacy_seq_to_graph_v3(d["X"][i])
@@ -139,8 +139,8 @@ def _augment_batch(batch_flat: torch.Tensor) -> torch.Tensor:
     nodes[:, 0:21, 0:3] = (nodes[:, 0:21, 0:3] + torso_shift) * rh_m[:, None, None]
     nodes[:, 21:42, 0:3] = (nodes[:, 21:42, 0:3] + torso_shift) * lh_m[:, None, None]
 
-    # 2. Small coherent 3D camera jitter (+-7 deg around XYZ) preserving directional sign differences
-    ang = (torch.rand((B, 3), device=dev) * 2.0 - 1.0) * (7.0 * np.pi / 180.0)
+    # 2. Coherent 3D camera jitter (+-11 deg around XYZ) for real webcam tilt invariance
+    ang = (torch.rand((B, 3), device=dev) * 2.0 - 1.0) * (14.0 * np.pi / 180.0)
     cx, sx = torch.cos(ang[:, 0]), torch.sin(ang[:, 0])
     cy, sy = torch.cos(ang[:, 1]), torch.sin(ang[:, 1])
     cz, sz = torch.cos(ang[:, 2]), torch.sin(ang[:, 2])
@@ -217,46 +217,55 @@ def main() -> None:
         "setu_custom_v3": _load_source_flat("setu_custom_v3", GRAPH_V3_DIR / "setu_custom_graph_v3.npz"),
     }
     if args.include_legacy:
-        sources["legacy_numerals"] = _load_source_flat("legacy_numerals", LEGACY_DIR / "static_isl_numerals_126d.npz", is_legacy=True, max_legacy_cap=3000)
-        sources["legacy_hf_isl"] = _load_source_flat("legacy_hf_isl", LEGACY_DIR / "hf_isl_dualhand_26class.npz", is_legacy=True, max_legacy_cap=5000)
+        sources["legacy_numerals"] = _load_source_flat("legacy_numerals", LEGACY_DIR / "static" / "isl_numerals_0_9_126d.npz", is_legacy=True, max_legacy_cap=3000)
+        sources["legacy_hf_isl"] = _load_source_flat("legacy_hf_isl", LEGACY_DIR / "static" / "hf_isl_alphabet_126d.npz", is_legacy=True, max_legacy_cap=5000)
 
-    X_tr_l, y_tr_l, X_va_l, y_va_l, unrot_mask_tr = [], [], [], [], []
+    X_tr_l, y_tr_l, X_va_l, y_va_l, unrot_mask_tr, custom_mask_tr = [], [], [], [], [], []
+    X_va_cust_l, y_va_cust_l = [], []
     for name, (X, y, sp) in sources.items():
         if len(X) == 0:
             continue
         is_unrot = not name.startswith("legacy_")
+        is_custom = name == "setu_custom_v3"
         tr = sp == "train"
         va = sp == "val"
         if name == "legacy_numerals":
             # Keep only clean 1-hand numerals from legacy_numerals (exclude the 10.4% noisy 2-hand frames)
             tr = tr & (X[:, GRAPH_V3_FLAT_DIM - 3] < 0.5)  # g[:, 69] == has_lh
         if np.any(tr):
-            rep = 6 if name == "setu_custom_v3" else (2 if is_unrot else 1)
+            rep = 3 if is_custom else (2 if is_unrot else 1)
             for _ in range(rep):
                 X_tr_l.append(X[tr]); y_tr_l.append(y[tr])
                 unrot_mask_tr.append(np.full(int(np.sum(tr)), is_unrot, dtype=bool))
+                custom_mask_tr.append(np.full(int(np.sum(tr)), is_custom, dtype=bool))
         if np.any(va) and is_unrot:
             X_va_l.append(X[va]); y_va_l.append(y[va])
+            if is_custom:
+                X_va_cust_l.append(X[va]); y_va_cust_l.append(y[va])
 
     X_tr = np.concatenate(X_tr_l, axis=0)
     y_tr = np.concatenate(y_tr_l, axis=0)
     X_va = np.concatenate(X_va_l, axis=0)
     y_va = np.concatenate(y_va_l, axis=0)
+    X_va_cust = np.concatenate(X_va_cust_l, axis=0) if X_va_cust_l else np.zeros((0, GRAPH_V3_FLAT_DIM), np.float32)
+    y_va_cust = np.concatenate(y_va_cust_l, axis=0) if y_va_cust_l else np.zeros((0,), np.int64)
     X_ood_tr = _load_ood_pool("train")
 
-    # Class-balanced sampling weights so letters and numerals appear equally often
+    # Class-balanced sampling weights so letters, numerals, and real webcam signers are well represented
     cnt = Counter(y_tr.tolist())
     w_np = np.asarray([1.0 / max(1, cnt[int(c)]) for c in y_tr], dtype=np.float32)
-    # Slightly prioritize samples with camera orientation when training numerals/homographs
     unrot_arr = np.concatenate(unrot_mask_tr, axis=0)
-    w_np = np.where(unrot_arr, w_np * 1.35, w_np * 0.75)
+    custom_arr = np.concatenate(custom_mask_tr, axis=0)
+    w_np = np.where(unrot_arr, w_np * 1.35, w_np * 0.70)
+    w_np = np.where(unrot_arr & (y_tr >= 26), w_np * 1.55, w_np)
+    w_np = np.where(custom_arr, w_np * 3.5, w_np)
     p_sample = torch.from_numpy(w_np / w_np.sum()).to(DEVICE)
 
     X_tr_gpu = torch.from_numpy(X_tr).to(DEVICE)
     y_tr_gpu = torch.from_numpy(y_tr).to(DEVICE)
     X_ood_gpu = torch.from_numpy(X_ood_tr).to(DEVICE) if len(X_ood_tr) > 0 else None
 
-    arch_cfg = {"gcn_dim": 112, "trunk_dim": 320, "dropout": 0.16}
+    arch_cfg = {"gcn_dim": 112, "trunk_dim": 320, "dropout": 0.20}
     model = GraphStaticNumeralDiscriminator(**arch_cfg).to(DEVICE)
     twin_mask = build_twin_lookup_tensor(device=DEVICE)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-3)
@@ -282,7 +291,8 @@ def main() -> None:
             with ctx:
                 if X_ood_gpu is not None and len(X_ood_gpu) > 0:
                     io = torch.randint(0, len(X_ood_gpu), (max(32, args.batch_size // 4),), device=DEVICE)
-                    bx_all = torch.cat([bx, X_ood_gpu[io]], dim=0)
+                    bx_ood = _augment_batch(X_ood_gpu[io])
+                    bx_all = torch.cat([bx, bx_ood], dim=0)
                     z36_all, dom_all, val_all, _ = model.forward_all(bx_all)
                     n_pos = len(bx)
                     z36, dom_z, val_pos = z36_all[:n_pos], dom_all[:n_pos], val_all[:n_pos]
@@ -295,9 +305,9 @@ def main() -> None:
 
                 loss_cls = F.cross_entropy(z36.float(), by, label_smoothing=0.02)
                 loss_dom = F.cross_entropy(dom_z.float(), dom_y, label_smoothing=0.01)
-                loss_twin = twin_hard_negative_margin_loss(z36.float(), by, twin_mask, margin=1.8)
+                loss_twin = twin_hard_negative_margin_loss(z36.float(), by, twin_mask, margin=2.3)
                 loss_val = F.binary_cross_entropy_with_logits(val_pos.float(), torch.ones_like(val_pos, dtype=torch.float32))
-                loss = loss_cls + 0.55 * loss_dom + 0.45 * loss_twin + 0.35 * loss_val
+                loss = loss_cls + 0.70 * loss_dom + 0.60 * loss_twin + 0.35 * loss_val
 
                 if val_neg is not None and z36_ood is not None:
                     loss = loss + 0.40 * F.binary_cross_entropy_with_logits(val_neg.float(), torch.zeros_like(val_neg, dtype=torch.float32))
@@ -316,7 +326,8 @@ def main() -> None:
 
         scheduler.step()
         va_m = evaluate_split(model, X_va, y_va)
-        score = float(va_m["accuracy"]) - 0.002 * (int(va_m["letter_to_digit"]) + int(va_m["digit_to_letter"]))
+        cust_acc = float(evaluate_split(model, X_va_cust, y_va_cust)["accuracy"]) if len(X_va_cust) > 0 else float(va_m["accuracy"])
+        score = 0.75 * float(va_m["accuracy"]) + 0.25 * cust_acc - 0.002 * (int(va_m["letter_to_digit"]) + int(va_m["digit_to_letter"]))
         if score > best_score:
             best_score = score
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -324,7 +335,7 @@ def main() -> None:
         if epoch % 5 == 0 or epoch == args.epochs:
             print(
                 f"Epoch {epoch:02d}/{args.epochs} | Val acc={va_m['accuracy']:.4f} "
-                f"(L={va_m['letter_acc']:.4f}, D={va_m['digit_acc']:.4f}) | "
+                f"(L={va_m['letter_acc']:.4f}, D={va_m['digit_acc']:.4f}, cust={cust_acc:.4f}) | "
                 f"L->D={va_m['letter_to_digit']}, D->L={va_m['digit_to_letter']}"
             )
 
@@ -358,7 +369,10 @@ def main() -> None:
     REPORT_OUT.parent.mkdir(parents=True, exist_ok=True)
     with open(REPORT_OUT, "w", encoding="utf-8") as f:
         json.dump(test_report, f, indent=2)
+    from models.adapters.graph_v3_runtime import export_graph_v3_onnx
+    onnx_out = export_graph_v3_onnx(weights_path=CKPT_OUT)
     print(f"[SAVED] Checkpoint: {CKPT_OUT}")
+    print(f"[SAVED] ONNX:       {onnx_out}")
     print(f"[SAVED] Report:     {REPORT_OUT}")
     print(json.dumps(test_report, indent=2))
 

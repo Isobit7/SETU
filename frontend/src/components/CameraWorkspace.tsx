@@ -8,7 +8,6 @@ import {
   Focus,
   BookOpen,
   Info,
-  Layers,
   X,
   Moon,
 } from 'lucide-react';
@@ -26,7 +25,6 @@ import { drawLandmarksOnCanvas } from '../utils/landmarksDrawer';
 import { evaluateFraming } from '../utils/framingEvaluator';
 import { VisualFramingGuide } from './VisualFramingGuide';
 import { DisambiguationOverlay } from './DisambiguationOverlay';
-import { ConceptPictogram } from './ConceptPictogram';
 
 interface CameraWorkspaceProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -232,7 +230,7 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
             (landmarkStylesRef.current.showFace && targetLandmarks.face && targetLandmarks.face.length > 0)
           );
 
-          if (hasLandmarks || res?.detected_objects) {
+          if (hasLandmarks) {
             // Adaptive exponential lerp (0.72 provides instantaneous responsive follow with 0 micro-stutter)
             const lerpFactor = 0.72;
             const disp = displayedLandmarksRef.current;
@@ -271,7 +269,7 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
               height,
               disp,
               landmarkStylesRef.current,
-              res?.detected_objects,
+              undefined,
               res?.non_manual_markers
                 ? {
                     head_gesture: res.head_gesture ?? res.non_manual_markers.head_gesture,
@@ -609,28 +607,6 @@ export const CameraWorkspace: React.FC<CameraWorkspaceProps> = ({
             </div>
           )}
         </div>
-
-        {/* Show-and-Sign Multimodal Fused Text Banner */}
-        {currentResult?.fused_multimodal_text && (
-          <div className="show-and-sign-pill">
-            <Layers size={14} className="sparkle-gold" />
-            <span className="show-and-sign-label">Show-and-Sign:</span>
-            <span className="show-and-sign-text">{currentResult.fused_multimodal_text}</span>
-          </div>
-        )}
-
-        {/* Held Physical Objects Tags for Show-and-Sign (Only Active When Held) */}
-        {currentResult?.detected_objects && currentResult.detected_objects.filter((o) => o.is_held).length > 0 && (
-          <div className="detected-objects-bar">
-            {currentResult.detected_objects.filter((o) => o.is_held).slice(0, 3).map((obj, idx) => (
-              <span key={`${obj.label}-${idx}-${obj.confidence}`} className="object-chip held">
-                <ConceptPictogram concept={obj.label || obj.display_name} size={13} />
-                <span>{obj.display_name}</span>
-                <span className="held-badge">Held</span>
-              </span>
-            ))}
-          </div>
-        )}
 
         {/* Low-Light Enhancement Chip */}
         {currentResult?.lighting?.enhanced && (

@@ -46,7 +46,7 @@ logging.basicConfig(
 logger = logging.getLogger("SETU.TrainAZ")
 
 DEFAULT_MODEL_PATH = ROOT_DIR / "models" / "weights" / "realsign_26class_mlp.pth"
-DEFAULT_DATASET_PATH = ROOT_DIR / "data" / "processed" / "realsign_landmarks_26class.npz"
+DEFAULT_DATASET_PATH = ROOT_DIR / "data" / "processed" / "archive" / "legacy_realsign_26class.npz"
 DEFAULT_TASK_PATH = ROOT_DIR / "models" / "tasks" / "hand_landmarker.task"
 DEFAULT_RAW_CAPTURED_DIR = ROOT_DIR / "data" / "raw_captured"
 
@@ -84,8 +84,8 @@ def generate_synthetic_samples_for_letter(
     letter = letter.upper()
     cls_idx = ord(letter) - ord("A")
     npz_path = dataset_path or (
-        (ROOT_DIR / "data" / "processed" / "isl_dualhand_26class.npz")
-        if (ROOT_DIR / "data" / "processed" / "isl_dualhand_26class.npz").exists()
+        (ROOT_DIR / "data" / "processed" / "archive" / "legacy_isl_dualhand_26class.npz")
+        if (ROOT_DIR / "data" / "processed" / "archive" / "legacy_isl_dualhand_26class.npz").exists()
         else DEFAULT_DATASET_PATH
     )
 
@@ -530,8 +530,8 @@ def retrain_realsign_mlp(
     y_train_list = [y_new]
 
     npz_path = dataset_path or (
-        (ROOT_DIR / "data" / "processed" / "isl_dualhand_26class.npz")
-        if (ROOT_DIR / "data" / "processed" / "isl_dualhand_26class.npz").exists()
+        (ROOT_DIR / "data" / "processed" / "archive" / "legacy_isl_dualhand_26class.npz")
+        if (ROOT_DIR / "data" / "processed" / "archive" / "legacy_isl_dualhand_26class.npz").exists()
         else DEFAULT_DATASET_PATH
     )
     if npz_path.exists():

@@ -109,12 +109,31 @@ class ServerSettings:
 
 
 @dataclass(frozen=True)
+class DataPaths:
+    """Centralized paths for the structured SETU dataset hierarchy under data/."""
+    data_root: Path = PROJECT_ROOT / "data"
+    raw_static: Path = data_root / "raw" / "static"
+    raw_dynamic: Path = data_root / "raw" / "dynamic"
+    raw_negative: Path = data_root / "raw" / "negative"
+    processed_static: Path = data_root / "processed" / "static"
+    processed_dynamic: Path = data_root / "processed" / "dynamic"
+    processed_mvp_clips: Path = data_root / "processed" / "dynamic" / "mvp_clips"
+    processed_facial: Path = data_root / "processed" / "facial"
+    processed_custom: Path = data_root / "processed" / "custom"
+    processed_feedback: Path = data_root / "processed" / "feedback"
+    processed_archive: Path = data_root / "processed" / "archive"
+    manifests: Path = data_root / "manifests"
+    captured_sessions: Path = data_root / "captured_sessions"
+
+
+@dataclass(frozen=True)
 class SETUConfig:
     """Aggregated system configuration with centralized immutable defaults."""
     features: FeatureSettings = field(default_factory=FeatureSettings)
     vision: VisionSettings = field(default_factory=VisionSettings)
     sequence: SequenceSettings = field(default_factory=SequenceSettings)
     server: ServerSettings = field(default_factory=ServerSettings)
+    data: DataPaths = field(default_factory=DataPaths)
     project_root: Path = PROJECT_ROOT
 
 
@@ -135,6 +154,7 @@ __all__ = [
     "VisionSettings",
     "SequenceSettings",
     "ServerSettings",
+    "DataPaths",
     "PROJECT_ROOT",
     "CONFIDENCE_THRESHOLD_ALPHABET",
     "CONFIDENCE_THRESHOLD_SEQUENCE",

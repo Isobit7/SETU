@@ -1,4 +1,4 @@
-"""Runtime cosine prototype matcher for user-recorded custom signs (data/processed/custom_*.npz)."""
+"""Runtime cosine prototype matcher for user-recorded custom signs (data/processed/custom/custom_*.npz)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
-CUSTOM_PROCESSED_DIR = Path("data/processed")
+CUSTOM_PROCESSED_DIR = Path("data/processed/custom")
 
 
 def _temporal_descriptor(seq: np.ndarray) -> Optional[np.ndarray]:

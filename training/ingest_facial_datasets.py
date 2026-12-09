@@ -14,7 +14,7 @@ Maps datasets cleanly onto SETU's 6 meaning-shift classes:
   4: distress_pain     (Fear)
   5: sad_unwell        (Sad)
 
-Saves leak-free train / val / test arrays to data/processed/facial_expressions_84d.npz
+Saves leak-free train / val / test arrays to data/processed/facial/facial_nmm_84d.npz
 (where held-out test comes strictly from RAF-DB test and AffectNet val).
 """
 
@@ -220,7 +220,7 @@ def _run_pool(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ingest multi-dataset 84-D facial features for SETU.")
     parser.add_argument("--task-model", default="models/tasks/face_landmarker.task")
-    parser.add_argument("--output", default="data/processed/facial_expressions_84d.npz")
+    parser.add_argument("--output", default="data/processed/facial/facial_nmm_84d.npz")
     parser.add_argument("--summary-json", default="reports/facial_dataset_ingestion.json")
     parser.add_argument("--workers", type=int, default=min(6, max(2, os.cpu_count() or 4)))
     parser.add_argument("--min-conf", type=float, default=0.30)

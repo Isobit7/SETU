@@ -194,3 +194,26 @@ def test_continuous_stream_composer_restores_all_words_and_min_jerk():
     assert np.all(np.isfinite(seq))
     # Verify overlapping exclusion set from old unified_dynamic is now representable in unified CTC vocab
     assert len(STATIC_COLLIDING_DYNAMIC_EXCLUSIONS & set(tok_id.keys())) >= 11
+
+
+def test_ctc_alias_folding_and_letter_continuity_prior():
+    import math
+    from models.ctc_beam_decoder import DEFAULT_CTC_TOKEN_ALIASES, ctc_prefix_beam_search
+
+    vocab = ["<blank>", "A", "B", "0", "O", "tomorrow", "tommorow", "umbrella", "umberlla"]
+    lp = np.full((3, len(vocab)), -8.0, dtype=np.float64)
+    # Typo token has higher single logit than canonical, combined mass -> canonical "tomorrow"
+    lp[0, 6] = math.log(0.45)  # tommorow
+    lp[1, 5] = math.log(0.40)  # tomorrow
+    lp[2, 0] = math.log(0.90)  # blank
+    toks, _ = ctc_prefix_beam_search(lp, vocab, beam_width=4, aliases=DEFAULT_CTC_TOKEN_ALIASES)
+    assert toks == ["tomorrow"]
+
+    # After letter "A", marginal tie between "O" (letter) and "0" (digit) resolves to "O" with lm_weight > 0
+    lp_tie = np.full((3, len(vocab)), -8.0, dtype=np.float64)
+    lp_tie[0, 1] = math.log(0.90)  # "A"
+    lp_tie[1, 0] = math.log(0.90)  # blank
+    lp_tie[2, 3] = math.log(0.40)  # "0"
+    lp_tie[2, 4] = math.log(0.40)  # "O"
+    toks_tie, _ = ctc_prefix_beam_search(lp_tie, vocab, beam_width=4, lm_weight=0.12)
+    assert toks_tie == ["A", "O"]

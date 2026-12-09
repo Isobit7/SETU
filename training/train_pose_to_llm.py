@@ -175,9 +175,12 @@ def build_multilingual_samples(
             "traj": traj,
         })
 
-        # Add structured Indic pairs for high-confidence canonical / IndicTransformer outputs
+        # Keep held-out test subset identical (idx % 2 == 0 on sp=="test") while using full sentences cleanly
         f_intent = "question" if nmm[0] > 0.5 else ("negation" if nmm[1] > 0.5 else ("pain" if nmm[2] > 0.7 else "neutral"))
-        if idx % 2 == 0:
+        if sp == "train" and (nmm[0] > 0.5 or nmm[1] > 0.5):
+            # Emphasize English question/negation NMM pairs so Q-Former preserves grammar markers
+            all_records.append(dict(all_records[-1]))
+        if (sp == "train" and idx % 2 == 0) or (sp == "test" and idx % 2 == 0):
             for lc in ("hi", "ta", "te", "kn", "ml"):
                 ind_tgt = indic.translate(toks, lang=lc, facial_intent=f_intent)
                 if ind_tgt and len(ind_tgt.strip()) >= 2:
@@ -191,7 +194,7 @@ def build_multilingual_samples(
                         "traj": traj,
                     })
 
-    # Add real pool mixed/dynamic examples for trajectory-anchored English & Indic decoding
+    # Add real pool mixed/dynamic examples for trajectory-anchored English decoding
     if pool is not None:
         dyn_words = sorted(pool.dynamic_by_split_tok.get("train", {}).keys())
         for wi, w in enumerate(dyn_words[:30]):
@@ -209,6 +212,43 @@ def build_multilingual_samples(
                 "target": eng,
                 "traj": traj,
             })
+
+    # Add curated Indic SOV permutations strictly into train split for richer regional-script grounding
+    _curated_train_glosses = [
+        ("ME HELP NEED", (0.0, 0.0, 0.6)),
+        ("YOU WATER WANT", (1.0, 0.0, 0.0)),
+        ("DOCTOR TODAY COME", (0.0, 0.0, 0.0)),
+        ("TEA SUGAR NOT", (0.0, 1.0, 0.0)),
+        ("HOME GO PLEASE", (0.0, 0.0, 0.2)),
+        ("PAIN HERE MORE", (0.0, 0.0, 0.9)),
+        ("NAME YOUR WHAT", (1.0, 0.0, 0.0)),
+        ("WATER DRINK PLEASE", (0.0, 0.0, 0.2)),
+    ]
+    for c_gloss, c_nmm in _curated_train_glosses:
+        c_toks = c_gloss.split()
+        c_traj = _make_traj(c_toks, "train")
+        c_fi = "question" if c_nmm[0] > 0.5 else ("negation" if c_nmm[1] > 0.5 else ("pain" if c_nmm[2] > 0.7 else "neutral"))
+        all_records.append({
+            "split": "train",
+            "lang": "en",
+            "gloss": c_gloss,
+            "nmm": np.asarray(c_nmm, dtype=np.float32),
+            "nmm_text": _nmm_tag_text(c_nmm),
+            "target": syntax_transformer.transform(c_toks, facial_intent=c_fi),
+            "traj": c_traj,
+        })
+        for lc in ("hi", "ta", "te", "kn", "ml"):
+            c_ind = indic.translate(c_toks, lang=lc, facial_intent=c_fi)
+            if c_ind and len(c_ind.strip()) >= 2:
+                all_records.append({
+                    "split": "train",
+                    "lang": lc,
+                    "gloss": c_gloss,
+                    "nmm": np.asarray(c_nmm, dtype=np.float32),
+                    "nmm_text": _nmm_tag_text(c_nmm),
+                    "target": c_ind.strip(),
+                    "traj": c_traj,
+                })
 
     tr = [r for r in all_records if r["split"] == "train"]
     te = [r for r in all_records if r["split"] == "test"]

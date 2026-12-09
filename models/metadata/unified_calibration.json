@@ -1,5 +1,5 @@
 {
-  "fitted_at": "2026-12-03T00:37:23.400387+00:00",
+  "fitted_at": "2026-12-09T07:23:19.330420+00:00",
   "models": {
     "alpha_26": {
       "temperature": 0.8,
@@ -23,11 +23,11 @@
       "ece_after": 0.0272
     },
     "dynamic_53": {
-      "temperature": 0.98,
+      "temperature": 0.8,
       "baseline_temperature": 1.0,
-      "val_samples": 104,
-      "ece_before": 0.0549,
-      "ece_after": 0.0528
+      "val_samples": 338,
+      "ece_before": 0.0213,
+      "ece_after": 0.0052
     }
   },
   "gating_bounds": {

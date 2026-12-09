@@ -58,6 +58,8 @@ interface TranslationPanelProps {
   facialMeaningMode?: FacialMeaningMode;
   onSetFacialMeaningMode?: (mode: FacialMeaningMode) => void;
   onOverrideFacialIntent?: (intent: FacialIntentType | 'auto') => void;
+  targetLanguage?: string;
+  onTargetLanguageChange?: (langCode: string) => void;
   onActiveSpeechStateChange?: (meta: { text: string; langCode: string; facialIntent: FacialIntentType }) => void;
 }
 
@@ -85,13 +87,26 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
   facialMeaningMode = 'auto',
   onSetFacialMeaningMode: _onSetFacialMeaningMode,
   onOverrideFacialIntent: _onOverrideFacialIntent,
+  targetLanguage,
+  onTargetLanguageChange,
   onActiveSpeechStateChange,
 }) => {
   const [copied, setCopied] = useState<boolean>(false);
   const [localIsSpeaking, setLocalIsSpeaking] = useState<boolean>(false);
   const [isSpeakingAll, setIsSpeakingAll] = useState<boolean>(false);
-  const [selectedLang, setSelectedLang] = useState<string>('en');
+  const [selectedLang, setSelectedLang] = useState<string>(() => {
+    const key = (targetLanguage || 'en-IN').split('-')[0].toLowerCase();
+    return INDIC_TABS.some((t) => t.key === key) ? key : 'en';
+  });
   const [apiTranslations, setApiTranslations] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!targetLanguage) return;
+    const key = targetLanguage.split('-')[0].toLowerCase();
+    if (INDIC_TABS.some((t) => t.key === key)) {
+      setSelectedLang(key);
+    }
+  }, [targetLanguage]);
 
   const lastFetchedSentenceRef = useRef<string>('');
 
@@ -151,6 +166,8 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
 
   const currentTranslationText = getTranslationForLang(selectedLang);
   const currentTab = INDIC_TABS.find((t) => t.key === selectedLang) || INDIC_TABS[0];
+  const hasLocalizedTabText = Boolean(currentTranslationText.trim());
+  const speechLangForActiveText = hasLocalizedTabText ? currentTab.code : 'en-IN';
   const activeSpeechText = (
     currentTranslationText.trim() ||
     activeTranslation.trim() ||
@@ -162,10 +179,10 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
   useEffect(() => {
     onActiveSpeechStateChange?.({
       text: activeSpeechText,
-      langCode: currentTab.code,
+      langCode: speechLangForActiveText,
       facialIntent: activeFacialIntent,
     });
-  }, [activeSpeechText, currentTab.code, activeFacialIntent, onActiveSpeechStateChange]);
+  }, [activeSpeechText, speechLangForActiveText, activeFacialIntent, onActiveSpeechStateChange]);
 
   // Active HTTP translation fallback when sentence or facial intent changes in Edge/offline state
   useEffect(() => {
@@ -241,16 +258,16 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
     }
 
     if (onSpeak) {
-      onSpeak(activeSpeechText, currentTab.code, activeFacialIntent);
+      onSpeak(activeSpeechText, speechLangForActiveText, activeFacialIntent);
       return;
     }
 
     if (onSpeakSentence) {
-      onSpeakSentence(activeSpeechText, currentTab.code, activeFacialIntent);
+      onSpeakSentence(activeSpeechText, speechLangForActiveText, activeFacialIntent);
       return;
     }
 
-    void speakViaNeuralTTSOrBrowser(activeSpeechText, currentTab.code, activeFacialIntent, {
+    void speakViaNeuralTTSOrBrowser(activeSpeechText, speechLangForActiveText, activeFacialIntent, {
       onStart: () => setLocalIsSpeaking(true),
       onEnd: () => setLocalIsSpeaking(false),
     });
@@ -358,6 +375,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
                       stopSpeakingPlayback();
                     }
                     setSelectedLang(tab.key);
+                    onTargetLanguageChange?.(tab.code);
                   }}
                   title={`Switch to ${tab.label} (${tab.native})`}
                 >

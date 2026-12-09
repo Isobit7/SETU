@@ -40,7 +40,7 @@ logger = logging.getLogger("setu.models.facial_nmm")
 DEFAULT_FACIAL_NMM_MODEL_PATH = Path("models/weights/facial_expression_mlp.pth")
 DEFAULT_FACIAL_VISION_MODEL_PATH = Path("models/weights/facial_expression_vision.pth")
 DEFAULT_FACIAL_VIT_MODEL_ID = "mo-thecreator/vit-Facial-Expression-Recognition"
-FACIAL_VISION_IMG_SIZE = 160
+FACIAL_VISION_IMG_SIZE = 192
 FACIAL_VIT_IMG_SIZE = 224
 
 _HF_EMOTION_TO_INTENT: Dict[str, str] = {
@@ -104,9 +104,24 @@ def crop_face_from_landmarks(
     y2 = min(h_img, int(round(cy + half_side)))
     if x2 - x1 < 16 or y2 - y1 < 16:
         return None
-
     crop = frame_bgr[y1:y2, x1:x2]
+    if crop.shape[0] < 16 or crop.shape[1] < 16:
+        return None
     import cv2
+
+    # Similarity roll-alignment using eye corners (landmarks 33/133 and 362/263) on full 468+ MediaPipe meshes
+    if len(xs) >= 380:
+        lx = 0.5 * (xs[33] + xs[133]) * w_img - x1
+        ly = 0.5 * (ys[33] + ys[133]) * h_img - y1
+        rx = 0.5 * (xs[362] + xs[263]) * w_img - x1
+        ry = 0.5 * (ys[362] + ys[263]) * h_img - y1
+        dx, dy = rx - lx, ry - ly
+        if (dx * dx + dy * dy) > 16.0:
+            angle_deg = float(np.degrees(np.arctan2(dy, dx)))
+            if abs(angle_deg) > 1.5 and abs(angle_deg) < 42.0:
+                ch, cw = crop.shape[:2]
+                mat = cv2.getRotationMatrix2D((cw * 0.5, ch * 0.5), angle_deg, 1.0)
+                crop = cv2.warpAffine(crop, mat, (cw, ch), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
     interp = cv2.INTER_AREA if (crop.shape[0] > img_size or crop.shape[1] > img_size) else cv2.INTER_LINEAR
     return cv2.resize(crop, (img_size, img_size), interpolation=interp)
@@ -133,6 +148,83 @@ class FacialVisionNet(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = (x - self.rgb_mean) * self.rgb_inv_std
         return self.backbone(x)
+
+
+class FacialJointFusionNet(nn.Module):
+    """Gated multimodal fusion combining HSEmotion EfficientNet-B2 + neutral-calibrated 84-D ARKit/FACS features."""
+
+    def __init__(
+        self,
+        num_classes: int = 6,
+        dropout: float = 0.28,
+        vec_dim: int = FACIAL_FEATURE_DIM,
+        hsemotion_weights_path: Optional[Path] = None,
+    ) -> None:
+        super().__init__()
+        import timm
+
+        self.register_buffer("rgb_mean", torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1))
+        self.register_buffer("rgb_inv_std", torch.tensor([1.0 / 0.229, 1.0 / 0.224, 1.0 / 0.225]).view(1, 3, 1, 1))
+        self.register_buffer("vec_mean", torch.zeros(vec_dim, dtype=torch.float32))
+        self.register_buffer("vec_inv_std", torch.ones(vec_dim, dtype=torch.float32))
+
+        backbone = timm.create_model(
+            "tf_efficientnet_b2.ns_jft_in1k",
+            pretrained=False,
+            num_classes=8,
+            global_pool="max",
+        )
+        if hsemotion_weights_path is not None and Path(hsemotion_weights_path).exists():
+            src_m = torch.load(str(hsemotion_weights_path), map_location="cpu", weights_only=False)
+            sd = src_m.state_dict() if hasattr(src_m, "state_dict") else src_m
+            backbone.load_state_dict(sd, strict=True)
+        feat_dim = int(backbone.classifier.in_features)
+        backbone.classifier = nn.Identity()
+        self.backbone = backbone
+
+        self.vis_proj = nn.Sequential(
+            nn.Linear(feat_dim, 256),
+            nn.LayerNorm(256),
+            nn.SiLU(),
+            nn.Dropout(dropout),
+        )
+        self.geo_enc = nn.Sequential(
+            nn.Linear(vec_dim, 128),
+            nn.LayerNorm(128),
+            nn.SiLU(),
+            nn.Dropout(min(dropout, 0.22)),
+            nn.Linear(128, 128),
+            nn.LayerNorm(128),
+            nn.SiLU(),
+        )
+        self.cross_gate = nn.Sequential(
+            nn.Linear(256 + 128, 128),
+            nn.Sigmoid(),
+        )
+        self.fusion_head = nn.Sequential(
+            nn.Linear(256 + 128, 256),
+            nn.LayerNorm(256),
+            nn.SiLU(),
+            nn.Dropout(dropout),
+            nn.Linear(256, num_classes),
+        )
+
+    def set_vec_normalization(self, mean: np.ndarray, std: np.ndarray) -> None:
+        inv = 1.0 / np.maximum(np.asarray(std, dtype=np.float32), 1e-4)
+        self.vec_mean.copy_(torch.from_numpy(np.asarray(mean, dtype=np.float32)))
+        self.vec_inv_std.copy_(torch.from_numpy(inv))
+
+    def forward(self, rgb_face: torch.Tensor, vec_84d: Optional[torch.Tensor] = None) -> torch.Tensor:
+        x = (rgb_face - self.rgb_mean) * self.rgb_inv_std
+        vis_feat = self.vis_proj(self.backbone(x))
+        if vec_84d is None:
+            vec_84d = torch.zeros(rgb_face.shape[0], self.vec_mean.shape[0], dtype=rgb_face.dtype, device=rgb_face.device)
+        has_vec = (vec_84d[:, -1:] >= 0.5).to(vis_feat.dtype)
+        z_vec = ((vec_84d - self.vec_mean) * self.vec_inv_std) * has_vec
+        geo_feat = self.geo_enc(z_vec) * has_vec
+        gate = self.cross_gate(torch.cat([vis_feat, geo_feat], dim=-1))
+        fused = torch.cat([vis_feat, geo_feat * gate], dim=-1)
+        return self.fusion_head(fused)
 
 # Blendshape indices (note L/R pairs already store mean(L,R) at L and |L-R| at R)
 _IDX_BROW_DOWN = 1       # browDownLeft slot = mean(L, R)
@@ -293,7 +385,11 @@ class FacialExpressionClassifier:
         self.classes: List[str] = list(FACIAL_INTENT_CLASSES)
         self.population_neutral_mean: Optional[np.ndarray] = None
         self.model: Optional[FacialExpressionMLP] = None
-        self.vision_model: Optional[FacialVisionNet] = None
+        self.vision_model: Optional[nn.Module] = None
+        self._vision_ort_session: Optional[Any] = None
+        self._vision_ort_input_name: Optional[str] = None
+        self._vision_ort_vec_input_name: Optional[str] = None
+        self._vision_is_joint: bool = False
         self.vit_model: Optional[Any] = None
         self._vit_class_map: Dict[int, int] = {}
         self._vit_dtype = torch.float16 if self.device.type == "cuda" else torch.float32
@@ -344,7 +440,44 @@ class FacialExpressionClassifier:
             self.vit_is_loaded = False
 
     def _load_vision_model(self) -> None:
-        if self.vision_model_path is None or not self.vision_model_path.exists():
+        if self.vision_model_path is None:
+            return
+        onnx_path = self.vision_model_path.with_suffix(".onnx")
+        if onnx_path.exists():
+            try:
+                import onnxruntime as ort
+
+                sess_opts = ort.SessionOptions()
+                sess_opts.intra_op_num_threads = 2
+                sess = ort.InferenceSession(
+                    str(onnx_path),
+                    sess_options=sess_opts,
+                    providers=["CPUExecutionProvider"],
+                )
+                self._vision_ort_session = sess
+                inputs_meta = sess.get_inputs()
+                self._vision_ort_input_name = inputs_meta[0].name
+                self._vision_ort_vec_input_name = inputs_meta[1].name if len(inputs_meta) >= 2 else None
+                self._vision_is_joint = self._vision_ort_vec_input_name is not None
+                inp_shape = inputs_meta[0].shape
+                if len(inp_shape) >= 4 and isinstance(inp_shape[2], int):
+                    self.vision_img_size = int(inp_shape[2])
+                else:
+                    self.vision_img_size = FACIAL_VISION_IMG_SIZE
+                self.vision_is_loaded = True
+                logger.info(
+                    "Loaded FacialVisionONNX from %s (%d classes, img=%d, joint=%s)",
+                    onnx_path,
+                    len(self.classes),
+                    self.vision_img_size,
+                    self._vision_is_joint,
+                )
+                return
+            except Exception as exc:
+                logger.warning("Failed to load FacialVisionONNX (%s), falling back to PyTorch: %s", onnx_path, exc)
+                self._vision_ort_session = None
+
+        if not self.vision_model_path.exists():
             return
         try:
             ckpt = torch.load(str(self.vision_model_path), map_location=self.device, weights_only=False)
@@ -352,13 +485,23 @@ class FacialExpressionClassifier:
             num_classes = int(ckpt.get("num_classes", len(self.classes)))
             dropout = float(arch.get("dropout", 0.25))
             self.vision_img_size = int(arch.get("img_size", FACIAL_VISION_IMG_SIZE))
-            net = FacialVisionNet(num_classes=num_classes, pretrained=False, dropout=dropout).to(self.device)
+            if arch.get("type") == "FacialJointFusionNet":
+                net: nn.Module = FacialJointFusionNet(
+                    num_classes=num_classes,
+                    dropout=dropout,
+                    vec_dim=int(arch.get("vec_dim", FACIAL_FEATURE_DIM)),
+                ).to(self.device)
+                self._vision_is_joint = True
+            else:
+                net = FacialVisionNet(num_classes=num_classes, pretrained=False, dropout=dropout).to(self.device)
+                self._vision_is_joint = False
             net.load_state_dict(ckpt["model_state_dict"], strict=True)
             net.eval()
             self.vision_model = net
             self.vision_is_loaded = True
             logger.info(
-                "Loaded FacialVisionNet from %s (%d classes, img=%d)",
+                "Loaded %s from %s (%d classes, img=%d)",
+                arch.get("type", "FacialVisionNet"),
                 self.vision_model_path,
                 num_classes,
                 self.vision_img_size,
@@ -459,12 +602,36 @@ class FacialExpressionClassifier:
         )
 
     @torch.inference_mode()
-    def _predict_vision_probs(self, face_bgr: np.ndarray) -> Optional[np.ndarray]:
-        """Runs EfficientNet-B0 on a BGR face crop and returns class probabilities."""
-        if not self.vision_is_loaded or self.vision_model is None:
+    def _predict_vision_probs(
+        self,
+        face_bgr: np.ndarray,
+        vec_84d: Optional[np.ndarray] = None,
+    ) -> Optional[np.ndarray]:
+        """Runs vision/joint ONNX Runtime or PyTorch backbone on a BGR face crop and returns class probabilities."""
+        if not self.vision_is_loaded or (self.vision_model is None and self._vision_ort_session is None):
             return None
         if face_bgr is None or getattr(face_bgr, "size", 0) == 0 or face_bgr.ndim != 3 or face_bgr.shape[2] < 3:
             return None
+        vec_arr = (
+            np.asarray(vec_84d, dtype=np.float32).reshape(1, FACIAL_FEATURE_DIM)
+            if (vec_84d is not None and len(np.asarray(vec_84d).reshape(-1)) == FACIAL_FEATURE_DIM)
+            else np.zeros((1, FACIAL_FEATURE_DIM), dtype=np.float32)
+        )
+        if self.vision_model is None and self._vision_ort_session is not None:
+            import cv2
+
+            crop = face_bgr[:, :, :3]
+            if crop.shape[0] != self.vision_img_size or crop.shape[1] != self.vision_img_size:
+                interp = cv2.INTER_AREA if (crop.shape[0] > self.vision_img_size or crop.shape[1] > self.vision_img_size) else cv2.INTER_LINEAR
+                crop = cv2.resize(crop, (self.vision_img_size, self.vision_img_size), interpolation=interp)
+            rgb = np.ascontiguousarray(crop[:, :, ::-1]).astype(np.float32) * (1.0 / 255.0)
+            arr = np.ascontiguousarray(np.transpose(rgb, (2, 0, 1))[None, ...], dtype=np.float32)
+            feeds = {self._vision_ort_input_name: arr}
+            if self._vision_ort_vec_input_name is not None:
+                feeds[self._vision_ort_vec_input_name] = np.ascontiguousarray(vec_arr, dtype=np.float32)
+            logits = self._vision_ort_session.run(None, feeds)[0][0]
+            e = np.exp(logits - np.max(logits))
+            return (e / np.sum(e)).astype(np.float32)
         rgb = np.ascontiguousarray(face_bgr[:, :, :3][:, :, ::-1]).astype(np.float32) * (1.0 / 255.0)
         tensor = torch.from_numpy(rgb).permute(2, 0, 1).unsqueeze(0).to(self.device)
         if tensor.shape[2] != self.vision_img_size or tensor.shape[3] != self.vision_img_size:
@@ -474,7 +641,11 @@ class FacialExpressionClassifier:
                 mode="bilinear",
                 align_corners=False,
             )
-        logits = self.vision_model(tensor).squeeze(0)
+        if isinstance(self.vision_model, FacialJointFusionNet):
+            vec_t = torch.from_numpy(vec_arr).to(self.device)
+            logits = self.vision_model(tensor, vec_t).squeeze(0)
+        else:
+            logits = self.vision_model(tensor).squeeze(0)
         return torch.softmax(logits, dim=-1).cpu().numpy()
 
     @torch.inference_mode()
@@ -507,6 +678,7 @@ class FacialExpressionClassifier:
         vec_84d: Optional[np.ndarray],
         face_bgr: Optional[np.ndarray] = None,
         baseline_84d: Optional[np.ndarray] = None,
+        allow_vit: bool = True,
     ) -> FacialExpressionPrediction:
         """Fuses pretrained ViT + EfficientNet-B0 face crop probabilities with 84-D ResMLP when available."""
         has_vec = False
@@ -518,8 +690,8 @@ class FacialExpressionClassifier:
                 has_vec = float(v[FACIAL_FEATURE_DIM - 1]) >= 0.5 or float(np.max(v[:BLENDSHAPE_DIM])) > 1e-4
 
         vec_pred = self.predict_vector(vec_84d, baseline_84d=baseline_84d) if has_vec and vec_84d is not None else None
-        eff_probs = self._predict_vision_probs(face_bgr) if face_bgr is not None else None
-        vit_probs = self._predict_vit_probs(face_bgr) if face_bgr is not None else None
+        eff_probs = self._predict_vision_probs(face_bgr, vec_84d=v) if face_bgr is not None else None
+        vit_probs = self._predict_vit_probs(face_bgr) if (face_bgr is not None and allow_vit) else None
 
         if eff_probs is not None and vit_probs is not None:
             vis_probs = self.vit_weight * vit_probs + (1.0 - self.vit_weight) * eff_probs
@@ -543,7 +715,10 @@ class FacialExpressionClassifier:
 
         if vec_pred is not None:
             vec_probs = np.asarray([vec_pred.probabilities.get(c, 0.0) for c in self.classes], dtype=np.float32)
-            eff_vis_weight = 0.78 if (baseline_84d is not None and self.vision_weight >= 0.86) else self.vision_weight
+            if self._vision_is_joint:
+                eff_vis_weight = 0.94
+            else:
+                eff_vis_weight = 0.78 if (baseline_84d is not None and self.vision_weight >= 0.86) else self.vision_weight
             fused = eff_vis_weight * vis_probs + (1.0 - eff_vis_weight) * vec_probs
         else:
             fused = vis_probs
@@ -739,6 +914,22 @@ class FacialMeaningTracker:
         self.baseline_84d = arr
         return True
 
+    @staticmethod
+    def _call_multimodal(
+        classifier: FacialExpressionClassifier,
+        vec_arg: Optional[np.ndarray],
+        face_bgr: Optional[np.ndarray],
+        baseline_84d: Optional[np.ndarray],
+        allow_vit: bool,
+    ) -> FacialExpressionPrediction:
+        if not allow_vit:
+            return classifier.predict_multimodal(
+                vec_arg, face_bgr=face_bgr, baseline_84d=baseline_84d, allow_vit=False
+            )
+        return classifier.predict_multimodal(
+            vec_arg, face_bgr=face_bgr, baseline_84d=baseline_84d
+        )
+
     def update(
         self,
         classifier: FacialExpressionClassifier,
@@ -746,6 +937,7 @@ class FacialMeaningTracker:
         *,
         hands_active: bool,
         face_bgr: Optional[np.ndarray] = None,
+        allow_vit: bool = True,
     ) -> Tuple[str, float, Dict[str, float], str]:
         """Updates tracker and returns (effective_intent, confidence, probs, explanation)."""
         forced = self._check_mode_override()
@@ -759,10 +951,12 @@ class FacialMeaningTracker:
             if has_vec_signal or has_vision:
                 if has_vec_signal and arr is not None:
                     self._recent_vecs.append(arr)
-                pred = classifier.predict_multimodal(
+                pred = self._call_multimodal(
+                    classifier,
                     arr if has_vec_signal else None,
-                    face_bgr=face_bgr,
-                    baseline_84d=self.baseline_84d,
+                    face_bgr,
+                    self.baseline_84d,
+                    allow_vit,
                 )
                 self._last_prediction = pred
 
@@ -819,6 +1013,7 @@ class FacialMeaningTracker:
         vec_84d: Optional[np.ndarray],
         *,
         face_bgr: Optional[np.ndarray] = None,
+        allow_vit: bool = True,
     ) -> Tuple[str, float, str]:
         """Passively smooths live face expression for UI preview without mutating sentence grammar lock."""
         forced = self._check_mode_override()
@@ -832,10 +1027,12 @@ class FacialMeaningTracker:
 
         if has_vec_signal and arr is not None:
             self._recent_vecs.append(arr)
-        pred = classifier.predict_multimodal(
+        pred = self._call_multimodal(
+            classifier,
             arr if has_vec_signal else None,
-            face_bgr=face_bgr,
-            baseline_84d=self.baseline_84d,
+            face_bgr,
+            self.baseline_84d,
+            allow_vit,
         )
         prob_vec = np.asarray([pred.probabilities.get(c, 0.0) for c in FACIAL_INTENT_CLASSES], dtype=np.float32)
         alpha = 0.45

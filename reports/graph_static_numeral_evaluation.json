@@ -1,33 +1,33 @@
 {
   "val_unrotated": {
     "count": 5905,
-    "accuracy": 0.9041,
-    "letter_acc": 0.8996,
-    "digit_acc": 0.9273,
-    "letter_to_digit": 57,
-    "digit_to_letter": 29
+    "accuracy": 0.9118,
+    "letter_acc": 0.9089,
+    "digit_acc": 0.9263,
+    "letter_to_digit": 44,
+    "digit_to_letter": 36
   },
   "test_splits": {
     "static_unrotated": {
       "count": 3545,
-      "accuracy": 0.8889,
-      "letter_acc": 0.8923,
-      "digit_acc": 0.8801,
-      "letter_to_digit": 76,
-      "digit_to_letter": 81
+      "accuracy": 0.8883,
+      "letter_acc": 0.886,
+      "digit_acc": 0.8941,
+      "letter_to_digit": 61,
+      "digit_to_letter": 76
     },
     "realsign_unrotated": {
       "count": 4808,
-      "accuracy": 0.9478,
-      "letter_acc": 0.9478,
+      "accuracy": 0.9443,
+      "letter_acc": 0.9443,
       "digit_acc": 0.0,
-      "letter_to_digit": 2,
+      "letter_to_digit": 1,
       "digit_to_letter": 0
     },
     "setu_custom_v3": {
       "count": 70,
-      "accuracy": 0.6,
-      "letter_acc": 0.6,
+      "accuracy": 0.6143,
+      "letter_acc": 0.6143,
       "digit_acc": 0.0,
       "letter_to_digit": 0,
       "digit_to_letter": 0
@@ -42,8 +42,8 @@
     },
     "legacy_hf_isl": {
       "count": 499,
-      "accuracy": 0.9499,
-      "letter_acc": 0.9499,
+      "accuracy": 0.9539,
+      "letter_acc": 0.9539,
       "digit_acc": 0.0,
       "letter_to_digit": 0,
       "digit_to_letter": 0
@@ -51,10 +51,10 @@
   },
   "combined_unrotated_test": {
     "count": 8423,
-    "accuracy": 0.9201,
-    "letter_acc": 0.9255,
-    "digit_acc": 0.8801,
-    "letter_to_digit": 78,
-    "digit_to_letter": 81
+    "accuracy": 0.918,
+    "letter_acc": 0.9212,
+    "digit_acc": 0.8941,
+    "letter_to_digit": 62,
+    "digit_to_letter": 76
   }
 }

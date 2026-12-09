@@ -119,9 +119,15 @@ class IndicTransformer:
         base = self._translate_base(tokens, lang=lang)
         return self._apply_indic_facial_intent(base, lang=lang, facial_intent=facial_intent, tokens=tokens)
 
+    _TOKEN_ALIASES = {
+        "TOMMOROW": "TOMORROW",
+        "UMBERLLA": "UMBRELLA",
+    }
+
     def _lookup_token(self, token: str, norm_lang: str) -> Optional[str]:
-        tok_norm = self._collapse_char_runs(token) if len(token) > 1 else token
-        for candidate in (tok_norm, token):
+        tok_space = self._TOKEN_ALIASES.get(token.replace("_", " "), token.replace("_", " "))
+        tok_norm = self._collapse_char_runs(tok_space) if len(tok_space) > 1 else tok_space
+        for candidate in (tok_space, tok_norm, token):
             if candidate in INDIC_LEXICON and norm_lang in INDIC_LEXICON[candidate]:
                 return INDIC_LEXICON[candidate][norm_lang]
             if candidate in CANONICAL_INDIC_IDIOMS and norm_lang in CANONICAL_INDIC_IDIOMS[candidate]:
@@ -132,7 +138,11 @@ class IndicTransformer:
         if not tokens:
             return ""
 
-        clean_tokens = [str(t).strip().upper().replace("_", " ") for t in tokens if str(t).strip()]
+        clean_tokens = [
+            self._TOKEN_ALIASES.get(str(t).strip().upper().replace("_", " "), str(t).strip().upper().replace("_", " "))
+            for t in tokens
+            if str(t).strip()
+        ]
         if not clean_tokens:
             return ""
 

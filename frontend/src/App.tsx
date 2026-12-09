@@ -178,8 +178,6 @@ export const App: React.FC = () => {
     setHeadThresholdPreset,
     activeDomain,
     setDomain,
-    objectDetectionEnabled,
-    setObjectDetection,
     calibratedRestY,
     setCalibration,
     facialMeaningMode,
@@ -464,8 +462,6 @@ export const App: React.FC = () => {
                 onOpenPractice={() => setActiveTab(activeTab === 'practice' ? 'translator' : 'practice')}
                 onOpenConversation={() => setActiveTab(activeTab === 'conversation' ? 'translator' : 'conversation')}
                 activeTab={activeTab}
-                objectDetectionEnabled={objectDetectionEnabled}
-                onToggleObjectDetection={() => setObjectDetection(!objectDetectionEnabled)}
                 edgeOfflineMode={edgeOfflineMode}
                 onToggleEdgeOfflineMode={() => setEdgeOffline(!edgeOfflineMode)}
               />
@@ -499,6 +495,8 @@ export const App: React.FC = () => {
                   facialMeaningMode={facialMeaningMode}
                   onSetFacialMeaningMode={setFacialMeaningMode}
                   onOverrideFacialIntent={overrideFacialIntent}
+                  targetLanguage={targetLanguage}
+                  onTargetLanguageChange={setTargetLanguage}
                   onActiveSpeechStateChange={handleActiveSpeechStateChange}
                 />
               )}
@@ -546,8 +544,6 @@ export const App: React.FC = () => {
         }}
         facialMeaningMode={facialMeaningMode}
         onSetFacialMeaningMode={setFacialMeaningMode}
-        objectDetectionEnabled={objectDetectionEnabled}
-        onToggleObjectDetection={() => setObjectDetection(!objectDetectionEnabled)}
         edgeOfflineMode={edgeOfflineMode}
         onToggleEdgeOfflineMode={() => setEdgeOffline(!edgeOfflineMode)}
         feedbackConsent={feedbackConsent}

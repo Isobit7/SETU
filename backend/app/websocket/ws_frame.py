@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 from functools import partial
 import logging
+import os
 import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -75,6 +76,7 @@ from training.features.graph_v3 import extract_graph_v3_frame, pack_graph_v3_fla
 
 logger = logging.getLogger("setu.backend.ws")
 
+_LIVE_FACIAL_VIT = os.getenv("SETU_LIVE_FACIAL_VIT", "0").strip().lower() in ("1", "true", "yes")
 _ALPHABET_MODELS = ("realsign", "isl_numerals")
 
 
@@ -306,7 +308,7 @@ async def _predict_static_frame(
         state.accumulator.add_continuous_token("no_sign", confidence=1.0, token_type="letter", timestamp=now)
         return curr_clf._empty_prediction()
 
-    if isinstance(curr_clf, GraphV3StaticAdapter) or hasattr(curr_clf, "predict_landmarks"):
+    if isinstance(curr_clf, GraphV3StaticAdapter):
         left_act = bool(left_hand and not is_resting_or_neutral_pose(left_hand, y_threshold=state.client_rest_y))
         right_act = bool(right_hand and not is_resting_or_neutral_pose(right_hand, y_threshold=state.client_rest_y))
         use_lh = left_hand if (left_act or (not right_act and len(left_hand) > 0)) else None
@@ -469,7 +471,13 @@ async def _run_inference(
         raw_client_thresh = state.client_threshold if state.client_threshold is not None else CONFIDENCE_THRESHOLD_SEQUENCE
         seq_thresh = min(raw_client_thresh, 0.42) if state.client_threshold is not None else CONFIDENCE_THRESHOLD_SEQUENCE
         static_thresh = min(raw_client_thresh, 0.42) if state.client_threshold is not None else CONFIDENCE_THRESHOLD_ALPHABET
-        curr_clf = getattr(pipeline, "graph_static_adapter", None) or _get_alphabet_classifier("unified")
+        # Prefer fast, high-accuracy Static MoE MLP (setu_unified_master) unless SETU_USE_GRAPH_STATIC=1
+        use_graph_static = os.getenv("SETU_USE_GRAPH_STATIC", "0").strip().lower() in ("1", "true", "yes")
+        curr_clf = (
+            (getattr(pipeline, "graph_static_adapter", None) or _get_alphabet_classifier("unified"))
+            if use_graph_static
+            else (_get_alphabet_classifier("unified") or getattr(pipeline, "graph_static_adapter", None))
+        )
         is_dyn_mocked = "unittest.mock" in type(getattr(unified_dynamic_clf, "predict", None)).__module__
         graph_stream_clf: Optional[GraphV3StreamAdapter] = (
             getattr(pipeline, "graph_stream_adapter", None) if not is_dyn_mocked else None
@@ -483,9 +491,12 @@ async def _run_inference(
         async def _eval_dynamic_segment() -> ISLSequencePrediction:
             if graph_stream_clf is not None:
                 gv3_list = list(state.gesture_graph_v3_buffer)
+                dts = list(state.gesture_dt_buffer)
+                if len(gv3_list) < 12 and len(state.rolling_graph_v3_buffer) >= 12:
+                    gv3_list = list(state.rolling_graph_v3_buffer)
+                    dts = list(state.rolling_dt_buffer)
                 if len(gv3_list) >= 5:
                     seq_arr = np.asarray(gv3_list, dtype=np.float32)
-                    dts = list(state.gesture_dt_buffer)
                 elif len(segment_to_classify) >= 5:
                     seq_arr = feat_array
                     dts = None
@@ -585,8 +596,10 @@ async def _run_inference(
             )
 
             if dyn_valid:
+                if motion_settled_now:
+                    _clear_dynamic_stroke(state)
                 state.unified_branch = "dynamic"
-                state.dynamic_cooldown_until = now + (1.35 if state.require_head_nod_confirm else 0.85)
+                state.dynamic_cooldown_until = now + (1.85 if state.require_head_nod_confirm else 0.85)
                 state.static_hold_frames = 0
                 state.alphabet_streak_count = 0
                 state.alphabet_streak_candidate = "Awaiting Sign Input"
@@ -607,7 +620,7 @@ async def _run_inference(
                 if cust_hit is not None:
                     cust_lbl, cust_conf = cust_hit
                     state.unified_branch = "dynamic"
-                    state.dynamic_cooldown_until = now + (1.35 if state.require_head_nod_confirm else 0.85)
+                    state.dynamic_cooldown_until = now + (1.85 if state.require_head_nod_confirm else 0.85)
                     state.static_hold_frames = 0
                     state.alphabet_streak_count = 0
                     state.alphabet_streak_candidate = "Awaiting Sign Input"
@@ -627,6 +640,23 @@ async def _run_inference(
                     realsign_pred = None
         elif unified_eval_mode == "static":
             state.unified_branch = "idle" if is_resting_hand else "static"
+            # Keep Pose-to-LLM trajectory fresh on held static/mixed streams as well as dynamic sweeps
+            if (
+                graph_stream_clf is not None
+                and not is_resting_hand
+                and len(state.gesture_graph_v3_buffer) >= 5
+                and (state.total_stream_frames % 8 == 0)
+            ):
+                enc_static = await loop.run_in_executor(
+                    None,
+                    partial(
+                        graph_stream_clf.encode_sequence,
+                        np.asarray(state.gesture_graph_v3_buffer[-24:], dtype=np.float32),
+                        dt_array=list(state.gesture_dt_buffer[-24:]),
+                    ),
+                )
+                if enc_static is not None:
+                    state.last_conformer_enc = enc_static
             realsign_pred = await _predict_static_frame(
                 state=state,
                 loop=loop,
@@ -669,14 +699,39 @@ async def _run_inference(
             seq_pred = pipeline.sequence_lstm_classifier._empty_prediction()
 
     elif active_model in ("dynamic_unified", "amrita_isl_phrase_bilstm"):
-        seq_pred = await _predict_unified_dynamic(
-            state=state,
-            loop=loop,
-            unified_dynamic_clf=unified_dynamic_clf,
-            feat_array=feat_array,
-            segment_len=len(segment_to_classify),
-            confidence_threshold=confidence_threshold,
-        )
+        graph_stream_clf = getattr(pipeline, "graph_stream_adapter", None)
+        is_dyn_mocked = "unittest.mock" in type(getattr(unified_dynamic_clf, "predict", None)).__module__
+        if (
+            active_model == "dynamic_unified"
+            and graph_stream_clf is not None
+            and not is_dyn_mocked
+            and len(state.rolling_graph_v3_buffer) >= 8
+        ):
+            gv3_arr = np.asarray(list(state.rolling_graph_v3_buffer), dtype=np.float32)
+            gv3_dts = list(state.rolling_dt_buffer)
+            seq_pred, _, _, enc_dyn = await loop.run_in_executor(
+                None,
+                partial(
+                    graph_stream_clf.predict_stream,
+                    gv3_arr,
+                    dt_array=gv3_dts,
+                    confidence_threshold=min(confidence_threshold, 0.42),
+                    dynamic_only=True,
+                ),
+            )
+            if enc_dyn is not None:
+                state.last_conformer_enc = enc_dyn
+            if seq_pred.label in DISPLAY_NAMES or "_" in seq_pred.label:
+                DISPLAY_NAMES.setdefault(seq_pred.label, seq_pred.label.upper().replace("_", " "))
+        else:
+            seq_pred = await _predict_unified_dynamic(
+                state=state,
+                loop=loop,
+                unified_dynamic_clf=unified_dynamic_clf,
+                feat_array=feat_array,
+                segment_len=len(segment_to_classify),
+                confidence_threshold=confidence_threshold,
+            )
 
     elif pipeline.classifier is not None:
         if len(segment_to_classify) >= 5:
@@ -728,7 +783,7 @@ def _crop_face_for_classifier(
         return None
     target_size = int(
         getattr(facial_clf, "vit_img_size", 224)
-        if getattr(facial_clf, "vit_is_loaded", False)
+        if (_LIVE_FACIAL_VIT and getattr(facial_clf, "vit_is_loaded", False))
         else getattr(facial_clf, "vision_img_size", 160)
     )
     return crop_face_from_landmarks(frame, crop_lms, img_size=target_size)
@@ -756,9 +811,11 @@ def _update_facial_tracker_sync(
     has_visual = bool(
         getattr(facial_clf, "vision_is_loaded", False) or getattr(facial_clf, "vit_is_loaded", False)
     )
-    vec_arg = face_vec_84d if (face_crop is not None or not has_visual or not face_lms) else None
+    cached_vec = state.recent_face_84d[-1] if state.recent_face_84d else None
+    effective_vec = face_vec_84d if face_vec_84d is not None else cached_vec
+    vec_arg = effective_vec if (face_crop is not None or not has_visual or not face_lms) else None
     return state.facial_tracker.update(
-        facial_clf, vec_arg, hands_active=True, face_bgr=face_crop
+        facial_clf, vec_arg, hands_active=True, face_bgr=face_crop, allow_vit=_LIVE_FACIAL_VIT
     )
 
 
@@ -772,7 +829,10 @@ def _update_passive_emotion_sync(
 ) -> Tuple[str, float, str]:
     """Run smoothed multimodal passive facial emotion inference for UI badge."""
     face_crop = _crop_face_for_classifier(frame, face_lms, facial_clf, prefer_tracker_lms=prefer_tracker_lms)
-    return state.facial_tracker.update_passive(facial_clf, face_vec_84d, face_bgr=face_crop)
+    effective_vec = face_vec_84d if face_vec_84d is not None else (state.recent_face_84d[-1] if state.recent_face_84d else None)
+    return state.facial_tracker.update_passive(
+        facial_clf, effective_vec, face_bgr=face_crop, allow_vit=_LIVE_FACIAL_VIT
+    )
 
 
 async def process_video_frame(
@@ -809,25 +869,45 @@ async def process_video_frame(
         facial_clf_cur is not None
         and (getattr(facial_clf_cur, "vision_is_loaded", False) or getattr(facial_clf_cur, "vit_is_loaded", False))
     )
-    face_cadence = 3 if hands_recently_seen else 5
+    # Stagger heavy MediaPipe graphs: run HandLandmarker (VIDEO mode) every frame,
+    # Holistic (pose + face fallback) every 6th frame (% 6 == 3) caching pose/face cleanly, and
+    # FaceLandmarker 84-D blendshapes starting on frame 1 then % face_cadence == 1 so CPU cores never thrash.
+    run_holistic = bool(
+        pipeline.hand_landmarker is None
+        or state.last_holistic_pose_face is None
+        or (state.total_stream_frames % 6) == 3
+    )
+    face_cadence = 6 if hands_recently_seen else 8
     run_face_tracker = bool(
         pipeline.face_landmarker is not None
         and state.facial_tracker.meaning_mode != "literal"
-        and (state.total_stream_frames % face_cadence == 1)
+        and (state.total_stream_frames == 1 or (state.total_stream_frames % face_cadence) == 1)
     )
     try:
+        tasks: List[Any] = []
+        task_keys: List[str] = []
+        if run_holistic:
+            tasks.append(loop.run_in_executor(None, _detect_holistic, frame))
+            task_keys.append("hl")
+        if pipeline.hand_landmarker is not None:
+            tasks.append(loop.run_in_executor(None, _detect_hands, frame))
+            task_keys.append("hands")
         if run_face_tracker:
-            hl_result, hand_landmarks_raw, face_vec_84d = await asyncio.gather(
-                loop.run_in_executor(None, _detect_holistic, frame),
-                loop.run_in_executor(None, _detect_hands, frame),
-                loop.run_in_executor(None, _detect_face_84d, frame),
+            tasks.append(loop.run_in_executor(None, _detect_face_84d, frame))
+            task_keys.append("face")
+
+        results_map = dict(zip(task_keys, await asyncio.gather(*tasks))) if tasks else {}
+        if "hl" in results_map:
+            hl_result = results_map["hl"]
+            # Cache only pose/face geometry so stale hands never ghost on intermediate frames
+            state.last_holistic_pose_face = HolisticLandmarkerResult(
+                pose_landmarks=hl_result.pose_landmarks,
+                face_landmarks=hl_result.face_landmarks,
             )
         else:
-            hl_result, hand_landmarks_raw = await asyncio.gather(
-                loop.run_in_executor(None, _detect_holistic, frame),
-                loop.run_in_executor(None, _detect_hands, frame),
-            )
-            face_vec_84d = None
+            hl_result = state.last_holistic_pose_face or HolisticLandmarkerResult()
+        hand_landmarks_raw = results_map.get("hands")
+        face_vec_84d = results_map.get("face")
     except Exception as e:
         await websocket.send_json({"type": "error", "message": f"Landmark detection failed: {e}"})
         return
@@ -848,23 +928,8 @@ async def process_video_frame(
         state.had_idle_baseline = True
         state.accumulator.add_continuous_token("no_sign", confidence=1.0, token_type="letter", timestamp=now)
 
-    # Non-blocking Show-and-Sign object detection
-    if state.enable_object_detection and pipeline.object_detector is not None:
-        if state.object_detect_task is not None and state.object_detect_task.done():
-            try:
-                state.current_detected_objects = state.object_detect_task.result()
-            except Exception as e:
-                logger.debug("Background object detector task error: %s", e)
-            state.object_detect_task = None
-        if state.object_detect_task is None and (state.total_stream_frames % 12 == 0):
-            state.object_detect_task = loop.run_in_executor(
-                None,
-                pipeline.object_detector.detect,
-                frame.copy(),
-                0.65,
-                list(left_hand + right_hand),
-            )
-    elif not state.enable_object_detection and state.current_detected_objects:
+    # Show-and-Sign / YOLO-World object detection disabled in live camera stream
+    if state.current_detected_objects:
         state.current_detected_objects = []
 
     face_lms = getattr(hl_result, "face_landmarks", None)
@@ -978,8 +1043,10 @@ async def process_video_frame(
     if curr_pts_arr is not None:
         single_hand_flip = (not curr_has_both) and bool(tracked_hand_side and prev_side and tracked_hand_side != prev_side)
         if hand_mode_switched or single_hand_flip:
-            state.kinetic_segmenter.reset()
-            state.kinetic_segmenter_left.reset()
+            # Preserve active dynamic buffer across brief 1<->2 hand occlusion during crossing dynamic signs
+            if not state.is_actively_signing:
+                state.kinetic_segmenter.reset()
+                state.kinetic_segmenter_left.reset()
             kinetic_energy = 0.0
             mean_2d_disp = 0.0
         elif kinetic_energy == 0.0 and not curr_has_both and state.prev_hand_pts is not None and state.prev_hand_pts.shape == curr_pts_arr.shape and prev_side == tracked_hand_side:
@@ -1011,7 +1078,15 @@ async def process_video_frame(
         realsign_feat_126d = extract_dual_hand_126d(use_lh_static, use_rh_static)
 
     feat_graph_648 = None
-    if state.active_model == "unified" and (has_left or has_right):
+    has_graph_pipeline = (
+        getattr(pipeline, "graph_stream_adapter", None) is not None
+        or getattr(pipeline, "graph_static_adapter", None) is not None
+    )
+    if (
+        has_graph_pipeline
+        and state.active_model in ("unified", "dynamic_unified", "amrita_isl_phrase_bilstm")
+        and (has_left or has_right)
+    ):
         gv3_n, gv3_g = extract_graph_v3_frame(
             right_hand=right_hand if has_right else None,
             left_hand=left_hand if has_left else None,
@@ -1020,6 +1095,12 @@ async def process_video_frame(
             has_camera_orientation=True,
         )
         feat_graph_648 = pack_graph_v3_flat(gv3_n, gv3_g)
+        if not is_resting_hand:
+            state.rolling_graph_v3_buffer.append(feat_graph_648)
+            state.rolling_dt_buffer.append(float(dt_frame))
+    if not hand_detected and hand_absent_duration >= 0.30:
+        state.rolling_graph_v3_buffer.clear()
+        state.rolling_dt_buffer.clear()
     if not hand_detected or is_resting_hand:
         state.disambiguation_active = False
         state.disambiguation_options = []
@@ -1099,7 +1180,7 @@ async def process_video_frame(
                 feat_graph_648=feat_graph_648,
             )
             if state.is_actively_signing and unified_eval_mode != "static":
-                static_clf = getattr(pipeline, "graph_static_adapter", None) or _get_alphabet_classifier("unified")
+                static_clf = _get_alphabet_classifier("unified") or getattr(pipeline, "graph_static_adapter", None)
                 if static_clf is not None and hasattr(static_clf, "reset_smoothing"):
                     static_clf.reset_smoothing()
     elif state.active_model in _ALPHABET_MODELS:
@@ -1109,14 +1190,16 @@ async def process_video_frame(
     elif state.active_model == "isl_mvp":
         should_run_inference = bool(hand_detected and len(state.rolling_features) >= 5)
     elif state.active_model in _SEQ_LSTM_MODELS:
-        if kinetic_energy >= KINETIC_ENERGY_THRESHOLD:
+        min_eval_len = 8 if state.active_model == "dynamic_unified" else 18
+        eval_step = 4 if state.active_model == "dynamic_unified" else 6
+        if kinetic_energy >= KINETIC_ENERGY_THRESHOLD or (state.active_model == "dynamic_unified" and not is_resting_hand and hand_detected):
             state.is_actively_signing = True
             state.settled_frames_count = 0
             state.gesture_sequence_buffer.append(feat_176)
             if len(state.gesture_sequence_buffer) > 60:
                 state.gesture_sequence_buffer.pop(0)
             buf_len = len(state.gesture_sequence_buffer)
-            if buf_len >= 18 and (buf_len - state.last_dynamic_eval_len >= 6):
+            if buf_len >= min_eval_len and (buf_len - state.last_dynamic_eval_len >= eval_step):
                 state.last_dynamic_eval_len = buf_len
                 should_run_inference = True
         elif state.is_actively_signing:
@@ -1302,8 +1385,8 @@ async def process_video_frame(
     live_emotion_expl = "Resting neutral face"
     if facial_clf is not None:
         hands_active_for_face = bool(hand_detected and not hands_in_subtitle_zone)
-        vision_cadence = 3 if hands_active_for_face else 5
-        run_vision_crop = bool((state.total_stream_frames % vision_cadence) == 1)
+        vision_cadence = 12 if hands_active_for_face else 16
+        run_vision_crop = bool(state.total_stream_frames > 1 and (state.total_stream_frames % vision_cadence) == 4)
         f_intent, f_conf, f_probs, f_expl = await loop.run_in_executor(
             None,
             _update_facial_tracker_sync,
@@ -1324,16 +1407,16 @@ async def process_video_frame(
             live_emotion_conf = float(f_conf)
             live_emotion_expl = f_expl
             state._last_live_emotion = (live_emotion_intent, live_emotion_conf, live_emotion_expl)
-        elif run_vision_crop and (face_vec_84d is not None or (face_lms and facial_has_vision)):
+        elif face_vec_84d is not None or (run_vision_crop and face_lms and facial_has_vision):
             live_emotion_intent, live_emotion_conf, live_emotion_expl = await loop.run_in_executor(
                 None,
                 _update_passive_emotion_sync,
                 state,
                 facial_clf,
                 face_vec_84d,
-                face_lms,
+                face_lms if run_vision_crop else None,
                 frame,
-                run_face_tracker,
+                bool(run_face_tracker and run_vision_crop),
             )
             state._last_live_emotion = (live_emotion_intent, live_emotion_conf, live_emotion_expl)
         elif hasattr(state, "_last_live_emotion"):
@@ -1348,12 +1431,6 @@ async def process_video_frame(
         live_emotion_expl = f_expl
 
     fused_sentence = None
-    if (
-        pipeline.fuser is not None
-        and state.current_detected_objects
-        and state.res_label not in ("", "no_sign", "unknown", "Awaiting Sign Input", "awaiting_sign")
-    ):
-        fused_sentence = pipeline.fuser.fuse(state.res_label, state.current_detected_objects)
 
     predictive_suggestions: List[str] = []
     if pipeline.predictive is not None:

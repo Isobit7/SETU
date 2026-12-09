@@ -18,7 +18,11 @@ import torch.nn.functional as F
 from models.adapters.realsign import RealSignPrediction
 from models.adapters.sequence_lstm import ISLSequencePrediction
 from models.adapters.unified_static_moe import CROSS_DOMAIN_AMBIGUITY_PAIRS
-from models.ctc_beam_decoder import ctc_prefix_beam_search
+from models.ctc_beam_decoder import (
+    DEFAULT_CTC_TOKEN_ALIASES,
+    ctc_prefix_beam_search,
+    fold_alias_log_probs,
+)
 from models.graph_static_numeral import CLASSES_36, GraphStaticNumeralDiscriminator
 from models.unified_conformer_ctc import UnifiedSlowFastConformerCTC
 from training.features.graph_v3 import (
@@ -107,7 +111,8 @@ class GraphV3StaticAdapter:
         bx = torch.from_numpy(flat).to(self.device)
         z36, dom_logits, val_logit, _ = self.model.forward_all(bx)
         validity = float(torch.sigmoid(val_logit[0]).item())
-        if validity < 0.18:
+        raw_max_p = float(F.softmax(z36[0].float(), dim=-1).max().item())
+        if validity < 0.04 or (validity < 0.18 and raw_max_p < 0.45):
             return self._empty_prediction()
 
         logits = z36[0].float().clone()
@@ -251,6 +256,55 @@ def export_graph_v3_onnx(
     return out_path
 
 
+def export_conformer_ctc_onnx(
+    weights_path: Path | str = DEFAULT_CONFORMER_CTC_PATH,
+    onnx_out: Path | str = Path("models/weights/setu_unified_conformer_ctc.onnx"),
+    frontend_out: Optional[Path | str] = Path("frontend/public/models/setu_unified_conformer_ctc.onnx"),
+    opset: int = 14,
+    window_len: int = 24,
+) -> Path:
+    """Export fixed-window Causal SlowFast Conformer-CTC `(1, 24, 648)` to opset-14 ONNX + vocab JSON."""
+    import json
+    import shutil
+    import onnx
+
+    adapter = GraphV3StreamAdapter(weights_path=weights_path, device="cpu")
+
+    class _ConformerOnnxWrapper(torch.nn.Module):
+        def __init__(self, core: UnifiedSlowFastConformerCTC) -> None:
+            super().__init__()
+            self.core = core
+
+        def forward(self, x_flat: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+            return self.core(x_flat, lengths=None)
+
+    wrapper = _ConformerOnnxWrapper(adapter.model.cpu().eval()).eval()
+    out_path = Path(onnx_out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    dummy = torch.zeros((1, int(window_len), GRAPH_V3_FLAT_DIM), dtype=torch.float32)
+    torch.onnx.export(
+        wrapper,
+        dummy,
+        str(out_path),
+        export_params=True,
+        opset_version=opset,
+        do_constant_folding=True,
+        input_names=["x_flat"],
+        output_names=["ctc_logits", "state_logits"],
+        dynamo=False,
+    )
+    onnx.checker.check_model(onnx.load(str(out_path)))
+    vocab_meta = {"vocab": list(adapter.vocab), "window_len": int(window_len)}
+    meta_path = out_path.with_suffix(".vocab.json")
+    meta_path.write_text(json.dumps(vocab_meta), encoding="utf-8")
+    if frontend_out is not None:
+        fe_path = Path(frontend_out)
+        fe_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(out_path, fe_path)
+        shutil.copy2(meta_path, fe_path.with_suffix(".vocab.json"))
+    return out_path
+
+
 class GraphV3StreamAdapter:
     """
     Causal SlowFast Conformer-CTC runtime adapter over continuous Graph v3 streams.
@@ -278,7 +332,7 @@ class GraphV3StreamAdapter:
         self.dynamic_indices: List[int] = [
             idx
             for idx, tok in enumerate(self.vocab)
-            if idx > 0 and tok != "no_sign" and len(tok) > 1
+            if idx > 0 and tok != "no_sign" and len(tok) > 1 and tok not in DEFAULT_CTC_TOKEN_ALIASES
         ]
         self.no_sign_idx: int = self.token_to_id.get("no_sign", -1)
         logger.info(
@@ -347,9 +401,20 @@ class GraphV3StreamAdapter:
         ctc_logits = self.model.ctc_head(enc)
         state_logits = self.model.state_head(enc)
 
-        lp_seq = ctc_logits[0].float().log_softmax(dim=-1).cpu().numpy()
+        lp_seq = fold_alias_log_probs(
+            ctc_logits[0].float().log_softmax(dim=-1).cpu().numpy(),
+            self.vocab,
+            aliases=DEFAULT_CTC_TOKEN_ALIASES,
+        ).astype(np.float32)
         state_probs = F.softmax(state_logits[0].float(), dim=-1).cpu().numpy()
-        decoded_tokens, _ = ctc_prefix_beam_search(lp_seq, self.vocab, beam_width=beam_width, blank_id=0)
+        decoded_tokens, _ = ctc_prefix_beam_search(
+            lp_seq,
+            self.vocab,
+            beam_width=beam_width,
+            blank_id=0,
+            insertion_penalty=1.4,
+            lm_weight=0.12,
+        )
 
         # Frame-level non-blank posterior weighted toward dynamic stroke frames
         probs_seq = np.exp(lp_seq)  # (T, V)

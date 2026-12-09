@@ -20,7 +20,6 @@ import {
   ScanFace,
   Camera,
   Cpu,
-  PackageSearch,
 } from 'lucide-react';
 import type { ActiveModelType, BufferInsertionMode, CameraStatus, LandmarkStyles } from '../types';
 
@@ -57,8 +56,6 @@ interface CameraControlsProps {
   onOpenPractice?: () => void;
   onOpenConversation?: () => void;
   activeTab?: string;
-  objectDetectionEnabled?: boolean;
-  onToggleObjectDetection?: () => void;
   edgeOfflineMode?: boolean;
   onToggleEdgeOfflineMode?: () => void;
 }
@@ -94,8 +91,6 @@ export const CameraControls: React.FC<CameraControlsProps> = ({
   onOpenPractice,
   onOpenConversation,
   activeTab = 'translator',
-  objectDetectionEnabled = false,
-  onToggleObjectDetection,
   edgeOfflineMode = false,
   onToggleEdgeOfflineMode,
 }) => {
@@ -457,22 +452,6 @@ export const CameraControls: React.FC<CameraControlsProps> = ({
                         type="checkbox"
                         checked={autoSpeak}
                         onChange={onToggleAutoSpeak}
-                        className="popover-checkbox"
-                      />
-                    </label>
-                  )}
-
-                  {/* Show-and-Sign Object Detection Toggle */}
-                  {onToggleObjectDetection && (
-                    <label className="popover-toggle-item">
-                      <div className="popover-toggle-info">
-                        <PackageSearch size={14} className={objectDetectionEnabled ? 'text-cyan' : 'text-muted'} />
-                        <span>Show-and-Sign Objects</span>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={objectDetectionEnabled}
-                        onChange={onToggleObjectDetection}
                         className="popover-checkbox"
                       />
                     </label>

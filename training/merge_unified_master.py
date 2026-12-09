@@ -44,11 +44,22 @@ def _clone_sd(sd: Dict[str, Any]) -> Dict[str, Any]:
     return {k: (v.detach().cpu().clone() if torch.is_tensor(v) else copy.deepcopy(v)) for k, v in sd.items()}
 
 
+def _resolve_weight_path(filename: str) -> Path:
+    """Resolve a weight file from models/weights/, falling back to models/archive/weights/."""
+    primary = ROOT_DIR / "models" / "weights" / filename
+    if primary.exists():
+        return primary
+    archived = ROOT_DIR / "models" / "archive" / "weights" / filename
+    if archived.exists():
+        return archived
+    return primary
+
+
 def merge_unified_master(output_path: Path = DEFAULT_UNIFIED_MASTER_PATH) -> Path:
-    alpha_path = ROOT_DIR / "models" / "weights" / "realsign_multisigner_mlp.pth"
-    num_path = ROOT_DIR / "models" / "weights" / "isl_numerals_mlp.pth"
-    moe_path = ROOT_DIR / "models" / "weights" / "setu_unified_static_moe_mlp.pth"
-    amrita_path = ROOT_DIR / "models" / "weights" / "isl_dynamic_master_bilstm.pth"
+    alpha_path = _resolve_weight_path("realsign_multisigner_mlp.pth")
+    num_path = _resolve_weight_path("isl_numerals_mlp.pth")
+    moe_path = _resolve_weight_path("setu_unified_static_moe_mlp.pth")
+    amrita_path = _resolve_weight_path("isl_dynamic_master_bilstm.pth")
     include_path = ROOT_DIR / "models" / "pretrained" / "include_no_cnn_lstm.pth"
     include_lmap_path = ROOT_DIR / "models" / "pretrained" / "label_map_include.json"
 

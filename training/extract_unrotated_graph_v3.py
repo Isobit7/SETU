@@ -38,15 +38,15 @@ CLASSES_36: Tuple[str, ...] = tuple(chr(ord("A") + i) for i in range(26)) + tupl
 CLASS_TO_IDX_36: Dict[str, int] = {c: i for i, c in enumerate(CLASSES_36)}
 
 STATIC_ZIP_PATH = Path(
-    "data/raw/NOT TRAINED/Static gestures of Indian Sign Language (ISL) for English Alphabet, Hindi Vowels and Numerals.zip"
+    "data/raw/static/mendeley_hindi_numerals_az.zip"
 )
-REALSIGN_ROOT = Path("data/raw/NOT TRAINED/RealSign-Indian-Sign-Language-Dataset-main/RealSign-Indian-Sign-Language-Dataset-main/Dataset")
-SETU_CUSTOM_ROOT = Path("data/raw/setu_custom/SETU")
-AMRITA_RAW_ROOT = Path("data/raw/NOT TRAINED/sign project")
-AMRITA_NPZ_REF = Path("data/processed/amrita_slr_sequences.npz")
-FS_ROOT = Path("data/raw/NOT TRAINED/ISL-Fingerspelling")
-REAL_NO_SIGN_ROOT = Path("data/raw/real_no_sign")
-OUT_DIR = Path("data/processed/graph_v3")
+REALSIGN_ROOT = Path("data/raw/static/realsign_az/RealSign-Indian-Sign-Language-Dataset-main/Dataset")
+SETU_CUSTOM_ROOT = Path("data/raw/static/setu_webcam_az")
+AMRITA_RAW_ROOT = Path("data/raw/dynamic/amrita_50word_videos")
+AMRITA_NPZ_REF = Path("data/processed/dynamic/amrita_50word_sequences.npz")
+FS_ROOT = Path("data/raw/dynamic/isl_fingerspelling_videos")
+REAL_NO_SIGN_ROOT = Path("data/raw/negative/webcam_no_sign")
+OUT_DIR = Path("data/processed/archive/graph_v3")
 
 # Module-level lazy MediaPipe singletons inside worker processes
 _WORKER_HOLISTIC_STATIC: Any = None

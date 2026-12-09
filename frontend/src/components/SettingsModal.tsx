@@ -51,8 +51,6 @@ interface SettingsModalProps {
   onSetContextPrior?: (enabled: boolean) => void;
   facialMeaningMode?: 'auto' | 'literal';
   onSetFacialMeaningMode?: (mode: 'auto' | 'literal') => void;
-  objectDetectionEnabled?: boolean;
-  onToggleObjectDetection?: () => void;
   edgeOfflineMode?: boolean;
   onToggleEdgeOfflineMode?: () => void;
   feedbackConsent?: boolean;
@@ -111,8 +109,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSetContextPrior,
   facialMeaningMode = 'auto',
   onSetFacialMeaningMode,
-  objectDetectionEnabled = false,
-  onToggleObjectDetection,
   edgeOfflineMode = false,
   onToggleEdgeOfflineMode,
   feedbackConsent = false,
@@ -651,23 +647,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               )}
 
-              {/* Show-and-Sign Objects, Edge ONNX & Active Learning Switches */}
-              {(onToggleObjectDetection || onToggleEdgeOfflineMode || onToggleFeedbackConsent) && (
+              {/* Edge ONNX & Active Learning Switches */}
+              {(onToggleEdgeOfflineMode || onToggleFeedbackConsent) && (
                 <div className="setting-row vertical-layout">
-                  {onToggleObjectDetection && (
-                    <div className="setting-row" style={{ width: '100%', padding: '4px 0', borderBottom: 'none' }}>
-                      <div className="setting-info">
-                        <span className="setting-label">Show-and-Sign object fusion</span>
-                        <p className="setting-help">Fuse held everyday objects (water bottle, phone, medicine) into signed phrases.</p>
-                      </div>
-                      <div className="setting-control">
-                        <label className="clean-switch">
-                          <input type="checkbox" checked={objectDetectionEnabled} onChange={onToggleObjectDetection} />
-                          <span className="clean-switch-track" />
-                        </label>
-                      </div>
-                    </div>
-                  )}
                   {onToggleEdgeOfflineMode && (
                     <div className="setting-row" style={{ width: '100%', padding: '4px 0', borderBottom: 'none' }}>
                       <div className="setting-info">

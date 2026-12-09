@@ -3,7 +3,7 @@ import torch
 import torch.nn as nn
 from sklearn.metrics import classification_report, confusion_matrix
 
-data = np.load('data/processed/realsign_landmarks_26class.npz')
+data = np.load('data/processed/archive/legacy_realsign_26class.npz')
 X = data['X']
 y = data['y']
 splits = data['splits']

@@ -11,6 +11,34 @@ import math
 from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
+DEFAULT_CTC_TOKEN_ALIASES: Dict[str, str] = {
+    "tommorow": "tomorrow",
+    "umberlla": "umbrella",
+}
+
+
+def fold_alias_log_probs(
+    log_probs: np.ndarray,
+    vocab: Sequence[str],
+    aliases: Optional[Dict[str, str]] = None,
+) -> np.ndarray:
+    """
+    Merges duplicate/misspelled token probability mass into canonical tokens
+    in log-space without changing checkpoint weight shapes.
+    """
+    lp = np.asarray(log_probs, dtype=np.float64).copy()
+    alias_map = DEFAULT_CTC_TOKEN_ALIASES if aliases is None else aliases
+    if not alias_map:
+        return lp
+    tok_to_idx = {str(t): i for i, t in enumerate(vocab)}
+    for alias, canon in alias_map.items():
+        a_idx = tok_to_idx.get(alias)
+        c_idx = tok_to_idx.get(canon)
+        if a_idx is not None and c_idx is not None and a_idx != c_idx:
+            lp[:, c_idx] = np.logaddexp(lp[:, c_idx], lp[:, a_idx])
+            lp[:, a_idx] = -1e9
+    return lp
+
 
 def _logsumexp2(a: float, b: float) -> float:
     if a == -math.inf:
@@ -26,9 +54,10 @@ def greedy_ctc_decode(
     vocab: Sequence[str],
     blank_id: int = 0,
     min_peak_prob: float = 0.0,
+    aliases: Optional[Dict[str, str]] = None,
 ) -> List[str]:
     """Collapses repeated frames and removes `<blank>` per standard CTC rule."""
-    arr = np.asarray(log_probs, dtype=np.float32)
+    arr = fold_alias_log_probs(log_probs, vocab, aliases=aliases).astype(np.float32)
     ids = np.argmax(arr, axis=-1).tolist()
     out: List[str] = []
     prev = blank_id
@@ -47,17 +76,24 @@ def ctc_prefix_beam_search(
     blank_id: int = 0,
     top_k_per_step: int = 8,
     token_prior_bias: Optional[np.ndarray] = None,
+    insertion_penalty: float = 0.0,
+    lm_weight: float = 0.0,
+    aliases: Optional[Dict[str, str]] = None,
 ) -> Tuple[List[str], float]:
     """
     Exact CTC prefix beam search merging blank/non-blank alignments across frames.
+    Supports optional duplicate-alias folding and lightweight letter/digit continuity prior.
     Returns `(decoded_tokens, log_probability)`.
     """
-    lp = np.asarray(log_probs, dtype=np.float64)
+    lp = fold_alias_log_probs(log_probs, vocab, aliases=aliases)
     if token_prior_bias is not None:
         lp = lp + np.asarray(token_prior_bias, dtype=np.float64)[None, :]
         # Re-normalize row log-softmax after applying optional mode bias
         row_max = np.max(lp, axis=-1, keepdims=True)
         lp = lp - (row_max + np.log(np.sum(np.exp(lp - row_max), axis=-1, keepdims=True)))
+
+    is_alpha = [len(str(tok)) == 1 and str(tok).isalpha() for tok in vocab]
+    is_digit = [len(str(tok)) == 1 and str(tok).isdigit() for tok in vocab]
 
     T, V = lp.shape
     # beams map prefix tuple -> (p_blank, p_non_blank) in log space
@@ -94,9 +130,17 @@ def ctc_prefix_beam_search(
                     # Same token without blank merges into same prefix from p_nb
                     _acc(prefix, -math.inf, p_nb + p_tc)
                     # Same token separated by blank creates repeated token prefix + (c,)
-                    _acc(prefix + (c,), -math.inf, p_b + p_tc)
+                    _acc(prefix + (c,), -math.inf, p_b + p_tc - insertion_penalty)
                 else:
-                    _acc(prefix + (c,), -math.inf, p_total + p_tc)
+                    lm_bonus = 0.0
+                    if lm_weight > 0.0 and last_tok >= 0:
+                        if is_alpha[last_tok] and is_alpha[c]:
+                            lm_bonus = lm_weight
+                        elif is_alpha[last_tok] and is_digit[c]:
+                            lm_bonus = -1.25 * lm_weight
+                        elif is_digit[last_tok] and is_digit[c]:
+                            lm_bonus = 0.75 * lm_weight
+                    _acc(prefix + (c,), -math.inf, p_total + p_tc - insertion_penalty + lm_bonus)
 
         scored = sorted(
             next_beams.items(),

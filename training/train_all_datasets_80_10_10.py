@@ -445,7 +445,7 @@ def main():
     logger.info("##################################################################")
     logger.info("STARTING SETU MULTI-DATASET TRAINING (80 / 10 / 10 SPLIT)")
     logger.info("Compute Hardware: %s (%s)", DEVICE, torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU")
-    logger.info("Excluding: data/raw/NOT TRAINED/ISL-Fingerspelling (per instruction)")
+    logger.info("Excluding: data/raw/dynamic/isl_fingerspelling_videos (per instruction)")
     logger.info("##################################################################")
 
     start_time = time.time()
@@ -454,7 +454,7 @@ def main():
     # 1. Static ISL Alphabet (26 classes, A–Z)
     res_alpha = train_static_task(
         task_name="ISL Alphabet (A–Z)",
-        npz_path=PROJECT_ROOT / "data" / "processed" / "static_isl_alphabet_126d.npz",
+        npz_path=PROJECT_ROOT / "data" / "processed" / "static" / "static_isl_alphabet_126d.npz",
         pth_save_path=PROJECT_ROOT / "models" / "weights" / "realsign_26class_mlp.pth",
         onnx_save_path=PROJECT_ROOT / "models" / "weights" / "realsign_multisigner.onnx",
         extra_pth_paths=[PROJECT_ROOT / "models" / "weights" / "realsign_multisigner_mlp.pth"],
@@ -467,7 +467,7 @@ def main():
     # 2. ISL Numerals (10 classes, 0–9)
     res_num = train_static_task(
         task_name="ISL Numerals (0–9)",
-        npz_path=PROJECT_ROOT / "data" / "processed" / "static_isl_numerals_126d.npz",
+        npz_path=PROJECT_ROOT / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz",
         pth_save_path=PROJECT_ROOT / "models" / "weights" / "isl_numerals_mlp.pth",
         onnx_save_path=PROJECT_ROOT / "models" / "weights" / "isl_numerals.onnx",
         epochs=35,
@@ -479,7 +479,7 @@ def main():
     # 3. ISL Hindi Vowels (8 classes, अ–ऐ)
     res_vow = train_static_task(
         task_name="ISL Hindi Vowels (अ–ऐ)",
-        npz_path=PROJECT_ROOT / "data" / "processed" / "static_isl_hindi_vowels_126d.npz",
+        npz_path=PROJECT_ROOT / "data" / "processed" / "archive" / "legacy_hindi_vowels_126d.npz",
         pth_save_path=PROJECT_ROOT / "models" / "weights" / "isl_hindi_vowels_mlp.pth",
         onnx_save_path=PROJECT_ROOT / "models" / "weights" / "isl_hindi_vowels.onnx",
         epochs=35,
@@ -490,7 +490,7 @@ def main():
 
     # 4. Dynamic ISL Sequence BiLSTM (53 classes)
     res_dyn = train_dynamic_sequence_task(
-        npz_path=PROJECT_ROOT / "data" / "processed" / "isl_dynamic_master_53class.npz",
+        npz_path=PROJECT_ROOT / "data" / "processed" / "dynamic" / "isl_dynamic_53class.npz",
         pth_save_path=PROJECT_ROOT / "models" / "weights" / "isl_dynamic_master_bilstm.pth",
         extra_pth_paths=[
             PROJECT_ROOT / "models" / "weights" / "amrita_isl_phrase_bilstm.pth",

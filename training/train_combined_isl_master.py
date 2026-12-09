@@ -25,9 +25,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-LOCAL_NPZ = PROJECT_ROOT / "data" / "processed" / "isl_dualhand_26class.npz"
-HF_NPZ = PROJECT_ROOT / "data" / "processed" / "hf_isl_dualhand_26class.npz"
-COMBINED_NPZ = PROJECT_ROOT / "data" / "processed" / "isl_combined_master_26class.npz"
+LOCAL_NPZ = PROJECT_ROOT / "data" / "processed" / "archive" / "legacy_isl_dualhand_26class.npz"
+HF_NPZ = PROJECT_ROOT / "data" / "processed" / "static" / "hf_isl_alphabet_126d.npz"
+COMBINED_NPZ = PROJECT_ROOT / "data" / "processed" / "archive" / "legacy_isl_combined_26class.npz"
 DEPLOY_PATH = PROJECT_ROOT / "models" / "weights" / "realsign_26class_mlp.pth"
 REPORT_PATH = PROJECT_ROOT / "reports" / "realsign_26class_evaluation_report.json"
 CLASSES_26 = [chr(ord("A") + i) for i in range(26)]

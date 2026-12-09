@@ -1,0 +1,25 @@
+{
+  "model_name": "SETU De-Collided Dynamic Master Conv1D+BiLSTM+Attention",
+  "timestamp": "2026-12-03T00:36:54.163049+00:00",
+  "num_classes": 53,
+  "test_samples": 103,
+  "static_hard_negative_test_samples": 108,
+  "lift_hard_negative_test_samples": 108,
+  "frozen_dynamic_negative_test_samples": 58,
+  "test_accuracy": 0.932,
+  "active_trimmed_test_accuracy": 0.9515,
+  "static_nosign_rejection": 1.0,
+  "lift_nosign_rejection": 1.0,
+  "frozen_dynamic_nosign_rejection": 1.0,
+  "top3_accuracy": 0.9806,
+  "top5_accuracy": 0.9806,
+  "macro_f1": 0.9252,
+  "architecture": {
+    "type": "AmritaHybridDynamicNet",
+    "input_size": 316,
+    "hidden_size": 160,
+    "num_layers": 2,
+    "num_classes": 53,
+    "dropout": 0.35
+  }
+}

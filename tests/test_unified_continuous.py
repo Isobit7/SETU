@@ -100,14 +100,14 @@ def test_static_36class_covers_all_az_and_09_and_onnx():
         expected = {chr(c) for c in range(ord("A"), ord("Z") + 1)} | {str(d) for d in range(10)}
         assert set(clf.class_names) == expected
 
-        rs = np.load(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz", allow_pickle=True)
+        rs = np.load(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz", allow_pickle=True)
         rs_test = rs["splits"] == "test"
         a_idx = np.where((rs["y"] == list(rs["classes"]).index("A")) & rs_test)[0][0]
         pred_a = clf.predict(rs["X"][a_idx], confidence_threshold=0.30, apply_smoothing=False)
         assert pred_a.letter == "A"
         assert pred_a.is_known_sign is True
 
-        num = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
+        num = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
         num_test = np.asarray([str(s) == "test" for s in num["splits"]])
         n5_idx = np.where((num["y"] == list(num["classes"]).index("5")) & num_test)[0][0]
         pred_5 = clf.predict(num["X"][n5_idx], confidence_threshold=0.30, apply_smoothing=False)
@@ -162,8 +162,8 @@ def test_digit_letter_word_boundary_separation():
 
 
 def test_websocket_unified_continuous_single_session():
-    rs = np.load(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz", allow_pickle=True)
-    num = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
+    rs = np.load(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz", allow_pickle=True)
+    num = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
 
     a_idx = np.where((rs["y"] == list(rs["classes"]).index("A")) & (rs["splits"] == "test"))[0][0]
     n5_idx = np.where(
@@ -331,7 +331,7 @@ def test_unified_static_moe_homograph_and_two_hand_arbitration():
     assert RecognitionSessionState().enable_context_prior is False
     assert clf.calibration_temperature > 1.2
 
-    rs = np.load(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz", allow_pickle=True)
+    rs = np.load(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz", allow_pickle=True)
     rs_classes = list(rs["classes"])
     standalone_clf = ModelRegistry.get("realsign")
     assert standalone_clf is not None
@@ -359,7 +359,7 @@ def test_unified_static_moe_homograph_and_two_hand_arbitration():
         digit_flips_ctx = sum(1 for lbl in moe_ctx if lbl.isdigit())
         assert digit_flips_ctx == 0, f"Unexpected digit flip on letter {letter} under explicit alpha prior"
 
-    num = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
+    num = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
     num_classes = list(num["classes"])
     num_test = np.asarray([str(s) == "test" for s in num["splits"]])
     for digit in ("0", "2", "5"):
@@ -499,7 +499,7 @@ def test_unified_early_cooldown_breakout_when_static_steady():
 
 def test_unified_dynamic_adapter_computes_velocities_for_164d_live_stream():
     adapter = UnifiedDynamicAdapter.get_instance()
-    clips = sorted((ROOT_DIR / "data" / "processed").glob("custom_namaste_*.npz"))
+    clips = sorted((ROOT_DIR / "data" / "processed" / "custom").glob("custom_namaste_*.npz"))
     assert len(clips) == 10
     for clip in clips:
         with np.load(clip, allow_pickle=True) as data:
@@ -552,7 +552,7 @@ def test_unified_10fps_compact_dynamic_stroke_not_starved_into_static():
 
 
 def test_unified_rejected_dynamic_sweep_never_leaks_ending_static_sign():
-    rs = np.load(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz", allow_pickle=True)
+    rs = np.load(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz", allow_pickle=True)
     a_idx = np.where((rs["y"] == list(rs["classes"]).index("A")) & (rs["splits"] == "test"))[0][0]
     vec_a = rs["X"][a_idx]
     jpeg = _blank_jpeg_bytes()
@@ -596,7 +596,7 @@ def test_unified_rejected_dynamic_sweep_never_leaks_ending_static_sign():
 def test_unified_moe_two_hand_strictly_locks_out_numerals():
     moe = ModelRegistry.get("unified")
     assert moe is not None
-    num = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
+    num = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
     num_test = np.asarray([str(s) == "test" for s in num["splits"]])
     n2_idx = np.where((num["y"] == list(num["classes"]).index("2")) & num_test)[0][0]
     x2 = num["X"][n2_idx]
@@ -956,7 +956,7 @@ def test_unified_moe_clear_letter_not_falsely_flagged_ambiguous_and_snaps_on_swi
     moe = ModelRegistry.get("setu_unified_master").static_classifier
     moe.reset_smoothing()
 
-    rs = np.load(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz", allow_pickle=True)
+    rs = np.load(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz", allow_pickle=True)
     rs_test = rs["splits"] == "test"
     vec_a = None
     for idx in np.where((rs["y"] == list(rs["classes"]).index("A")) & rs_test)[0][:25]:
@@ -966,7 +966,7 @@ def test_unified_moe_clear_letter_not_falsely_flagged_ambiguous_and_snaps_on_swi
             break
     assert vec_a is not None
 
-    num = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
+    num = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
     num_test = np.asarray([str(s) == "test" for s in num["splits"]])
     vec_5 = num["X"][np.where((num["y"] == list(num["classes"]).index("5")) & num_test)[0][0]]
 
@@ -985,7 +985,7 @@ def test_unified_moe_clear_letter_not_falsely_flagged_ambiguous_and_snaps_on_swi
 
 def test_ws_unified_dual_hand_swap_never_triggers_wild_transit_stall():
     """Alternating hand detections between frames must not cause phantom kinetic spikes that reset streaks."""
-    rs = np.load(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz", allow_pickle=True)
+    rs = np.load(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz", allow_pickle=True)
     a_idx = np.where((rs["y"] == list(rs["classes"]).index("A")) & (rs["splits"] == "test"))[0][0]
     vec_a = rs["X"][a_idx]
     hl = _vec126_to_holistic_hands(vec_a, dx=0.0)
@@ -1086,7 +1086,7 @@ def test_unified_resting_lap_hand_does_not_corrupt_numeral_or_custom_letters():
     moe.reset_smoothing()
 
     # 1. Verify runtime accuracy on real user webcam clips/photos (setu_custom) & numerals (isl_numerals)
-    custom = np.load(ROOT_DIR / "data" / "processed" / "setu_custom_video_split_126d.npz", allow_pickle=True)
+    custom = np.load(ROOT_DIR / "data" / "processed" / "static" / "setu_webcam_custom_126d.npz", allow_pickle=True)
     cu_te = np.asarray([str(s) == "test" for s in custom["splits"]])
     cu_ok = sum(
         1
@@ -1095,7 +1095,7 @@ def test_unified_resting_lap_hand_does_not_corrupt_numeral_or_custom_letters():
     )
     assert (cu_ok / max(1, int(np.sum(cu_te)))) >= 0.90
 
-    num = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
+    num = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
     num_classes = list(num["classes"])
     num_te = np.asarray([str(s) == "test" for s in num["splits"]])
     num_ok = 0
@@ -1308,13 +1308,13 @@ def test_unified_static_moe_close_tie_triggers_ambiguity_when_is_known_false():
     moe = ModelRegistry.get("unified")
     assert moe is not None
     # Verify real 1-hand 'V' from static test data with jitter or raw close tie still exposes Left/Right candidates
-    num = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
+    num = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
     n2_idx = np.where((num["y"] == list(num["classes"]).index("2")) & (num["splits"].astype(str) == "test"))[0][0]
     x2 = num["X"][n2_idx].astype(np.float32)
 
     moe.reset_smoothing()
     # Run with direct close-logit condition by verifying both predict_vector EMA crossover & steady numeral behavior
-    rs = np.load(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz", allow_pickle=True)
+    rs = np.load(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz", allow_pickle=True)
     v_idx = np.where((rs["y"] == list(rs["classes"]).index("V")) & (rs["splits"].astype(str) == "test"))[0][0]
     xv = rs["X"][v_idx].astype(np.float32)
     r_v = moe.predict_vector(xv, confidence_threshold=0.42, apply_smoothing=True)
@@ -1339,7 +1339,7 @@ def test_amrita_hybrid_dynamic_net_accuracy_and_rejections():
     um = UnifiedMasterClassifier(ROOT_DIR / "models" / "weights" / "setu_unified_master.pth")
     assert isinstance(um.model.dynamic_amrita, AmritaHybridDynamicNet)
 
-    data = np.load(ROOT_DIR / "data" / "processed" / "isl_dynamic_master_53class.npz", allow_pickle=True)
+    data = np.load(ROOT_DIR / "data" / "processed" / "dynamic" / "isl_dynamic_53class.npz", allow_pickle=True)
     X, y, splits = data["X"], data["y"], data["splits"].astype(str)
     names = [str(c) for c in data["classes"]]
     ns_idx = names.index("no_sign")
@@ -1404,7 +1404,7 @@ def test_unified_static_dynamic_numerical_arbitration_fixes():
     assert "9" in CROSS_DOMAIN_AMBIGUITY_PAIRS["Q"]
 
     moe = ModelRegistry.get("unified")
-    rs = np.load(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz", allow_pickle=True)
+    rs = np.load(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz", allow_pickle=True)
     cn = list(rs["classes"])
     q_idx = cn.index("Q")
     m_q2h = (rs["y"] == q_idx) & (rs["splits"].astype(str) == "test")
@@ -1414,6 +1414,107 @@ def test_unified_static_dynamic_numerical_arbitration_fixes():
             if moe.predict_vector(x, confidence_threshold=0.42, apply_smoothing=False, two_hands_webcam=True).letter.isdigit():
                 q_digits += 1
     assert q_digits == 0
+
+
+def test_unified_live_dynamic_lock_and_brief_hand_drop():
+    """Verify mid-stroke live dynamic branch stays latched and brief hand drops do not lose buffers."""
+    from backend.app.websocket.ws_common import RecognitionSessionState
+    from backend.app.websocket.ws_unified_router import step_unified_routing
+
+    state = RecognitionSessionState(active_model="unified")
+    feat = np.zeros(176, dtype=np.float32)
+    base = np.full((21, 3), 0.45, dtype=np.float32)
+
+    def _pts_to_hand(pts: np.ndarray):
+        return [{"x": float(p[0]), "y": float(p[1]), "z": float(p[2])} for p in pts]
+
+    t0 = 500.0
+    for step_idx in range(12):
+        pts = base.copy()
+        pts[:, 0] += 0.025 * step_idx
+        hand = _pts_to_hand(pts)
+        # Simulate live dynamic prediction latching at frame 10
+        if step_idx == 10:
+            state.unified_branch = "dynamic"
+            state.last_word_is_known = True
+            state.last_word_pred_time = t0 + step_idx * 0.033
+        mode, infer, settled = step_unified_routing(
+            state=state,
+            hand_detected=True,
+            is_resting_hand=False,
+            kinetic_energy=0.25,
+            feat_176=feat,
+            right_hand=hand,
+            left_hand=[],
+            has_static_feat=True,
+            now=t0 + step_idx * 0.033,
+            hand_pts_21x3=pts,
+            dt_frame=0.033,
+        )
+        if step_idx == 11:
+            assert state.unified_branch == "dynamic"
+    assert len(state.gesture_sequence_buffer) >= 10
+
+
+def test_unified_preserves_pending_phrase_nod_and_allows_bimanual_lower_torso_dynamic():
+    """Pending nod-confirmed dynamic phrases must not flip to static after 4 still frames, and bimanual torso strokes open buffers."""
+    from backend.app.websocket.ws_common import RecognitionSessionState
+    from backend.app.websocket.ws_unified_router import step_unified_routing
+
+    now = 2000.0
+    state = RecognitionSessionState(
+        active_model="unified",
+        require_head_nod_confirm=True,
+        last_word_is_known=True,
+        last_settled_phrase="THANK YOU",
+        last_word_pred_time=now - 0.1,
+        dynamic_cooldown_until=now + 1.85,
+        unified_branch="dynamic",
+    )
+    feat = np.zeros(176, dtype=np.float32)
+    chest_hand = [{"x": 0.5, "y": 0.45, "z": 0.0}] * 21
+
+    for i in range(6):
+        mode, infer, _ = step_unified_routing(
+            state=state,
+            hand_detected=True,
+            is_resting_hand=False,
+            kinetic_energy=0.01,
+            feat_176=feat,
+            right_hand=chest_hand,
+            left_hand=[],
+            has_static_feat=True,
+            now=now + i * 0.03,
+        )
+        assert mode == "" and infer is False
+        assert state.unified_branch == "dynamic"
+
+    # Bimanual lower-torso stroke (y=0.77, both hands) must still open dynamic buffer
+    st2 = RecognitionSessionState(active_model="unified", client_rest_y=0.82)
+    rh = [{"x": 0.4, "y": 0.77, "z": 0.0}] * 21
+    lh = [{"x": 0.6, "y": 0.77, "z": 0.0}] * 21
+    r_pts = np.full((21, 3), 0.77, dtype=np.float32)
+    l_pts = np.full((21, 3), 0.77, dtype=np.float32)
+    for k in range(3):
+        r_pts_k = r_pts.copy()
+        r_pts_k[:, 0] = 0.40 + 0.06 * k
+        step_unified_routing(
+            state=st2,
+            hand_detected=True,
+            is_resting_hand=False,
+            kinetic_energy=0.35,
+            feat_176=feat,
+            right_hand=rh,
+            left_hand=lh,
+            has_static_feat=True,
+            now=3000.0 + k * 0.033,
+            hand_pts_21x3=r_pts_k,
+            dt_frame=0.033,
+            aux_left_pts_21x3=l_pts,
+        )
+    assert len(st2.gesture_sequence_buffer) >= 1
+    assert st2.is_actively_signing is True
+
 
 
 

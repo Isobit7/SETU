@@ -18,7 +18,7 @@ import { Avatar3DViewer } from './Avatar3DViewer';
 
 export interface PracticeStudioProps {
   currentResult: RecognitionPayload | null;
-  onSpeak?: (text: string) => void;
+  onSpeak?: (text: string, lang?: string) => void;
   onClose?: () => void;
 }
 
@@ -245,7 +245,7 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
         setIsSuccess(true);
         setStreak((s) => s + 1);
         playSuccessChime();
-        if (onSpeak) onSpeak(`Correct! That is ${selectedTarget}!`);
+        if (onSpeak) onSpeak(`Correct! That is ${selectedTarget}!`, 'en-IN');
       }
     }, 140);
     return () => {
@@ -532,7 +532,7 @@ export const PracticeStudio: React.FC<PracticeStudioProps> = ({
             <button
               type="button"
               className="practice-action-btn speak-btn"
-              onClick={() => onSpeak(selectedTarget)}
+              onClick={() => onSpeak(selectedTarget, 'en-IN')}
               title="Hear pronunciation"
             >
               <Volume2 size={13} />

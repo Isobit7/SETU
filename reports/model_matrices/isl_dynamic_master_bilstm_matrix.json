@@ -5,14 +5,14 @@
   "architecture_type": "Residual Conv1D + 2-Layer BiLSTM + Attention (316->192->53)",
   "file_name": "isl_dynamic_master_bilstm.pth",
   "file_path": "models\\weights\\isl_dynamic_master_bilstm.pth",
-  "file_size_bytes": 9087290,
-  "file_size_formatted": "8.67 MB",
-  "last_modified": "2026-12-03T00:36:54.184501+00:00",
+  "file_size_bytes": 3667887,
+  "file_size_formatted": "3.50 MB",
+  "last_modified": "2026-12-09T04:50:00.297299+00:00",
   "status": "active",
-  "total_parameters": 2262933,
-  "weights_parameters": 2223072,
-  "biases_parameters": 34106,
-  "layers_count": 108,
+  "total_parameters": 914093,
+  "weights_parameters": 909180,
+  "biases_parameters": 4913,
+  "layers_count": 31,
   "hyperparameters": {
     "learning_rate": 0.0014,
     "optimizer": "AdamW",
@@ -20,1795 +20,535 @@
     "device": "CUDA / CPU"
   },
   "evaluation_metrics": {
-    "test_accuracy": 0.932,
-    "val_accuracy": 0.9536,
-    "top3_accuracy": 0.9806,
-    "macro_f1": 0.9252,
-    "top5_accuracy": 0.9806,
-    "macro_precision": 0.9371,
-    "macro_recall": 0.934,
-    "latency_cpu_ms": 13.064
+    "test_accuracy": 0.985,
+    "val_accuracy": 0.941,
+    "top3_accuracy": 1.0,
+    "macro_f1": 0.9093,
+    "top5_accuracy": 1.0,
+    "latency_cpu_ms": 2.601
   },
   "layers": [
     {
-      "name": "pos_emb",
-      "param_type": "parameter",
-      "shape": [
-        1,
-        32,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 5120,
-      "mean": 3.9e-05,
-      "std": 0.055897,
-      "min": -0.300953,
-      "max": 0.309324,
-      "l2_norm": 3.999252,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "blend_logit",
-      "param_type": "parameter",
-      "shape": [],
-      "dtype": "float32",
-      "numel": 1,
-      "mean": -0.092084,
-      "std": 0.0,
-      "min": -0.092084,
-      "max": -0.092084,
-      "l2_norm": 0.092084,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "x_mean",
-      "param_type": "parameter",
+      "name": "input_norm.weight",
+      "param_type": "weight",
       "shape": [
         316
       ],
       "dtype": "float32",
       "numel": 316,
-      "mean": -0.040328,
-      "std": 0.29481,
-      "min": -1.097053,
-      "max": 1.229399,
-      "l2_norm": 5.281243,
-      "zeros_count": 2,
-      "sparsity_pct": 0.63
+      "mean": 1.019956,
+      "std": 0.187653,
+      "min": 0.633694,
+      "max": 1.776351,
+      "l2_norm": 18.434481,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
     },
     {
-      "name": "x_inv_std",
-      "param_type": "parameter",
+      "name": "input_norm.bias",
+      "param_type": "bias",
       "shape": [
         316
       ],
       "dtype": "float32",
       "numel": 316,
-      "mean": 127.003593,
-      "std": 903.431641,
-      "min": 0.063022,
-      "max": 10000.0,
-      "l2_norm": 16192.482422,
+      "mean": -0.002833,
+      "std": 0.05041,
+      "min": -0.156099,
+      "max": 0.165261,
+      "l2_norm": 0.896112,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "spatial_stem.0.weight",
+      "name": "lstm.weight_ih_l0",
       "param_type": "weight",
       "shape": [
-        80,
+        512,
         316
       ],
       "dtype": "float32",
-      "numel": 25280,
-      "mean": -0.000271,
-      "std": 0.064535,
-      "min": -0.351269,
-      "max": 0.443009,
-      "l2_norm": 10.260812,
+      "numel": 161792,
+      "mean": -0.00052,
+      "std": 0.079997,
+      "min": -0.411369,
+      "max": 0.375432,
+      "l2_norm": 32.178047,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "spatial_stem.0.bias",
-      "param_type": "bias",
-      "shape": [
-        80
-      ],
-      "dtype": "float32",
-      "numel": 80,
-      "mean": -0.0036,
-      "std": 0.0701,
-      "min": -0.257888,
-      "max": 0.123564,
-      "l2_norm": 0.623891,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "spatial_stem.1.weight",
+      "name": "lstm.weight_hh_l0",
       "param_type": "weight",
       "shape": [
-        80
+        512,
+        128
       ],
       "dtype": "float32",
-      "numel": 80,
-      "mean": 1.073112,
-      "std": 0.03896,
-      "min": 0.956955,
-      "max": 1.137532,
-      "l2_norm": 9.604447,
+      "numel": 65536,
+      "mean": -0.000506,
+      "std": 0.092244,
+      "min": -0.376284,
+      "max": 0.506077,
+      "l2_norm": 23.614683,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "spatial_stem.1.bias",
+      "name": "lstm.bias_ih_l0",
       "param_type": "bias",
       "shape": [
-        80
+        512
       ],
       "dtype": "float32",
-      "numel": 80,
-      "mean": -0.008913,
-      "std": 0.034251,
-      "min": -0.087045,
-      "max": 0.055795,
-      "l2_norm": 0.314699,
+      "numel": 512,
+      "mean": 0.032556,
+      "std": 0.070864,
+      "min": -0.124942,
+      "max": 0.237552,
+      "l2_norm": 1.763166,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "motion_stem.0.weight",
+      "name": "lstm.bias_hh_l0",
+      "param_type": "bias",
+      "shape": [
+        512
+      ],
+      "dtype": "float32",
+      "numel": 512,
+      "mean": 0.03329,
+      "std": 0.073284,
+      "min": -0.140753,
+      "max": 0.271813,
+      "l2_norm": 1.819829,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "lstm.weight_ih_l0_reverse",
       "param_type": "weight",
       "shape": [
-        80,
-        458
+        512,
+        316
       ],
       "dtype": "float32",
-      "numel": 36640,
-      "mean": 0.000445,
-      "std": 0.061114,
-      "min": -0.397687,
-      "max": 0.437129,
-      "l2_norm": 11.698362,
+      "numel": 161792,
+      "mean": 0.000692,
+      "std": 0.08007,
+      "min": -0.373928,
+      "max": 0.403423,
+      "l2_norm": 32.207829,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "motion_stem.0.bias",
-      "param_type": "bias",
-      "shape": [
-        80
-      ],
-      "dtype": "float32",
-      "numel": 80,
-      "mean": -0.002287,
-      "std": 0.039737,
-      "min": -0.079705,
-      "max": 0.089421,
-      "l2_norm": 0.353782,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "motion_stem.1.weight",
+      "name": "lstm.weight_hh_l0_reverse",
       "param_type": "weight",
       "shape": [
-        80
+        512,
+        128
       ],
       "dtype": "float32",
-      "numel": 80,
-      "mean": 1.044074,
-      "std": 0.043397,
-      "min": 0.944244,
-      "max": 1.189285,
-      "l2_norm": 9.346447,
+      "numel": 65536,
+      "mean": 0.00079,
+      "std": 0.091431,
+      "min": -0.396946,
+      "max": 0.414481,
+      "l2_norm": 23.407118,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "motion_stem.1.bias",
+      "name": "lstm.bias_ih_l0_reverse",
       "param_type": "bias",
       "shape": [
-        80
+        512
       ],
       "dtype": "float32",
-      "numel": 80,
-      "mean": -0.040616,
-      "std": 0.024745,
-      "min": -0.095687,
-      "max": 0.006242,
-      "l2_norm": 0.424668,
+      "numel": 512,
+      "mean": 0.024003,
+      "std": 0.073206,
+      "min": -0.17556,
+      "max": 0.230832,
+      "l2_norm": 1.741687,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tcn1.norm1.weight",
+      "name": "lstm.bias_hh_l0_reverse",
+      "param_type": "bias",
+      "shape": [
+        512
+      ],
+      "dtype": "float32",
+      "numel": 512,
+      "mean": 0.026509,
+      "std": 0.071914,
+      "min": -0.147572,
+      "max": 0.227296,
+      "l2_norm": 1.732778,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "lstm.weight_ih_l1",
       "param_type": "weight",
       "shape": [
-        160
+        512,
+        256
       ],
       "dtype": "float32",
-      "numel": 160,
-      "mean": 0.99657,
-      "std": 0.047541,
-      "min": 0.829646,
-      "max": 1.12447,
-      "l2_norm": 12.619974,
+      "numel": 131072,
+      "mean": -0.000628,
+      "std": 0.086823,
+      "min": -0.394413,
+      "max": 0.38643,
+      "l2_norm": 31.433819,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tcn1.norm1.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.040109,
-      "std": 0.027809,
-      "min": -0.148787,
-      "max": 0.020554,
-      "l2_norm": 0.61673,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn1.c3.weight",
+      "name": "lstm.weight_hh_l1",
       "param_type": "weight",
       "shape": [
-        80,
-        160,
-        3
+        512,
+        128
       ],
       "dtype": "float32",
-      "numel": 38400,
-      "mean": 0.000532,
-      "std": 0.051402,
-      "min": -0.20898,
-      "max": 0.235705,
-      "l2_norm": 10.073023,
+      "numel": 65536,
+      "mean": 0.000587,
+      "std": 0.095115,
+      "min": -0.502251,
+      "max": 0.406433,
+      "l2_norm": 24.349794,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tcn1.c3.bias",
+      "name": "lstm.bias_ih_l1",
       "param_type": "bias",
       "shape": [
-        80
+        512
       ],
       "dtype": "float32",
-      "numel": 80,
-      "mean": 0.004694,
-      "std": 0.028097,
-      "min": -0.065115,
-      "max": 0.057168,
-      "l2_norm": 0.253234,
+      "numel": 512,
+      "mean": -0.056095,
+      "std": 0.072241,
+      "min": -0.252434,
+      "max": 0.115747,
+      "l2_norm": 2.068302,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tcn1.c5.weight",
+      "name": "lstm.bias_hh_l1",
+      "param_type": "bias",
+      "shape": [
+        512
+      ],
+      "dtype": "float32",
+      "numel": 512,
+      "mean": -0.054961,
+      "std": 0.072219,
+      "min": -0.232393,
+      "max": 0.101902,
+      "l2_norm": 2.052255,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "lstm.weight_ih_l1_reverse",
       "param_type": "weight",
       "shape": [
-        80,
-        160,
-        5
+        512,
+        256
       ],
       "dtype": "float32",
-      "numel": 64000,
-      "mean": 0.000379,
-      "std": 0.046804,
-      "min": -0.215163,
-      "max": 0.228558,
-      "l2_norm": 11.840898,
+      "numel": 131072,
+      "mean": -0.000605,
+      "std": 0.085993,
+      "min": -0.367241,
+      "max": 0.352402,
+      "l2_norm": 31.133511,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tcn1.c5.bias",
-      "param_type": "bias",
-      "shape": [
-        80
-      ],
-      "dtype": "float32",
-      "numel": 80,
-      "mean": 0.004759,
-      "std": 0.023676,
-      "min": -0.044971,
-      "max": 0.049981,
-      "l2_norm": 0.2147,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn1.d2.weight",
+      "name": "lstm.weight_hh_l1_reverse",
       "param_type": "weight",
       "shape": [
-        160,
-        160,
-        3
+        512,
+        128
       ],
       "dtype": "float32",
-      "numel": 76800,
-      "mean": -0.000277,
-      "std": 0.051087,
-      "min": -0.255903,
-      "max": 0.250289,
-      "l2_norm": 14.157751,
+      "numel": 65536,
+      "mean": 0.001609,
+      "std": 0.095795,
+      "min": -0.404212,
+      "max": 0.459802,
+      "l2_norm": 24.526791,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tcn1.d2.bias",
+      "name": "lstm.bias_ih_l1_reverse",
       "param_type": "bias",
       "shape": [
-        160
+        512
       ],
       "dtype": "float32",
-      "numel": 160,
-      "mean": 0.002414,
-      "std": 0.029526,
-      "min": -0.059346,
-      "max": 0.063627,
-      "l2_norm": 0.373564,
+      "numel": 512,
+      "mean": -0.057603,
+      "std": 0.074662,
+      "min": -0.238489,
+      "max": 0.116149,
+      "l2_norm": 2.132459,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tcn1.proj.weight",
-      "param_type": "weight",
-      "shape": [
-        160,
-        320
-      ],
-      "dtype": "float32",
-      "numel": 51200,
-      "mean": 4.4e-05,
-      "std": 0.053789,
-      "min": -0.219676,
-      "max": 0.21376,
-      "l2_norm": 12.171,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn1.proj.bias",
+      "name": "lstm.bias_hh_l1_reverse",
       "param_type": "bias",
       "shape": [
-        160
+        512
       ],
       "dtype": "float32",
-      "numel": 160,
-      "mean": 0.005371,
-      "std": 0.043412,
-      "min": -0.103224,
-      "max": 0.101779,
-      "l2_norm": 0.551599,
+      "numel": 512,
+      "mean": -0.055593,
+      "std": 0.071516,
+      "min": -0.287405,
+      "max": 0.115111,
+      "l2_norm": 2.048397,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tcn1.norm2.weight",
-      "param_type": "weight",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.937204,
-      "std": 0.037672,
-      "min": 0.838436,
-      "max": 1.057543,
-      "l2_norm": 11.864304,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn1.norm2.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.080957,
-      "std": 0.027602,
-      "min": -0.174132,
-      "max": -0.018817,
-      "l2_norm": 1.081565,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn1.se.fc.0.weight",
-      "param_type": "weight",
-      "shape": [
-        40,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 6400,
-      "mean": -0.002405,
-      "std": 0.072722,
-      "min": -0.305007,
-      "max": 0.253113,
-      "l2_norm": 5.82045,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn1.se.fc.0.bias",
-      "param_type": "bias",
-      "shape": [
-        40
-      ],
-      "dtype": "float32",
-      "numel": 40,
-      "mean": 0.010199,
-      "std": 0.074356,
-      "min": -0.104428,
-      "max": 0.206011,
-      "l2_norm": 0.468814,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn1.se.fc.2.weight",
-      "param_type": "weight",
-      "shape": [
-        160,
-        40
-      ],
-      "dtype": "float32",
-      "numel": 6400,
-      "mean": 0.004907,
-      "std": 0.114935,
-      "min": -0.413753,
-      "max": 0.309375,
-      "l2_norm": 9.202482,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn1.se.fc.2.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.067721,
-      "std": 0.092658,
-      "min": -0.29469,
-      "max": 0.130571,
-      "l2_norm": 1.448757,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.norm1.weight",
-      "param_type": "weight",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 1.004024,
-      "std": 0.040766,
-      "min": 0.875452,
-      "max": 1.11767,
-      "l2_norm": 12.710414,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.norm1.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.025316,
-      "std": 0.029574,
-      "min": -0.089404,
-      "max": 0.045773,
-      "l2_norm": 0.491536,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.c3.weight",
-      "param_type": "weight",
-      "shape": [
-        80,
-        160,
-        3
-      ],
-      "dtype": "float32",
-      "numel": 38400,
-      "mean": 0.000364,
-      "std": 0.043572,
-      "min": -0.175172,
-      "max": 0.223843,
-      "l2_norm": 8.538468,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.c3.bias",
-      "param_type": "bias",
-      "shape": [
-        80
-      ],
-      "dtype": "float32",
-      "numel": 80,
-      "mean": 0.002735,
-      "std": 0.034077,
-      "min": -0.06873,
-      "max": 0.062779,
-      "l2_norm": 0.303873,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.c5.weight",
-      "param_type": "weight",
-      "shape": [
-        80,
-        160,
-        5
-      ],
-      "dtype": "float32",
-      "numel": 64000,
-      "mean": 0.001106,
-      "std": 0.039551,
-      "min": -0.160001,
-      "max": 0.195629,
-      "l2_norm": 10.009593,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.c5.bias",
-      "param_type": "bias",
-      "shape": [
-        80
-      ],
-      "dtype": "float32",
-      "numel": 80,
-      "mean": -0.000221,
-      "std": 0.027284,
-      "min": -0.079718,
-      "max": 0.076914,
-      "l2_norm": 0.242512,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.d2.weight",
-      "param_type": "weight",
-      "shape": [
-        160,
-        160,
-        3
-      ],
-      "dtype": "float32",
-      "numel": 76800,
-      "mean": 0.000617,
-      "std": 0.043481,
-      "min": -0.188668,
-      "max": 0.185375,
-      "l2_norm": 12.050996,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.d2.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.000965,
-      "std": 0.031681,
-      "min": -0.084678,
-      "max": 0.074537,
-      "l2_norm": 0.399673,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.proj.weight",
-      "param_type": "weight",
-      "shape": [
-        160,
-        320
-      ],
-      "dtype": "float32",
-      "numel": 51200,
-      "mean": 0.000536,
-      "std": 0.046985,
-      "min": -0.201284,
-      "max": 0.207218,
-      "l2_norm": 10.632134,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.proj.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.006351,
-      "std": 0.03704,
-      "min": -0.080789,
-      "max": 0.078429,
-      "l2_norm": 0.47392,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.norm2.weight",
-      "param_type": "weight",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.959688,
-      "std": 0.036481,
-      "min": 0.884252,
-      "max": 1.101835,
-      "l2_norm": 12.147919,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.norm2.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.057728,
-      "std": 0.029023,
-      "min": -0.155254,
-      "max": 0.017399,
-      "l2_norm": 0.816783,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.se.fc.0.weight",
-      "param_type": "weight",
-      "shape": [
-        40,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 6400,
-      "mean": -0.001929,
-      "std": 0.069811,
-      "min": -0.261562,
-      "max": 0.277072,
-      "l2_norm": 5.586589,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.se.fc.0.bias",
-      "param_type": "bias",
-      "shape": [
-        40
-      ],
-      "dtype": "float32",
-      "numel": 40,
-      "mean": 0.005258,
-      "std": 0.080413,
-      "min": -0.131752,
-      "max": 0.185086,
-      "l2_norm": 0.503281,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.se.fc.2.weight",
-      "param_type": "weight",
-      "shape": [
-        160,
-        40
-      ],
-      "dtype": "float32",
-      "numel": 6400,
-      "mean": 0.004992,
-      "std": 0.111493,
-      "min": -0.30023,
-      "max": 0.303863,
-      "l2_norm": 8.927673,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tcn2.se.fc.2.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.038213,
-      "std": 0.094915,
-      "min": -0.226892,
-      "max": 0.142512,
-      "l2_norm": 1.290751,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.weight_ih_l0",
-      "param_type": "weight",
-      "shape": [
-        480,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 76800,
-      "mean": -0.006733,
-      "std": 0.083487,
-      "min": -0.343428,
-      "max": 0.353371,
-      "l2_norm": 23.211542,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.weight_hh_l0",
-      "param_type": "weight",
-      "shape": [
-        480,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 76800,
-      "mean": 0.000112,
-      "std": 0.083063,
-      "min": -0.356936,
-      "max": 0.375941,
-      "l2_norm": 23.01907,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.bias_ih_l0",
-      "param_type": "bias",
-      "shape": [
-        480
-      ],
-      "dtype": "float32",
-      "numel": 480,
-      "mean": -0.008919,
-      "std": 0.064006,
-      "min": -0.182795,
-      "max": 0.153005,
-      "l2_norm": 1.41441,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.bias_hh_l0",
-      "param_type": "bias",
-      "shape": [
-        480
-      ],
-      "dtype": "float32",
-      "numel": 480,
-      "mean": -0.010234,
-      "std": 0.065374,
-      "min": -0.20241,
-      "max": 0.17533,
-      "l2_norm": 1.448245,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.weight_ih_l0_reverse",
-      "param_type": "weight",
-      "shape": [
-        480,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 76800,
-      "mean": -0.00397,
-      "std": 0.082762,
-      "min": -0.36243,
-      "max": 0.354232,
-      "l2_norm": 22.961967,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.weight_hh_l0_reverse",
-      "param_type": "weight",
-      "shape": [
-        480,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 76800,
-      "mean": 0.000322,
-      "std": 0.081707,
-      "min": -0.385646,
-      "max": 0.337842,
-      "l2_norm": 22.643297,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.bias_ih_l0_reverse",
-      "param_type": "bias",
-      "shape": [
-        480
-      ],
-      "dtype": "float32",
-      "numel": 480,
-      "mean": -0.005939,
-      "std": 0.066489,
-      "min": -0.167557,
-      "max": 0.174872,
-      "l2_norm": 1.460987,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.bias_hh_l0_reverse",
-      "param_type": "bias",
-      "shape": [
-        480
-      ],
-      "dtype": "float32",
-      "numel": 480,
-      "mean": -0.004596,
-      "std": 0.068733,
-      "min": -0.183273,
-      "max": 0.198116,
-      "l2_norm": 1.507661,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.weight_ih_l1",
-      "param_type": "weight",
-      "shape": [
-        480,
-        320
-      ],
-      "dtype": "float32",
-      "numel": 153600,
-      "mean": -0.000395,
-      "std": 0.080137,
-      "min": -0.37268,
-      "max": 0.37417,
-      "l2_norm": 31.407326,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.weight_hh_l1",
-      "param_type": "weight",
-      "shape": [
-        480,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 76800,
-      "mean": -0.001461,
-      "std": 0.080668,
-      "min": -0.327673,
-      "max": 0.343095,
-      "l2_norm": 22.358864,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.bias_ih_l1",
-      "param_type": "bias",
-      "shape": [
-        480
-      ],
-      "dtype": "float32",
-      "numel": 480,
-      "mean": 0.006782,
-      "std": 0.07704,
-      "min": -0.176243,
-      "max": 0.264359,
-      "l2_norm": 1.692637,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.bias_hh_l1",
-      "param_type": "bias",
-      "shape": [
-        480
-      ],
-      "dtype": "float32",
-      "numel": 480,
-      "mean": 0.000351,
-      "std": 0.075145,
-      "min": -0.193467,
-      "max": 0.238006,
-      "l2_norm": 1.644645,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.weight_ih_l1_reverse",
-      "param_type": "weight",
-      "shape": [
-        480,
-        320
-      ],
-      "dtype": "float32",
-      "numel": 153600,
-      "mean": -0.000307,
-      "std": 0.079834,
-      "min": -0.363071,
-      "max": 0.371168,
-      "l2_norm": 31.288618,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.weight_hh_l1_reverse",
-      "param_type": "weight",
-      "shape": [
-        480,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 76800,
-      "mean": -0.001066,
-      "std": 0.080937,
-      "min": -0.317478,
-      "max": 0.406632,
-      "l2_norm": 22.431826,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.bias_ih_l1_reverse",
-      "param_type": "bias",
-      "shape": [
-        480
-      ],
-      "dtype": "float32",
-      "numel": 480,
-      "mean": 0.007364,
-      "std": 0.076032,
-      "min": -0.195701,
-      "max": 0.259249,
-      "l2_norm": 1.671848,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru.bias_hh_l1_reverse",
-      "param_type": "bias",
-      "shape": [
-        480
-      ],
-      "dtype": "float32",
-      "numel": 480,
-      "mean": 0.005532,
-      "std": 0.076318,
-      "min": -0.175268,
-      "max": 0.272254,
-      "l2_norm": 1.674704,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_attn.0.weight",
-      "param_type": "weight",
-      "shape": [
-        96,
-        320
-      ],
-      "dtype": "float32",
-      "numel": 30720,
-      "mean": 0.000292,
-      "std": 0.067212,
-      "min": -0.275083,
-      "max": 0.274402,
-      "l2_norm": 11.780331,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_attn.0.bias",
-      "param_type": "bias",
-      "shape": [
-        96
-      ],
-      "dtype": "float32",
-      "numel": 96,
-      "mean": -0.001496,
-      "std": 0.090626,
-      "min": -0.234528,
-      "max": 0.188784,
-      "l2_norm": 0.883434,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_attn.2.weight",
-      "param_type": "weight",
-      "shape": [
-        2,
-        96
-      ],
-      "dtype": "float32",
-      "numel": 192,
-      "mean": -0.008118,
-      "std": 0.133697,
-      "min": -0.2341,
-      "max": 0.277524,
-      "l2_norm": 1.851149,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_head.weight_cos",
-      "param_type": "weight",
-      "shape": [
-        53,
-        224
-      ],
-      "dtype": "float32",
-      "numel": 11872,
-      "mean": -0.007425,
-      "std": 0.072293,
-      "min": -0.251368,
-      "max": 0.208411,
-      "l2_norm": 7.918012,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_head.scale_cos",
-      "param_type": "parameter",
-      "shape": [],
-      "dtype": "float32",
-      "numel": 1,
-      "mean": 15.654489,
-      "std": 0.0,
-      "min": 15.654489,
-      "max": 15.654489,
-      "l2_norm": 15.654489,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_head.pre.0.weight",
-      "param_type": "weight",
-      "shape": [
-        224,
-        1280
-      ],
-      "dtype": "float32",
-      "numel": 286720,
-      "mean": -0.000152,
-      "std": 0.044494,
-      "min": -0.222035,
-      "max": 0.245637,
-      "l2_norm": 23.824987,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_head.pre.0.bias",
-      "param_type": "bias",
-      "shape": [
-        224
-      ],
-      "dtype": "float32",
-      "numel": 224,
-      "mean": -0.000526,
-      "std": 0.018802,
-      "min": -0.05068,
-      "max": 0.045288,
-      "l2_norm": 0.280885,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_head.pre.1.weight",
-      "param_type": "weight",
-      "shape": [
-        224
-      ],
-      "dtype": "float32",
-      "numel": 224,
-      "mean": 1.005003,
-      "std": 0.043401,
-      "min": 0.869536,
-      "max": 1.117673,
-      "l2_norm": 15.055471,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_head.pre.1.bias",
-      "param_type": "bias",
-      "shape": [
-        224
-      ],
-      "dtype": "float32",
-      "numel": 224,
-      "mean": -0.092276,
-      "std": 0.017317,
-      "min": -0.139192,
-      "max": -0.050225,
-      "l2_norm": 1.405061,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_head.linear_bias.weight",
-      "param_type": "bias",
-      "shape": [
-        53,
-        224
-      ],
-      "dtype": "float32",
-      "numel": 11872,
-      "mean": 0.00074,
-      "std": 0.05134,
-      "min": -0.186271,
-      "max": 0.26738,
-      "l2_norm": 5.59428,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "gru_head.linear_bias.bias",
-      "param_type": "bias",
-      "shape": [
-        53
-      ],
-      "dtype": "float32",
-      "numel": 53,
-      "mean": 0.002576,
-      "std": 0.043425,
-      "min": -0.079648,
-      "max": 0.0745,
-      "l2_norm": 0.313702,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.self_attn.in_proj_weight",
-      "param_type": "weight",
-      "shape": [
-        480,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 76800,
-      "mean": -6.5e-05,
-      "std": 0.079263,
-      "min": -0.312193,
-      "max": 0.283473,
-      "l2_norm": 21.965801,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.self_attn.in_proj_bias",
-      "param_type": "bias",
-      "shape": [
-        480
-      ],
-      "dtype": "float32",
-      "numel": 480,
-      "mean": -0.001577,
-      "std": 0.055589,
-      "min": -0.191327,
-      "max": 0.272095,
-      "l2_norm": 1.217105,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.self_attn.out_proj.weight",
-      "param_type": "weight",
-      "shape": [
-        160,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 25600,
-      "mean": -0.000168,
-      "std": 0.068129,
-      "min": -0.227313,
-      "max": 0.234863,
-      "l2_norm": 10.900509,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.self_attn.out_proj.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.000768,
-      "std": 0.034618,
-      "min": -0.144071,
-      "max": 0.124032,
-      "l2_norm": 0.436624,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.linear1.weight",
-      "param_type": "weight",
-      "shape": [
-        320,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 51200,
-      "mean": 0.000818,
-      "std": 0.069022,
-      "min": -0.310281,
-      "max": 0.382098,
-      "l2_norm": 15.618834,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.linear1.bias",
-      "param_type": "bias",
-      "shape": [
-        320
-      ],
-      "dtype": "float32",
-      "numel": 320,
-      "mean": -0.072053,
-      "std": 0.048735,
-      "min": -0.177468,
-      "max": 0.037952,
-      "l2_norm": 1.55531,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.linear2.weight",
-      "param_type": "weight",
-      "shape": [
-        160,
-        320
-      ],
-      "dtype": "float32",
-      "numel": 51200,
-      "mean": -0.000684,
-      "std": 0.055042,
-      "min": -0.336585,
-      "max": 0.29702,
-      "l2_norm": 12.455493,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.linear2.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.004189,
-      "std": 0.03576,
-      "min": -0.083295,
-      "max": 0.096761,
-      "l2_norm": 0.454016,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.norm1.weight",
-      "param_type": "weight",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.980819,
-      "std": 0.063373,
-      "min": 0.80367,
-      "max": 1.138622,
-      "l2_norm": 12.432198,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.norm1.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.002672,
-      "std": 0.024879,
-      "min": -0.061152,
-      "max": 0.065395,
-      "l2_norm": 0.315525,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.norm2.weight",
-      "param_type": "weight",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.971682,
-      "std": 0.071003,
-      "min": 0.821133,
-      "max": 1.24838,
-      "l2_norm": 12.323479,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.0.norm2.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.003274,
-      "std": 0.131658,
-      "min": -0.387831,
-      "max": 0.300216,
-      "l2_norm": 1.660657,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.self_attn.in_proj_weight",
-      "param_type": "weight",
-      "shape": [
-        480,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 76800,
-      "mean": -3.3e-05,
-      "std": 0.071102,
-      "min": -0.301378,
-      "max": 0.261318,
-      "l2_norm": 19.70433,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.self_attn.in_proj_bias",
-      "param_type": "bias",
-      "shape": [
-        480
-      ],
-      "dtype": "float32",
-      "numel": 480,
-      "mean": -0.001456,
-      "std": 0.042159,
-      "min": -0.162862,
-      "max": 0.15117,
-      "l2_norm": 0.92324,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.self_attn.out_proj.weight",
-      "param_type": "weight",
-      "shape": [
-        160,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 25600,
-      "mean": -0.000125,
-      "std": 0.050298,
-      "min": -0.155831,
-      "max": 0.161176,
-      "l2_norm": 8.047506,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.self_attn.out_proj.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.002838,
-      "std": 0.019214,
-      "min": -0.059681,
-      "max": 0.05099,
-      "l2_norm": 0.244924,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.linear1.weight",
-      "param_type": "weight",
-      "shape": [
-        320,
-        160
-      ],
-      "dtype": "float32",
-      "numel": 51200,
-      "mean": 0.000199,
-      "std": 0.065748,
-      "min": -0.275224,
-      "max": 0.298478,
-      "l2_norm": 14.876957,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.linear1.bias",
-      "param_type": "bias",
-      "shape": [
-        320
-      ],
-      "dtype": "float32",
-      "numel": 320,
-      "mean": -0.091107,
-      "std": 0.049058,
-      "min": -0.204336,
-      "max": 0.018783,
-      "l2_norm": 1.850379,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.linear2.weight",
-      "param_type": "weight",
-      "shape": [
-        160,
-        320
-      ],
-      "dtype": "float32",
-      "numel": 51200,
-      "mean": -0.000799,
-      "std": 0.050251,
-      "min": -0.245306,
-      "max": 0.205415,
-      "l2_norm": 11.371931,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.linear2.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.00542,
-      "std": 0.044707,
-      "min": -0.111588,
-      "max": 0.109105,
-      "l2_norm": 0.567893,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.norm1.weight",
-      "param_type": "weight",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.869276,
-      "std": 0.04603,
-      "min": 0.751279,
-      "max": 0.996545,
-      "l2_norm": 11.010871,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.norm1.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.002098,
-      "std": 0.039993,
-      "min": -0.111512,
-      "max": 0.132563,
-      "l2_norm": 0.504992,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.norm2.weight",
-      "param_type": "weight",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.936262,
-      "std": 0.06456,
-      "min": 0.820025,
-      "max": 1.279224,
-      "l2_norm": 11.870836,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "transformer.layers.1.norm2.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.002157,
-      "std": 0.177359,
-      "min": -0.598445,
-      "max": 0.392548,
-      "l2_norm": 2.236583,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tf_norm.weight",
-      "param_type": "weight",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": 0.994087,
-      "std": 0.050407,
-      "min": 0.890661,
-      "max": 1.120508,
-      "l2_norm": 12.590375,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tf_norm.bias",
-      "param_type": "bias",
-      "shape": [
-        160
-      ],
-      "dtype": "float32",
-      "numel": 160,
-      "mean": -0.052089,
-      "std": 0.040931,
-      "min": -0.15364,
-      "max": 0.069281,
-      "l2_norm": 0.836959,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tf_attn.0.weight",
+      "name": "attention.0.weight",
       "param_type": "weight",
       "shape": [
         64,
-        160
+        256
       ],
       "dtype": "float32",
-      "numel": 10240,
-      "mean": -0.000319,
-      "std": 0.076704,
-      "min": -0.27659,
-      "max": 0.292914,
-      "l2_norm": 7.761603,
+      "numel": 16384,
+      "mean": -0.000143,
+      "std": 0.06663,
+      "min": -0.232936,
+      "max": 0.232564,
+      "l2_norm": 8.528406,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tf_attn.0.bias",
+      "name": "attention.0.bias",
       "param_type": "bias",
       "shape": [
         64
       ],
       "dtype": "float32",
       "numel": 64,
-      "mean": 0.008992,
-      "std": 0.10926,
-      "min": -0.247182,
-      "max": 0.251225,
-      "l2_norm": 0.870199,
+      "mean": -0.002308,
+      "std": 0.162738,
+      "min": -0.283344,
+      "max": 0.263112,
+      "l2_norm": 1.291825,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tf_attn.2.weight",
+      "name": "attention.2.weight",
       "param_type": "weight",
       "shape": [
-        2,
+        1,
         64
       ],
       "dtype": "float32",
+      "numel": 64,
+      "mean": 0.004743,
+      "std": 0.091599,
+      "min": -0.161592,
+      "max": 0.167794,
+      "l2_norm": 0.728036,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "classifier.0.weight",
+      "param_type": "weight",
+      "shape": [
+        128,
+        256
+      ],
+      "dtype": "float32",
+      "numel": 32768,
+      "mean": -8.4e-05,
+      "std": 0.062264,
+      "min": -0.240339,
+      "max": 0.25236,
+      "l2_norm": 11.270823,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "classifier.0.bias",
+      "param_type": "bias",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
       "numel": 128,
-      "mean": 0.01243,
-      "std": 0.102051,
-      "min": -0.249794,
-      "max": 0.235155,
-      "l2_norm": 1.158622,
+      "mean": 0.004332,
+      "std": 0.032905,
+      "min": -0.070243,
+      "max": 0.079013,
+      "l2_norm": 0.374048,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tf_head.weight_cos",
+      "name": "classifier.1.weight",
+      "param_type": "weight",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": 1.000423,
+      "std": 0.035333,
+      "min": 0.921615,
+      "max": 1.104728,
+      "l2_norm": 11.325491,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "classifier.1.bias",
+      "param_type": "bias",
+      "shape": [
+        128
+      ],
+      "dtype": "float32",
+      "numel": 128,
+      "mean": -0.206435,
+      "std": 0.034189,
+      "min": -0.315228,
+      "max": -0.138339,
+      "l2_norm": 2.367116,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "classifier.4.weight",
+      "param_type": "weight",
+      "shape": [
+        64,
+        128
+      ],
+      "dtype": "float32",
+      "numel": 8192,
+      "mean": -0.000225,
+      "std": 0.076931,
+      "min": -0.280304,
+      "max": 0.25449,
+      "l2_norm": 6.962629,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "classifier.4.bias",
+      "param_type": "bias",
+      "shape": [
+        64
+      ],
+      "dtype": "float32",
+      "numel": 64,
+      "mean": 0.002536,
+      "std": 0.038093,
+      "min": -0.076476,
+      "max": 0.093237,
+      "l2_norm": 0.303034,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "classifier.5.weight",
+      "param_type": "weight",
+      "shape": [
+        64
+      ],
+      "dtype": "float32",
+      "numel": 64,
+      "mean": 1.277795,
+      "std": 0.041705,
+      "min": 1.190752,
+      "max": 1.395048,
+      "l2_norm": 10.22772,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "classifier.5.bias",
+      "param_type": "bias",
+      "shape": [
+        64
+      ],
+      "dtype": "float32",
+      "numel": 64,
+      "mean": 0.138857,
+      "std": 0.027203,
+      "min": 0.050992,
+      "max": 0.212385,
+      "l2_norm": 1.131648,
+      "zeros_count": 0,
+      "sparsity_pct": 0.0
+    },
+    {
+      "name": "classifier.8.weight",
       "param_type": "weight",
       "shape": [
         53,
-        224
+        64
       ],
       "dtype": "float32",
-      "numel": 11872,
-      "mean": -0.011453,
-      "std": 0.071456,
-      "min": -0.269321,
-      "max": 0.207727,
-      "l2_norm": 7.8848,
+      "numel": 3392,
+      "mean": -0.036267,
+      "std": 0.145576,
+      "min": -0.410744,
+      "max": 0.304168,
+      "l2_norm": 8.736403,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     },
     {
-      "name": "tf_head.scale_cos",
-      "param_type": "parameter",
-      "shape": [],
-      "dtype": "float32",
-      "numel": 1,
-      "mean": 15.790411,
-      "std": 0.0,
-      "min": 15.790411,
-      "max": 15.790411,
-      "l2_norm": 15.790411,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tf_head.pre.0.weight",
-      "param_type": "weight",
-      "shape": [
-        224,
-        640
-      ],
-      "dtype": "float32",
-      "numel": 143360,
-      "mean": -0.000105,
-      "std": 0.047266,
-      "min": -0.198529,
-      "max": 0.219917,
-      "l2_norm": 17.896334,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tf_head.pre.0.bias",
-      "param_type": "bias",
-      "shape": [
-        224
-      ],
-      "dtype": "float32",
-      "numel": 224,
-      "mean": 0.00347,
-      "std": 0.026476,
-      "min": -0.051559,
-      "max": 0.064426,
-      "l2_norm": 0.39876,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tf_head.pre.1.weight",
-      "param_type": "weight",
-      "shape": [
-        224
-      ],
-      "dtype": "float32",
-      "numel": 224,
-      "mean": 1.009845,
-      "std": 0.061034,
-      "min": 0.902051,
-      "max": 1.201392,
-      "l2_norm": 15.141438,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tf_head.pre.1.bias",
-      "param_type": "bias",
-      "shape": [
-        224
-      ],
-      "dtype": "float32",
-      "numel": 224,
-      "mean": -0.118081,
-      "std": 0.02133,
-      "min": -0.2262,
-      "max": -0.063268,
-      "l2_norm": 1.795756,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tf_head.linear_bias.weight",
-      "param_type": "bias",
-      "shape": [
-        53,
-        224
-      ],
-      "dtype": "float32",
-      "numel": 11872,
-      "mean": -0.003552,
-      "std": 0.053552,
-      "min": -0.222225,
-      "max": 0.244523,
-      "l2_norm": 5.847481,
-      "zeros_count": 0,
-      "sparsity_pct": 0.0
-    },
-    {
-      "name": "tf_head.linear_bias.bias",
+      "name": "classifier.8.bias",
       "param_type": "bias",
       "shape": [
         53
       ],
       "dtype": "float32",
       "numel": 53,
-      "mean": 0.008258,
-      "std": 0.039761,
-      "min": -0.078071,
-      "max": 0.068192,
-      "l2_norm": 0.292958,
+      "mean": -0.032359,
+      "std": 0.162105,
+      "min": -0.676649,
+      "max": 0.169984,
+      "l2_norm": 1.192456,
       "zeros_count": 0,
       "sparsity_pct": 0.0
     }
   ],
   "checkpoint_metadata": {
     "architecture": {
-      "type": "AmritaHybridDynamicNet",
+      "name": "DynamicMasterBiLSTM",
       "input_size": 316,
-      "hidden_size": 160,
+      "hidden_size": 128,
       "num_layers": 2,
       "num_classes": 53,
-      "dropout": 0.35
+      "dropout": 0.3,
+      "bidirectional": true,
+      "temporal_attention": true,
+      "sequence_length": 20
     },
     "class_names": [
       "bird",
@@ -1865,74 +605,17 @@
       "you",
       "no_sign"
     ],
-    "classes": [
-      "bird",
-      "you_are_perfect",
-      "monsoon",
-      "afternoon",
-      "angry",
-      "bad",
-      "boy",
-      "eat",
-      "friend",
-      "drinking",
-      "girl",
-      "black",
-      "brother",
-      "good",
-      "father",
-      "evening",
-      "help",
-      "mother",
-      "name",
-      "night",
-      "music",
-      "nose",
-      "cat",
-      "sleep",
-      "sit",
-      "sorry",
-      "stand",
-      "stop",
-      "student",
-      "study",
-      "teacher",
-      "thank_you",
-      "today",
-      "cow",
-      "tomorrow",
-      "welcome",
-      "work",
-      "yesterday",
-      "teeth",
-      "hand",
-      "write",
-      "umbrella",
-      "ring",
-      "dog",
-      "power",
-      "fish",
-      "good_morning",
-      "grey",
-      "hello",
-      "namaste",
-      "i",
-      "you",
-      "no_sign"
-    ],
     "num_classes": 53,
-    "test_accuracy": 0.932,
-    "active_trimmed_test_accuracy": 0.9515,
-    "static_nosign_rejection": 1.0,
-    "lift_nosign_rejection": 1.0,
-    "frozen_dynamic_nosign_rejection": 1.0,
-    "val_accuracy": 0.9536,
-    "top3_accuracy": 0.9806,
-    "top5_accuracy": 0.9806,
-    "macro_f1": 0.9252,
-    "macro_precision": 0.9371,
-    "macro_recall": 0.934,
-    "trained_at": "2026-12-03T00:36:54.163049+00:00",
-    "device": "cuda"
+    "test_accuracy": 0.985,
+    "top3_accuracy": 1.0,
+    "top5_accuracy": 1.0,
+    "macro_f1": 0.9093,
+    "split_ratio": {
+      "train": 0.8,
+      "val": 0.1,
+      "test": 0.1
+    },
+    "dataset_name": "SETU Unified Master Dynamic Dataset (Amrita 49 + Namaste + I + You + NoSign)",
+    "trained_at": "2026-12-09T04:50:00.270785+00:00"
   }
 }

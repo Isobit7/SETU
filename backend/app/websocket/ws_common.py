@@ -98,9 +98,9 @@ def normalize_model_name(raw: str, fallback: str = "unified") -> str:
 
 def _make_kinetic_segmenter() -> KineticEnergySegmenter:
     return KineticEnergySegmenter(
-        energy_threshold=0.013,
+        energy_threshold=0.0092,
         settle_window_frames=2,
-        max_gesture_frames=35,
+        max_gesture_frames=45,
         min_gesture_frames=5,
         alpha_smooth=0.65,
     )
@@ -117,6 +117,8 @@ class RecognitionSessionState:
 
     # Rolling buffers & FPS counters
     rolling_features: deque = field(default_factory=lambda: deque(maxlen=15))
+    rolling_graph_v3_buffer: deque = field(default_factory=lambda: deque(maxlen=24))
+    rolling_dt_buffer: deque = field(default_factory=lambda: deque(maxlen=24))
     recent_face_84d: deque = field(default_factory=lambda: deque(maxlen=30))
     gesture_sequence_buffer: List[np.ndarray] = field(default_factory=list)
     gesture_graph_v3_buffer: List[np.ndarray] = field(default_factory=list)
@@ -125,6 +127,7 @@ class RecognitionSessionState:
     gesture_left_centers: List[Tuple[float, float]] = field(default_factory=list)
     last_conformer_enc: Optional[np.ndarray] = None
     last_nmm_flags: Optional[Tuple[float, float, float]] = None
+    last_holistic_pose_face: Optional[Any] = None
     frame_count: int = 0
     total_stream_frames: int = 0
     last_fps_calc: float = field(default_factory=time.time)
@@ -223,6 +226,8 @@ class RecognitionSessionState:
     def reset_detection_buffers(self, pipeline: Any, clear_sentence: bool = False) -> None:
         """Reset transient frame buffers, debouncers, and vision smoothers cleanly."""
         self.rolling_features.clear()
+        self.rolling_graph_v3_buffer.clear()
+        self.rolling_dt_buffer.clear()
         self.gesture_sequence_buffer.clear()
         self.gesture_graph_v3_buffer.clear()
         self.gesture_dt_buffer.clear()
@@ -230,6 +235,7 @@ class RecognitionSessionState:
         self.gesture_left_centers.clear()
         self.last_conformer_enc = None
         self.last_nmm_flags = None
+        self.last_holistic_pose_face = None
         if clear_sentence:
             self.accumulator.reset()
             self.facial_tracker.reset_sentence()

@@ -174,10 +174,10 @@ def train_cloud_pipeline(
     else:
         # Auto-detect existing processed multi-signer datasets
         candidates = [
-            ROOT_DIR / "data" / "processed" / "isl_multisigner_augmented_26class.npz",
-            ROOT_DIR / "data" / "processed" / "isl_master_clean_126d.npz",
-            ROOT_DIR / "data" / "processed" / "isl_combined_master_26class.npz",
-            ROOT_DIR / "data" / "processed" / "isl_dualhand_26class.npz",
+            ROOT_DIR / "data" / "processed" / "archive" / "legacy_isl_multisigner_26class.npz",
+            ROOT_DIR / "data" / "processed" / "static" / "isl_master_clean_126d.npz",
+            ROOT_DIR / "data" / "processed" / "archive" / "legacy_isl_combined_26class.npz",
+            ROOT_DIR / "data" / "processed" / "archive" / "legacy_isl_dualhand_26class.npz",
         ]
         dataset_file = next((c for c in candidates if c.exists()), None)
 
@@ -189,7 +189,7 @@ def train_cloud_pipeline(
     else:
         logger.info("Generating multi-signer benchmark dataset (42,000 samples)...")
         from scripts.generate_multisigner_dataset import generate_multisigner_dataset
-        gen_target = ROOT_DIR / "data" / "processed" / "isl_multisigner_augmented_26class.npz"
+        gen_target = ROOT_DIR / "data" / "processed" / "archive" / "legacy_isl_multisigner_26class.npz"
         generate_multisigner_dataset(output_npz=str(gen_target))
         data = np.load(gen_target, allow_pickle=True)
         X = data["X"] if "X" in data else data["features"]

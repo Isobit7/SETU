@@ -1,25 +1,393 @@
 {
-  "model_name": "SETU De-Collided Dynamic Master Conv1D+BiLSTM+Attention",
-  "timestamp": "2026-12-03T00:36:54.163049+00:00",
+  "dataset_name": "SETU Unified Master Dynamic Dataset",
+  "total_samples": 3363,
   "num_classes": 53,
-  "test_samples": 103,
-  "static_hard_negative_test_samples": 108,
-  "lift_hard_negative_test_samples": 108,
-  "frozen_dynamic_negative_test_samples": 58,
-  "test_accuracy": 0.932,
-  "active_trimmed_test_accuracy": 0.9515,
-  "static_nosign_rejection": 1.0,
-  "lift_nosign_rejection": 1.0,
-  "frozen_dynamic_nosign_rejection": 1.0,
-  "top3_accuracy": 0.9806,
-  "top5_accuracy": 0.9806,
-  "macro_f1": 0.9252,
-  "architecture": {
-    "type": "AmritaHybridDynamicNet",
-    "input_size": 316,
-    "hidden_size": 160,
-    "num_layers": 2,
-    "num_classes": 53,
-    "dropout": 0.35
-  }
+  "class_names": [
+    "bird",
+    "you_are_perfect",
+    "monsoon",
+    "afternoon",
+    "angry",
+    "bad",
+    "boy",
+    "eat",
+    "friend",
+    "drinking",
+    "girl",
+    "black",
+    "brother",
+    "good",
+    "father",
+    "evening",
+    "help",
+    "mother",
+    "name",
+    "night",
+    "music",
+    "nose",
+    "cat",
+    "sleep",
+    "sit",
+    "sorry",
+    "stand",
+    "stop",
+    "student",
+    "study",
+    "teacher",
+    "thank_you",
+    "today",
+    "cow",
+    "tomorrow",
+    "welcome",
+    "work",
+    "yesterday",
+    "teeth",
+    "hand",
+    "write",
+    "umbrella",
+    "ring",
+    "dog",
+    "power",
+    "fish",
+    "good_morning",
+    "grey",
+    "hello",
+    "namaste",
+    "i",
+    "you",
+    "no_sign"
+  ],
+  "splits": {
+    "train": 2659,
+    "validation": 470,
+    "test": 234
+  },
+  "test_metrics": {
+    "overall_accuracy": 0.9017,
+    "overall_accuracy_pct": 90.17,
+    "top3_accuracy_pct": 99.57,
+    "top5_accuracy_pct": 100.0,
+    "macro_f1": 0.9035
+  },
+  "per_class": {
+    "bird": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 12
+    },
+    "you_are_perfect": {
+      "precision": 1.0,
+      "recall": 0.6667,
+      "f1_score": 0.8,
+      "support": 6
+    },
+    "monsoon": {
+      "precision": 1.0,
+      "recall": 0.8333,
+      "f1_score": 0.9091,
+      "support": 12
+    },
+    "afternoon": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "angry": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "bad": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "boy": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "eat": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "friend": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "drinking": {
+      "precision": 1.0,
+      "recall": 0.8333,
+      "f1_score": 0.9091,
+      "support": 6
+    },
+    "girl": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "black": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 12
+    },
+    "brother": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "good": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "father": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "evening": {
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1_score": 0.8571,
+      "support": 6
+    },
+    "help": {
+      "precision": 0.8571,
+      "recall": 1.0,
+      "f1_score": 0.9231,
+      "support": 6
+    },
+    "mother": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 6
+    },
+    "name": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "night": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "music": {
+      "precision": 0.3333,
+      "recall": 1.0,
+      "f1_score": 0.5,
+      "support": 1
+    },
+    "nose": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "cat": {
+      "precision": 1.0,
+      "recall": 0.1667,
+      "f1_score": 0.2857,
+      "support": 12
+    },
+    "sleep": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "sit": {
+      "precision": 0.1667,
+      "recall": 1.0,
+      "f1_score": 0.2857,
+      "support": 1
+    },
+    "sorry": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "stand": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "stop": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "student": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "study": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "teacher": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "thank_you": {
+      "precision": 0.0909,
+      "recall": 1.0,
+      "f1_score": 0.1667,
+      "support": 1
+    },
+    "today": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "cow": {
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1_score": 0.8571,
+      "support": 12
+    },
+    "tomorrow": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "welcome": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "work": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "yesterday": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "teeth": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "hand": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "write": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "umbrella": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "ring": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "dog": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 8
+    },
+    "power": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "fish": {
+      "precision": 0.8,
+      "recall": 0.6667,
+      "f1_score": 0.7273,
+      "support": 12
+    },
+    "good_morning": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 12
+    },
+    "grey": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 12
+    },
+    "hello": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 12
+    },
+    "namaste": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    },
+    "i": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "support": 1
+    },
+    "you": {
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1_score": 0.6667,
+      "support": 1
+    },
+    "no_sign": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 1
+    }
+  },
+  "trained_at": "2026-12-09T08:32:07.953112+00:00"
 }

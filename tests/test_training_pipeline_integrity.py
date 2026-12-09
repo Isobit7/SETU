@@ -119,8 +119,8 @@ def test_hand_dropout_distribution_and_zero_padding():
 
 def test_signer_and_split_isolation_zero_leakage():
     """Train, validation, and test splits are strictly disjoint with zero synthetic test leakage."""
-    dataset_path = Path("data/processed/isl_master_clean_126d.npz")
-    augmented_path = Path("data/processed/isl_multisigner_augmented_26class.npz")
+    dataset_path = Path("data/processed/static/isl_master_clean_126d.npz")
+    augmented_path = Path("data/processed/archive/legacy_isl_multisigner_26class.npz")
 
     if not dataset_path.exists() or not augmented_path.exists():
         pytest.skip("Required processed datasets not found")

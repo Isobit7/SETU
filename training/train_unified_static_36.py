@@ -65,17 +65,17 @@ def train_static_36() -> None:
     np.random.seed(42)
     t0 = time.perf_counter()
 
-    setu_d = np.load(ROOT_DIR / "data" / "processed" / "setu_custom_video_split_126d.npz", allow_pickle=True)
-    num_d = np.load(ROOT_DIR / "data" / "processed" / "static_isl_numerals_126d.npz", allow_pickle=True)
+    setu_d = np.load(ROOT_DIR / "data" / "processed" / "static" / "setu_webcam_custom_126d.npz", allow_pickle=True)
+    num_d = np.load(ROOT_DIR / "data" / "processed" / "static" / "isl_numerals_0_9_126d.npz", allow_pickle=True)
     Xn_can = canonicalize_126d_batch(num_d["X"])
     yn_mapped = np.asarray([CLASS_TO_IDX[str(num_d["classes"][int(yi)])] for yi in num_d["y"]], dtype=np.int64)
     sp_num = np.asarray([str(s) for s in num_d["splits"]])
 
     sources: Dict[str, Tuple[np.ndarray, np.ndarray, np.ndarray]] = {
-        "realsign": load_canonical_source(ROOT_DIR / "data" / "processed" / "realsign_dualhand_126d.npz"),
-        "static_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "static_isl_alphabet_126d.npz"),
-        "isl_master": load_canonical_source(ROOT_DIR / "data" / "processed" / "isl_master_clean_126d.npz"),
-        "hf_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "hf_isl_dualhand_26class.npz"),
+        "realsign": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "realsign_126d.npz"),
+        "static_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "static_isl_alphabet_126d.npz"),
+        "isl_master": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "isl_master_clean_126d.npz"),
+        "hf_isl": load_canonical_source(ROOT_DIR / "data" / "processed" / "static" / "hf_isl_alphabet_126d.npz"),
         "setu_custom": (setu_d["X"], setu_d["y"].astype(np.int64), np.asarray([str(s) for s in setu_d["splits"]])),
         "isl_numerals": (Xn_can, yn_mapped, sp_num),
     }

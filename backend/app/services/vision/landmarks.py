@@ -5,6 +5,7 @@ with comprehensive artifact checks and clear exception handling.
 """
 
 import math
+import threading
 from pathlib import Path
 import time
 from typing import Optional, Union, Any
@@ -247,6 +248,8 @@ class HandLandmarkerWrapper:
         self.smooth_landmarks = smooth_landmarks
         self._landmarker: Optional[Any] = None
         self._prev_hands: list[Optional[list[tuple[float, float, float]]]] = []
+        self._video_lock = threading.Lock()
+        self._last_ts_ms: int = 0
         self._hand_filters: list[OneEuroFilter] = [
             OneEuroFilter(min_cutoff=1.5, beta=4.0) for _ in range(self.num_hands)
         ]
@@ -270,7 +273,7 @@ class HandLandmarkerWrapper:
             base_opts = python.BaseOptions(model_asset_buffer=task_model_bytes)
             opts = vision.HandLandmarkerOptions(
                 base_options=base_opts,
-                running_mode=vision.RunningMode.IMAGE,
+                running_mode=vision.RunningMode.VIDEO,
                 num_hands=self.num_hands,
                 min_hand_detection_confidence=self.min_detection_confidence,
                 min_hand_presence_confidence=self.min_detection_confidence,
@@ -304,7 +307,10 @@ class HandLandmarkerWrapper:
         try:
             rgb_frame = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
-            result = self._landmarker.detect(mp_image)
+            with self._video_lock:
+                ts_ms = max(int(time.monotonic() * 1000), self._last_ts_ms + 1)
+                self._last_ts_ms = ts_ms
+                result = self._landmarker.detect_for_video(mp_image, ts_ms)
             if self.smooth_landmarks and result is not None and getattr(result, "hand_landmarks", None):
                 hands = result.hand_landmarks
                 while len(self._hand_filters) < len(hands):

@@ -39,6 +39,7 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 def main() -> None:
+    torch.set_num_threads(min(4, max(1, torch.get_num_threads() // 2)))
     torch.manual_seed(42)
     np.random.seed(42)
 

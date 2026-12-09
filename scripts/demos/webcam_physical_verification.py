@@ -71,7 +71,7 @@ def run_webcam_verification():
     tip_distances = []
 
     # Directories for genuine non-sign data
-    raw_nonsign_dir = PROJECT_ROOT / "data" / "raw" / "real_no_sign"
+    raw_nonsign_dir = PROJECT_ROOT / "data" / "raw" / "negative" / "webcam_no_sign"
     processed_dir = PROJECT_ROOT / "data" / "processed"
     raw_nonsign_dir.mkdir(parents=True, exist_ok=True)
     processed_dir.mkdir(parents=True, exist_ok=True)
