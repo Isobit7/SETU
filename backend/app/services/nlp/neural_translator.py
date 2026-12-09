@@ -6,6 +6,7 @@ fluent English sentence generation from raw sign language tokens.
 
 from __future__ import annotations
 
+from collections import OrderedDict
 import logging
 import re
 import threading
@@ -40,6 +41,11 @@ class NeuralGlossTranslator:
         self.is_loading = False
         self.device = "cpu"
         self._infer_lock = threading.Lock()
+        self._cache_lock = threading.Lock()
+        self._translate_cache: "OrderedDict[Tuple[str, str, str], str]" = OrderedDict()
+        self._word_gloss_cache: "OrderedDict[str, str]" = OrderedDict()
+        self._en_gloss_cache: "OrderedDict[str, List[str]]" = OrderedDict()
+        self._cache_max = 256
 
     @classmethod
     def get_instance(cls, model_id: str = DEFAULT_MODEL_ID) -> "NeuralGlossTranslator":
@@ -111,8 +117,12 @@ class NeuralGlossTranslator:
                 except Exception as pe:
                     logger.warning("Could not load Pose-to-LLM adapter (%s): %s", self.pose_adapter_path, pe)
             self.model = mdl.eval()
+            if getattr(self.model, "generation_config", None) is not None:
+                self.model.generation_config.temperature = None
+                self.model.generation_config.top_p = None
+                self.model.generation_config.top_k = None
             self.is_loaded = True
-            logger.info("NeuralGlossTranslator loaded successfully on %s.", self.device)
+            logger.info("NeuralGlossTranslator (Qwen2.5 main engine) loaded successfully on %s.", self.device)
         except Exception as e:
             logger.warning("Could not load NeuralGlossTranslator (%s): %s", self.model_id, e)
             self.is_loaded = False
@@ -157,6 +167,14 @@ class NeuralGlossTranslator:
         if not self.is_loaded or self.model is None or self.tokenizer is None:
             # Fallback to Title-cased join if model is not loaded
             return gloss_input.capitalize() + "."
+
+        cache_key = (gloss_input.upper(), (facial_intent or "neutral").strip().lower(), lang.lower())
+        if pose_traj is None and nmm_flags is None:
+            with self._cache_lock:
+                cached = self._translate_cache.get(cache_key)
+                if cached is not None:
+                    self._translate_cache.move_to_end(cache_key)
+                    return cached
 
         try:
             import torch
@@ -208,39 +226,40 @@ class NeuralGlossTranslator:
                     txt = self.tokenizer.decode(gen[0], skip_special_tokens=True).strip()
                     result = txt.splitlines()[0].strip() if txt else ""
             else:
+                intent_desc_map = {
+                    "neutral": "neutral statement",
+                    "question_surprise": "question (raised brows / interrogative)",
+                    "happy_polite": "polite or friendly request",
+                    "angry_negation": "firm negation or prohibition",
+                    "distress_pain": "urgent distress or pain",
+                    "sad_unwell": "apologetic or unwell tone",
+                }
+                tone_label = intent_desc_map.get((facial_intent or "neutral").strip().lower(), "neutral statement")
                 system_prompt = (
-                    "You are an expert Indian Sign Language (ISL) to fluent English translator.\n"
-                    "ISL uses Subject-Object-Verb (SOV) grammar with clause-final question words (WHERE, WHAT, HOW, WHY, WHEN) "
-                    "and clause-final modal verbs (NEED, WANT).\n"
+                    "You are SETU's primary Indian Sign Language (ISL) to natural English translator.\n"
+                    "ISL uses Subject-Object-Verb (SOV) grammar with clause-final question words (WHERE, WHAT, HOW, WHY, WHEN), "
+                    "clause-final modals (NEED, WANT), and clause-final negation (NOT, NO).\n"
                     "Rules:\n"
-                    "1. Clause-final question words must be fronted into standard English questions: 'DOCTOR WHERE' -> 'Where is the doctor?', 'NAME WHAT' -> 'What is your name?'.\n"
-                    "2. Clause-final NEED/WANT expresses the signer's desire: 'I HELP NEED' -> 'I need help.', 'WATER WANT' -> 'I want water.'.\n"
-                    "3. Clause-final NOT/NO expresses negation: 'TEA LIKE NOT' -> 'I do not like tea.'.\n"
-                    "4. Single words/signs express polite requests or greetings: 'WATER' -> 'I would like water.', 'EAT' -> 'I want to eat.', 'HELLO' -> 'Hello!'.\n"
-                    "5. Output ONLY the translated English sentence, without extra commentary or quotes."
+                    "1. Front clause-final WH-words into grammatical English questions.\n"
+                    "2. Handle clause-final NEED/WANT as desire and NOT/NO using full uncontracted negation ('do not', 'is not').\n"
+                    "3. Respect the Facial Tone when framing the sentence (urgent/polite/question/negation).\n"
+                    "4. For single-word requests (WATER, HELP, MEDICINE, EAT, DRINK), express a natural complete phrase; for greetings/nouns/single letters, keep clear.\n"
+                    "5. Join separated fingerspelled letters (e.g. S A T H W I K -> Sathwik). Output ONLY the single English sentence."
                 )
 
                 messages = [
                     {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": "ISL: HELLO"},
-                    {"role": "assistant", "content": "Hello!"},
-                    {"role": "user", "content": "ISL: ME WATER DRINK WANT"},
-                    {"role": "assistant", "content": "I want to drink water."},
-                    {"role": "user", "content": "ISL: I HELP NEED"},
-                    {"role": "assistant", "content": "I need help."},
-                    {"role": "user", "content": "ISL: DOCTOR WHERE"},
+                    {"role": "user", "content": "Tone: neutral statement\nISL: ME WATER DRINK"},
+                    {"role": "assistant", "content": "I want water."},
+                    {"role": "user", "content": "Tone: urgent distress or pain\nISL: HELP"},
+                    {"role": "assistant", "content": "Urgent: please help me immediately!"},
+                    {"role": "user", "content": "Tone: question (raised brows / interrogative)\nISL: DOCTOR WHERE"},
                     {"role": "assistant", "content": "Where is the doctor?"},
-                    {"role": "user", "content": "ISL: YOU NAME WHAT"},
-                    {"role": "assistant", "content": "What is your name?"},
-                    {"role": "user", "content": "ISL: HOW YOU"},
-                    {"role": "assistant", "content": "How are you?"},
-                    {"role": "user", "content": "ISL: MOTHER MEDICINE BUY NEED"},
-                    {"role": "assistant", "content": "I need medicine for my mother."},
-                    {"role": "user", "content": "ISL: MY NAME S A T H W I K"},
+                    {"role": "user", "content": "Tone: neutral statement\nISL: MY NAME S A T H W I K"},
                     {"role": "assistant", "content": "My name is Sathwik."},
-                    {"role": "user", "content": "ISL: I TEA LIKE NOT"},
-                    {"role": "assistant", "content": "I do not like tea."},
-                    {"role": "user", "content": f"ISL: {gloss_input}"},
+                    {"role": "user", "content": "Tone: neutral statement\nISL: I LOVE YOU NOT"},
+                    {"role": "assistant", "content": "I do not love you."},
+                    {"role": "user", "content": f"Tone: {tone_label}\nISL: {gloss_input}"},
                 ]
 
                 prompt = self.tokenizer.apply_chat_template(
@@ -253,10 +272,7 @@ class NeuralGlossTranslator:
                             **inputs,
                             max_new_tokens=36,
                             do_sample=False,
-                            repetition_penalty=1.1,
-                            temperature=None,
-                            top_p=None,
-                            top_k=None,
+                            repetition_penalty=1.08,
                             pad_token_id=self.tokenizer.eos_token_id,
                         )
                     gen_tokens = outputs[0][len(inputs.input_ids[0]):]
@@ -289,14 +305,134 @@ class NeuralGlossTranslator:
                 else facial_intent
             )
             if effective_intent and effective_intent != "neutral":
-                result = syntax_transformer._apply_facial_intent(result, [w.upper() for w in deduped], effective_intent)
+                if effective_intent == "distress_pain" and "urgent" not in result.lower():
+                    result = syntax_transformer._apply_facial_intent(result, [w.upper() for w in deduped], effective_intent)
+                elif effective_intent not in ("distress_pain", "question_surprise"):
+                    result = syntax_transformer._apply_facial_intent(result, [w.upper() for w in deduped], effective_intent)
             if is_question_ctx and not result.endswith("?"):
                 result = result.rstrip(".!").strip() + "?"
+
+            if pose_traj is None and nmm_flags is None and result:
+                with self._cache_lock:
+                    self._translate_cache[cache_key] = result
+                    if len(self._translate_cache) > self._cache_max:
+                        self._translate_cache.popitem(last=False)
 
             return result
         except Exception as e:
             logger.warning("NeuralGlossTranslator inference error: %s. Using heuristic fallback.", e)
             return gloss_input.capitalize() + "."
+
+    def word_to_gloss(self, raw_word: str) -> str:
+        """Fix fingerspelling typos and convert an arbitrary word into its base uppercase ISL gloss."""
+        clean = str(raw_word or "").strip().upper()
+        if not clean:
+            return ""
+        with self._cache_lock:
+            cached = self._word_gloss_cache.get(clean)
+            if cached is not None:
+                self._word_gloss_cache.move_to_end(clean)
+                return cached
+        if not self.is_loaded or self.model is None or self.tokenizer is None:
+            return clean
+        try:
+            import torch
+
+            system_prompt = (
+                "Fix any fingerspelling typo in the English word and output its base uppercase root word "
+                "(no -ing, -ed, or plural -s suffixes; e.g., WATR->WATER, DRINKING->DRINK, COFFE->COFFEE, "
+                "HSPTL->HOSPITAL, DOCTORS->DOCTOR, SCHOL->SCHOOL, BREAD->BREAD). Output ONLY 1 uppercase word."
+            )
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": "WATR"},
+                {"role": "assistant", "content": "WATER"},
+                {"role": "user", "content": "DRINKING"},
+                {"role": "assistant", "content": "DRINK"},
+                {"role": "user", "content": "HSPTL"},
+                {"role": "assistant", "content": "HOSPITAL"},
+                {"role": "user", "content": clean},
+            ]
+            prompt = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+            with self._infer_lock:
+                inputs = self.tokenizer([prompt], return_tensors="pt").to(self.model.device)
+                with torch.inference_mode():
+                    outputs = self.model.generate(
+                        **inputs,
+                        max_new_tokens=10,
+                        do_sample=False,
+                        pad_token_id=self.tokenizer.eos_token_id,
+                    )
+                gen_tokens = outputs[0][len(inputs.input_ids[0]):]
+                ans = self.tokenizer.decode(gen_tokens, skip_special_tokens=True).strip().upper()
+            token = re.sub(r"[^A-Z_]", "", ans.split()[0]) if ans else clean
+            out = token or clean
+            with self._cache_lock:
+                self._word_gloss_cache[clean] = out
+                if len(self._word_gloss_cache) > self._cache_max:
+                    self._word_gloss_cache.popitem(last=False)
+            return out
+        except Exception as exc:
+            logger.debug("Qwen word_to_gloss failed for '%s': %s", clean, exc)
+            return clean
+
+    def english_to_gloss(self, text: str) -> List[str]:
+        """Convert natural English text into uppercase ISL SOV gloss tokens using Qwen2.5 as main model."""
+        clean = str(text or "").strip()
+        if not clean:
+            return []
+        cache_key = clean.lower()
+        with self._cache_lock:
+            cached = self._en_gloss_cache.get(cache_key)
+            if cached is not None:
+                self._en_gloss_cache.move_to_end(cache_key)
+                return list(cached)
+        if not self.is_loaded or self.model is None or self.tokenizer is None:
+            return []
+        try:
+            import torch
+
+            system_prompt = (
+                "Convert English text into uppercase Indian Sign Language (ISL) SOV gloss tokens.\n"
+                "Rules: Strip articles (A, AN, THE) and be-verbs (IS, AM, ARE, WAS, WERE). "
+                "Put TIME tokens first, SUBJECT, OBJECT, base VERB, and WH-words or NOT last. "
+                "Join multi-word greetings with underscore (GOOD_MORNING, THANK_YOU). Output ONLY space-separated uppercase tokens."
+            )
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": "Tomorrow I will go to the doctor"},
+                {"role": "assistant", "content": "TOMORROW I DOCTOR GO"},
+                {"role": "user", "content": "I do not want tea"},
+                {"role": "assistant", "content": "I TEA WANT NOT"},
+                {"role": "user", "content": "What is your name?"},
+                {"role": "assistant", "content": "YOU NAME WHAT"},
+                {"role": "user", "content": "I want cold water"},
+                {"role": "assistant", "content": "ME COLD WATER WANT"},
+                {"role": "user", "content": clean},
+            ]
+            prompt = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+            with self._infer_lock:
+                inputs = self.tokenizer([prompt], return_tensors="pt").to(self.model.device)
+                with torch.inference_mode():
+                    outputs = self.model.generate(
+                        **inputs,
+                        max_new_tokens=28,
+                        do_sample=False,
+                        pad_token_id=self.tokenizer.eos_token_id,
+                    )
+                gen_tokens = outputs[0][len(inputs.input_ids[0]):]
+                raw_out = self.tokenizer.decode(gen_tokens, skip_special_tokens=True).strip().upper()
+            raw_tokens = [re.sub(r"[^A-Z0-9_]", "", tok) for tok in raw_out.replace("-", "_").split()]
+            tokens = [t for t in raw_tokens if t]
+            if tokens:
+                with self._cache_lock:
+                    self._en_gloss_cache[cache_key] = list(tokens)
+                    if len(self._en_gloss_cache) > self._cache_max:
+                        self._en_gloss_cache.popitem(last=False)
+            return tokens
+        except Exception as exc:
+            logger.debug("Qwen english_to_gloss failed for '%s': %s", clean, exc)
+            return []
 
 
 # Global singleton instance

@@ -76,7 +76,7 @@ from training.features.graph_v3 import extract_graph_v3_frame, pack_graph_v3_fla
 
 logger = logging.getLogger("setu.backend.ws")
 
-_LIVE_FACIAL_VIT = os.getenv("SETU_LIVE_FACIAL_VIT", "0").strip().lower() in ("1", "true", "yes")
+_LIVE_FACIAL_VIT = os.getenv("SETU_LIVE_FACIAL_VIT", "1").strip().lower() in ("1", "true", "yes")
 _ALPHABET_MODELS = ("realsign", "isl_numerals")
 
 
@@ -877,7 +877,7 @@ async def process_video_frame(
         or state.last_holistic_pose_face is None
         or (state.total_stream_frames % 6) == 3
     )
-    face_cadence = 6 if hands_recently_seen else 8
+    face_cadence = 4 if hands_recently_seen else 5
     run_face_tracker = bool(
         pipeline.face_landmarker is not None
         and state.facial_tracker.meaning_mode != "literal"
@@ -1385,19 +1385,28 @@ async def process_video_frame(
     live_emotion_expl = "Resting neutral face"
     if facial_clf is not None:
         hands_active_for_face = bool(hand_detected and not hands_in_subtitle_zone)
-        vision_cadence = 12 if hands_active_for_face else 16
-        run_vision_crop = bool(state.total_stream_frames > 1 and (state.total_stream_frames % vision_cadence) == 4)
-        f_intent, f_conf, f_probs, f_expl = await loop.run_in_executor(
-            None,
-            _update_facial_tracker_sync,
-            state,
-            facial_clf,
-            face_vec_84d,
-            face_lms,
-            frame,
-            hands_active_for_face,
-            run_vision_crop,
+        facial_has_vision = bool(
+            getattr(facial_clf, "vision_is_loaded", False)
+            or (_LIVE_FACIAL_VIT and getattr(facial_clf, "vit_is_loaded", False))
         )
+        # Sync face crop extraction to the exact same frame tick as face_landmarker so boxes are never stale
+        run_vision_crop = bool(facial_has_vision and (run_face_tracker or state.total_stream_frames == 1))
+        if not facial_has_vision or run_vision_crop or not hands_active_for_face:
+            f_intent, f_conf, f_probs, f_expl = await loop.run_in_executor(
+                None,
+                _update_facial_tracker_sync,
+                state,
+                facial_clf,
+                face_vec_84d,
+                face_lms,
+                frame,
+                hands_active_for_face,
+                run_vision_crop,
+            )
+        else:
+            f_intent, f_conf, f_probs, f_expl = state.facial_tracker.update(
+                facial_clf, None, hands_active=False, face_bgr=None
+            )
         if state.accumulator.update_facial_intent(f_intent, f_conf, f_expl):
             if state.accumulator.sentence_tokens or state.accumulator.current_word:
                 state.accumulator.translate_sentence(async_neural=True)
@@ -1407,16 +1416,16 @@ async def process_video_frame(
             live_emotion_conf = float(f_conf)
             live_emotion_expl = f_expl
             state._last_live_emotion = (live_emotion_intent, live_emotion_conf, live_emotion_expl)
-        elif face_vec_84d is not None or (run_vision_crop and face_lms and facial_has_vision):
+        elif run_vision_crop or (not facial_has_vision and face_vec_84d is not None):
             live_emotion_intent, live_emotion_conf, live_emotion_expl = await loop.run_in_executor(
                 None,
                 _update_passive_emotion_sync,
                 state,
                 facial_clf,
                 face_vec_84d,
-                face_lms if run_vision_crop else None,
+                face_lms,
                 frame,
-                bool(run_face_tracker and run_vision_crop),
+                bool(run_face_tracker),
             )
             state._last_live_emotion = (live_emotion_intent, live_emotion_conf, live_emotion_expl)
         elif hasattr(state, "_last_live_emotion"):
@@ -1488,6 +1497,12 @@ async def process_video_frame(
         "translated_indic": state.accumulator.translated_indic,
         "translations": {"en": state.accumulator.translated_text, **state.accumulator.translated_indic},
         "sentence_tokens": list(state.accumulator.sentence_tokens),
+        "word_validation": state.accumulator.last_word_validation,
+        "translator_mode": (
+            "qwen2.5_main"
+            if getattr(state.accumulator.neural_translator, "is_loaded", False)
+            else "rules_fallback"
+        ),
         "facial_intent": f_intent,
         "facial_intent_confidence": round(float(f_conf), 4),
         "facial_meaning_mode": state.facial_tracker.meaning_mode,

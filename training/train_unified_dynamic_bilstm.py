@@ -432,13 +432,13 @@ def train_master_model(
     REPORT_SAVE_PATH.parent.mkdir(parents=True, exist_ok=True)
     report = {
         "dataset_name": "SETU Unified Master Dynamic Dataset",
-        "total_samples": len(X),
+        "total_samples": len(X_train) + len(X_val) + len(X_test),
         "num_classes": num_classes,
         "class_names": class_names,
         "splits": {
-            "train": int(np.sum(train_mask)),
-            "validation": int(np.sum(val_mask)),
-            "test": int(np.sum(test_mask)),
+            "train": int(len(X_train)),
+            "validation": int(len(X_val)),
+            "test": int(len(X_test)),
         },
         "test_metrics": {
             "overall_accuracy": round(test_acc, 4),

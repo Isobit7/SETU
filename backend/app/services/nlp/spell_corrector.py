@@ -15,11 +15,57 @@ auto-correction tailored to Indian Sign Language (ISL) fingerspelling error prof
 
 from __future__ import annotations
 
-import difflib
+import json
 import logging
-from typing import Dict, List, Optional, Set, Tuple
+from pathlib import Path
+import re
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 logger = logging.getLogger("setu.spell_corrector")
+_ROOT_DIR = Path(__file__).resolve().parents[4]
+
+# Common everyday words & base gloss forms beyond initial emergency/transit seeds
+_EXTRA_EVERYDAY_WORDS: Set[str] = {
+    "SCHOOL", "HOUSE", "HOME", "OFFICE", "MARKET", "SHOP", "STORE", "ROOM", "DOOR", "WINDOW",
+    "TABLE", "CHAIR", "BED", "BOOK", "PAPER", "PEN", "PENCIL", "PHONE", "MOBILE", "LAPTOP",
+    "CAR", "BIKE", "ROAD", "STREET", "CITY", "VILLAGE", "INDIA", "COUNTRY",
+    "TEA", "COFFEE", "MILK", "BREAD", "RICE", "FOOD", "FRUIT", "APPLE", "BANANA", "DINNER", "LUNCH", "BREAKFAST",
+    "DOG", "CAT", "BIRD", "COW", "FISH", "ANIMAL", "TREE", "FLOWER", "SUN", "MOON", "RAIN", "MONSOON",
+    "BOY", "GIRL", "BABY", "STUDENT", "NAME", "AGE", "JOB", "EMAIL", "ADDRESS",
+    "MORNING", "AFTERNOON", "EVENING", "NIGHT", "LOVE", "LIKE", "HATE", "FEEL", "THINK",
+    "MEET", "ASK", "TELL", "SAY", "SHOW", "FIND", "KEEP", "MAKE", "TRY", "START", "FINISH",
+    "TEACH", "LEARN", "COOK", "CLEAN", "WASH", "DRIVE", "RIDE", "BRING", "SEND", "RECEIVE",
+    "COLD", "COUGH", "HEADACHE", "DIZZY", "BREATHE", "BLOOD", "PRESSURE", "ALLERGY",
+    "BANK", "ACCOUNT", "ATM", "CHEQUE", "SIGNATURE", "CARD", "DEPOSIT", "WITHDRAW", "BALANCE",
+    "UMBRELLA", "HAND", "TEETH", "EYES", "EAR", "NOSE", "HEART", "HEAD", "STOMACH",
+    "RED", "BLUE", "GREEN", "BLACK", "WHITE", "YELLOW", "GREY",
+}
+
+LEMMA_TO_GLOSS: Dict[str, str] = {
+    "DRINKING": "DRINK", "DRINKS": "DRINK", "DRANK": "DRINK",
+    "EATING": "EAT", "EATS": "EAT", "ATE": "EAT",
+    "SLEEPING": "SLEEP", "SLEEPS": "SLEEP", "SLEPT": "SLEEP",
+    "WORKING": "WORK", "WORKS": "WORK", "WORKED": "WORK",
+    "STUDYING": "STUDY", "STUDIES": "STUDY", "STUDIED": "STUDY",
+    "READING": "READ", "READS": "READ",
+    "WRITING": "WRITE", "WRITES": "WRITE", "WROTE": "WRITE",
+    "WALKING": "WALK", "WALKS": "WALK", "WALKED": "WALK",
+    "GOING": "GO", "GOES": "GO", "WENT": "GO",
+    "COMING": "COME", "COMES": "COME", "CAME": "COME",
+    "HELPING": "HELP", "HELPS": "HELP", "HELPED": "HELP",
+    "WANTING": "WANT", "WANTS": "WANT", "WANTED": "WANT",
+    "NEEDING": "NEED", "NEEDS": "NEED", "NEEDED": "NEED",
+    "FEELING": "FEEL", "FEELS": "FEEL", "FELT": "FEEL",
+    "HURTING": "PAIN", "HURTS": "PAIN", "HURT": "PAIN", "ACHES": "PAIN", "ACHE": "PAIN",
+    "DOCTORS": "DOCTOR", "HOSPITALS": "HOSPITAL", "TEACHERS": "TEACHER", "STUDENTS": "STUDENT",
+    "FRIENDS": "FRIEND", "BROTHERS": "BROTHER", "SISTERS": "SISTER", "MEDICINES": "MEDICINE",
+    "BOOKS": "BOOK", "PHONES": "PHONE", "TICKETS": "TICKET", "BANKS": "BANK",
+    "THANKS": "THANK", "THANKING": "THANK",
+}
+
+_NAME_CONTEXT_TOKENS: Set[str] = {"NAME", "MY", "CALLED", "IM", "I_M"}
+_VOWELS: Set[str] = {"A", "E", "I", "O", "U", "Y"}
+_SHORT_ABBREV_WHITELIST: Set[str] = {"TV", "ATM", "ID", "OK", "BP", "HR", "MR", "MS", "DR", "PM", "AM"}
 
 # High-frequency words in ISL dialogue and fingerspelling
 ISL_CANONICAL_DICTIONARY: Set[str] = {
@@ -74,8 +120,10 @@ class ISLSpellCorrector:
 
     def __init__(self, dictionary: Optional[Set[str]] = None) -> None:
         self.dictionary: Set[str] = set(dictionary or ISL_CANONICAL_DICTIONARY)
-        # Seed healthcare & banking domain terms when using the default dictionary
+        # Seed healthcare, banking, everyday words, and trained ISL sign vocabularies
         if dictionary is None:
+            self.dictionary.update(_EXTRA_EVERYDAY_WORDS)
+            self.dictionary.update(LEMMA_TO_GLOSS.values())
             try:
                 from backend.app.services.nlp.domain_packs import HEALTHCARE_PACK, BANKING_PACK
                 for pack in (HEALTHCARE_PACK, BANKING_PACK):
@@ -85,6 +133,24 @@ class ISLSpellCorrector:
                                 self.dictionary.add(part.upper())
             except Exception:
                 pass
+            for meta_rel in (
+                "models/metadata/dynamic_master_label_map.json",
+                "models/pretrained/label_map_include.json",
+                "backend/app/services/nlp/data/indic_lexicon.json",
+            ):
+                mp = _ROOT_DIR / meta_rel
+                if mp.exists():
+                    try:
+                        raw_meta = json.loads(mp.read_text(encoding="utf-8"))
+                        if isinstance(raw_meta, dict):
+                            candidates = raw_meta.get("classes") or raw_meta.get("lexicon", {}).keys() or raw_meta.keys()
+                            for item in candidates:
+                                for part in str(item).replace("_", " ").split():
+                                    clean_p = part.strip().upper()
+                                    if len(clean_p) >= 2 and clean_p.isalpha():
+                                        self.dictionary.add(clean_p)
+                    except Exception:
+                        pass
         # Pre-index dictionary by word length for sub-millisecond candidate lookup
         self.by_length: Dict[int, List[str]] = {}
         for w in self.dictionary:
@@ -151,7 +217,7 @@ class ISLSpellCorrector:
             return clean
 
         best_word = clean
-        best_cost = float("inf")
+        best_rank = (float("inf"), 1, 0, "")
 
         for cand in candidate_pool:
             # Fast prune: do not match words with completely different first characters
@@ -160,15 +226,87 @@ class ISLSpellCorrector:
                 continue
 
             cost = self.weighted_distance(clean, cand)
-            if cost < best_cost:
-                best_cost = cost
+            rank = (round(cost, 6), 0 if cand in ISL_CANONICAL_DICTIONARY else 1, -len(cand), cand)
+            if rank < best_rank:
+                best_rank = rank
                 best_word = cand
 
-        if best_cost <= max_cost_threshold:
-            logger.info("Auto-corrected fingerspelling: '%s' -> '%s' (cost: %.2f)", clean, best_word, best_cost)
+        if best_rank[0] <= max_cost_threshold:
+            logger.info("Auto-corrected fingerspelling: '%s' -> '%s' (cost: %.2f)", clean, best_word, best_rank[0])
             return best_word
 
         return clean
+
+    @staticmethod
+    def _collapse_excess_repeats(word: str) -> str:
+        """Collapse 3+ consecutive repeated characters (keep legitimate doubles like HELLO, COFFEE, ALL)."""
+        return re.sub(r"(.)\1{2,}", r"\1\1", word.upper().strip())
+
+    def to_canonical_gloss(self, word: str) -> str:
+        """Normalize an inflected English word into a canonical ISL root gloss if known."""
+        clean = word.upper().strip()
+        if clean in LEMMA_TO_GLOSS:
+            return LEMMA_TO_GLOSS[clean]
+        # Strip simple plural/gerund only when stem is already a verified dictionary gloss
+        if len(clean) > 4 and clean.endswith("ING") and clean[:-3] in self.dictionary:
+            return clean[:-3]
+        if len(clean) > 4 and clean.endswith("S") and not clean.endswith("SS") and clean[:-1] in self.dictionary:
+            return clean[:-1]
+        return clean
+
+    def validate_and_gloss_word(
+        self,
+        raw_word: str,
+        *,
+        prev_tokens: Sequence[str] = (),
+        neural_translator: Optional[object] = None,
+    ) -> Tuple[str, bool, str]:
+        """Validate whether an assembled fingerspelled word is meaningful and convert it to a canonical ISL gloss.
+
+        Returns (canonical_gloss, is_meaningful, reason).
+        """
+        clean = self._collapse_excess_repeats(raw_word)
+        if not clean:
+            return ("", False, "empty")
+        if clean.isdigit() or clean in _SHORT_ABBREV_WHITELIST:
+            return (clean, True, "digit_or_abbrev")
+
+        # 1. Known lemma or exact canonical dictionary match (zero-latency)
+        lemma = self.to_canonical_gloss(clean)
+        if lemma in self.dictionary:
+            return (lemma, True, "canonical_gloss")
+
+        # 2. Phonological fingerspelling correction against ISL lexicon
+        corrected = self.correct(clean)
+        corrected_gloss = self.to_canonical_gloss(corrected)
+        if corrected_gloss in self.dictionary:
+            return (corrected_gloss, True, "phonological_correction")
+
+        # 3. Preserve intentional personal names (e.g. MY NAME SATHWIK)
+        prev_upper = [str(t).strip().upper() for t in prev_tokens if str(t).strip()]
+        if prev_upper and prev_upper[-1] in _NAME_CONTEXT_TOKENS:
+            return (clean, True, "proper_name")
+
+        # 4. Ask Qwen 2.5 (main NLP model) to repair typos / normalize word into ISL base gloss
+        if neural_translator is not None and getattr(neural_translator, "is_loaded", False) and len(clean) >= 3:
+            word_to_gloss_fn = getattr(neural_translator, "word_to_gloss", None)
+            if callable(word_to_gloss_fn):
+                try:
+                    q_gloss = str(word_to_gloss_fn(clean) or "").strip().upper()
+                    if q_gloss and q_gloss != "INVALID" and re.fullmatch(r"[A-Z][A-Z_]{1,23}", q_gloss):
+                        q_gloss = self.to_canonical_gloss(q_gloss)
+                        if q_gloss in self.dictionary or any(c in _VOWELS for c in q_gloss):
+                            return (q_gloss, True, "qwen2.5_gloss")
+                except Exception as exc:
+                    logger.debug("Qwen word_to_gloss fallback for '%s': %s", clean, exc)
+
+        # 5. Gibberish / raw nonsense check: 4+ letters with no vowels (e.g. XQZKP) or consonant mash
+        if len(clean) >= 4 and not any(c in _VOWELS for c in clean):
+            return ("", False, "invalid_spelling_no_vowels")
+        if len(clean) >= 4 and re.search(r"[BCDFGHJKLMNPQRSTVWXZ]{5,}", clean):
+            return ("", False, "invalid_consonant_cluster")
+
+        return (clean, True, "unlisted_word")
 
 
 # Global singleton instance

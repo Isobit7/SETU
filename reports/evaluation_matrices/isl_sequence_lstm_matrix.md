@@ -3,9 +3,9 @@
 > **Model ID:** `isl_sequence_lstm`  
 > **Task:** Continuous Phrase & Greeting Recognition  
 > **Architecture:** 2-Layer Bidirectional LSTM + Multi-Head Attention  
-> **File:** `models\weights\isl_sequence_lstm.pth` (3.50 MB)  
-> **Last Modified:** 2026-12-09T04:50:00.315336+00:00  
-> **Total Parameters:** `914,093` (909,180 weights, 4,913 biases)  
+> **File:** `models\weights\isl_sequence_lstm.pth` (1.28 MB)  
+> **Last Modified:** 2026-12-09T16:19:31.456782+00:00  
+> **Total Parameters:** `332,526` (329,660 weights, 2,866 biases)  
 
 ---
 
@@ -29,12 +29,12 @@
 
 | Metric | Empirical Result | Target Benchmark |
 | :--- | :--- | :--- |
-| **Test Accuracy** | **0.9850** | Production SLA Passed |
+| **Test Accuracy** | **0.8359** | Production SLA Passed |
 | **Fine Tuned Accuracy** | **1.0000** | Production SLA Passed |
-| **Macro F1** | **0.9093** | Production SLA Passed |
+| **Macro F1** | **0.8088** | Production SLA Passed |
 | **Latency Cuda Ms** | **4.2000** | Production SLA Passed |
-| **Top3 Accuracy** | **1.0000** | Production SLA Passed |
-| **Top5 Accuracy** | **1.0000** | Production SLA Passed |
+| **Top3 Accuracy** | **0.9331** | Production SLA Passed |
+| **Top5 Accuracy** | **0.9514** | Production SLA Passed |
 
 ---
 
@@ -42,38 +42,38 @@
 
 | Layer / Tensor Name | Type | Shape | Dtype | Parameters | Mean | Std | Min | Max | L2 Norm | Sparsity |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `input_norm.weight` | `weight` | `[316]` | `float32` | `316` | 1.0200 | 0.1877 | 0.6337 | 1.7764 | 18.4345 | 0.0% |
-| `input_norm.bias` | `bias` | `[316]` | `float32` | `316` | -0.0028 | 0.0504 | -0.1561 | 0.1653 | 0.8961 | 0.0% |
-| `lstm.weight_ih_l0` | `weight` | `[512, 316]` | `float32` | `161,792` | -0.0005 | 0.0800 | -0.4114 | 0.3754 | 32.1780 | 0.0% |
-| `lstm.weight_hh_l0` | `weight` | `[512, 128]` | `float32` | `65,536` | -0.0005 | 0.0922 | -0.3763 | 0.5061 | 23.6147 | 0.0% |
-| `lstm.bias_ih_l0` | `bias` | `[512]` | `float32` | `512` | 0.0326 | 0.0709 | -0.1249 | 0.2376 | 1.7632 | 0.0% |
-| `lstm.bias_hh_l0` | `bias` | `[512]` | `float32` | `512` | 0.0333 | 0.0733 | -0.1408 | 0.2718 | 1.8198 | 0.0% |
-| `lstm.weight_ih_l0_reverse` | `weight` | `[512, 316]` | `float32` | `161,792` | 0.0007 | 0.0801 | -0.3739 | 0.4034 | 32.2078 | 0.0% |
-| `lstm.weight_hh_l0_reverse` | `weight` | `[512, 128]` | `float32` | `65,536` | 0.0008 | 0.0914 | -0.3969 | 0.4145 | 23.4071 | 0.0% |
-| `lstm.bias_ih_l0_reverse` | `bias` | `[512]` | `float32` | `512` | 0.0240 | 0.0732 | -0.1756 | 0.2308 | 1.7417 | 0.0% |
-| `lstm.bias_hh_l0_reverse` | `bias` | `[512]` | `float32` | `512` | 0.0265 | 0.0719 | -0.1476 | 0.2273 | 1.7328 | 0.0% |
-| `lstm.weight_ih_l1` | `weight` | `[512, 256]` | `float32` | `131,072` | -0.0006 | 0.0868 | -0.3944 | 0.3864 | 31.4338 | 0.0% |
-| `lstm.weight_hh_l1` | `weight` | `[512, 128]` | `float32` | `65,536` | 0.0006 | 0.0951 | -0.5023 | 0.4064 | 24.3498 | 0.0% |
-| `lstm.bias_ih_l1` | `bias` | `[512]` | `float32` | `512` | -0.0561 | 0.0722 | -0.2524 | 0.1157 | 2.0683 | 0.0% |
-| `lstm.bias_hh_l1` | `bias` | `[512]` | `float32` | `512` | -0.0550 | 0.0722 | -0.2324 | 0.1019 | 2.0523 | 0.0% |
-| `lstm.weight_ih_l1_reverse` | `weight` | `[512, 256]` | `float32` | `131,072` | -0.0006 | 0.0860 | -0.3672 | 0.3524 | 31.1335 | 0.0% |
-| `lstm.weight_hh_l1_reverse` | `weight` | `[512, 128]` | `float32` | `65,536` | 0.0016 | 0.0958 | -0.4042 | 0.4598 | 24.5268 | 0.0% |
-| `lstm.bias_ih_l1_reverse` | `bias` | `[512]` | `float32` | `512` | -0.0576 | 0.0747 | -0.2385 | 0.1161 | 2.1325 | 0.0% |
-| `lstm.bias_hh_l1_reverse` | `bias` | `[512]` | `float32` | `512` | -0.0556 | 0.0715 | -0.2874 | 0.1151 | 2.0484 | 0.0% |
-| `attention.0.weight` | `weight` | `[64, 256]` | `float32` | `16,384` | -0.0001 | 0.0666 | -0.2329 | 0.2326 | 8.5284 | 0.0% |
-| `attention.0.bias` | `bias` | `[64]` | `float32` | `64` | -0.0023 | 0.1627 | -0.2833 | 0.2631 | 1.2918 | 0.0% |
-| `attention.2.weight` | `weight` | `[1, 64]` | `float32` | `64` | 0.0047 | 0.0916 | -0.1616 | 0.1678 | 0.7280 | 0.0% |
-| `classifier.0.weight` | `weight` | `[128, 256]` | `float32` | `32,768` | -0.0001 | 0.0623 | -0.2403 | 0.2524 | 11.2708 | 0.0% |
-| `classifier.0.bias` | `bias` | `[128]` | `float32` | `128` | 0.0043 | 0.0329 | -0.0702 | 0.0790 | 0.3740 | 0.0% |
-| `classifier.1.weight` | `weight` | `[128]` | `float32` | `128` | 1.0004 | 0.0353 | 0.9216 | 1.1047 | 11.3255 | 0.0% |
-| `classifier.1.bias` | `bias` | `[128]` | `float32` | `128` | -0.2064 | 0.0342 | -0.3152 | -0.1383 | 2.3671 | 0.0% |
-| `classifier.4.weight` | `weight` | `[64, 128]` | `float32` | `8,192` | -0.0002 | 0.0769 | -0.2803 | 0.2545 | 6.9626 | 0.0% |
-| `classifier.4.bias` | `bias` | `[64]` | `float32` | `64` | 0.0025 | 0.0381 | -0.0765 | 0.0932 | 0.3030 | 0.0% |
-| `classifier.5.weight` | `weight` | `[64]` | `float32` | `64` | 1.2778 | 0.0417 | 1.1908 | 1.3950 | 10.2277 | 0.0% |
-| `classifier.5.bias` | `bias` | `[64]` | `float32` | `64` | 0.1389 | 0.0272 | 0.0510 | 0.2124 | 1.1316 | 0.0% |
-| `classifier.8.weight` | `weight` | `[53, 64]` | `float32` | `3,392` | -0.0363 | 0.1456 | -0.4107 | 0.3042 | 8.7364 | 0.0% |
-| `classifier.8.bias` | `bias` | `[53]` | `float32` | `53` | -0.0324 | 0.1621 | -0.6766 | 0.1700 | 1.1925 | 0.0% |
+| `input_norm.weight` | `weight` | `[316]` | `float32` | `316` | 0.9516 | 0.2553 | 0.5225 | 2.1601 | 17.5117 | 0.0% |
+| `input_norm.bias` | `bias` | `[316]` | `float32` | `316` | -0.0034 | 0.0454 | -0.1370 | 0.1625 | 0.8074 | 0.0% |
+| `lstm.weight_ih_l0` | `weight` | `[256, 316]` | `float32` | `80,896` | -0.0009 | 0.1104 | -0.5941 | 0.5290 | 31.3878 | 0.0% |
+| `lstm.weight_hh_l0` | `weight` | `[256, 64]` | `float32` | `16,384` | -0.0012 | 0.1559 | -0.6496 | 0.6254 | 19.9527 | 0.0% |
+| `lstm.bias_ih_l0` | `bias` | `[256]` | `float32` | `256` | 0.0517 | 0.1238 | -0.2702 | 0.4367 | 2.1422 | 0.0% |
+| `lstm.bias_hh_l0` | `bias` | `[256]` | `float32` | `256` | 0.0527 | 0.1228 | -0.3056 | 0.4499 | 2.1351 | 0.0% |
+| `lstm.weight_ih_l0_reverse` | `weight` | `[256, 316]` | `float32` | `80,896` | 0.0009 | 0.1098 | -0.7508 | 0.5198 | 31.2319 | 0.0% |
+| `lstm.weight_hh_l0_reverse` | `weight` | `[256, 64]` | `float32` | `16,384` | 0.0012 | 0.1526 | -0.5792 | 0.5460 | 19.5268 | 0.0% |
+| `lstm.bias_ih_l0_reverse` | `bias` | `[256]` | `float32` | `256` | 0.0753 | 0.1274 | -0.2547 | 0.4680 | 2.3647 | 0.0% |
+| `lstm.bias_hh_l0_reverse` | `bias` | `[256]` | `float32` | `256` | 0.0727 | 0.1245 | -0.2050 | 0.3940 | 2.3030 | 0.0% |
+| `lstm.weight_ih_l1` | `weight` | `[256, 128]` | `float32` | `32,768` | 0.0003 | 0.1208 | -0.4731 | 0.4984 | 21.8740 | 0.0% |
+| `lstm.weight_hh_l1` | `weight` | `[256, 64]` | `float32` | `16,384` | 0.0003 | 0.1742 | -0.7611 | 0.7330 | 22.2995 | 0.0% |
+| `lstm.bias_ih_l1` | `bias` | `[256]` | `float32` | `256` | -0.0736 | 0.1137 | -0.3529 | 0.1920 | 2.1640 | 0.0% |
+| `lstm.bias_hh_l1` | `bias` | `[256]` | `float32` | `256` | -0.0831 | 0.1094 | -0.3522 | 0.2020 | 2.1958 | 0.0% |
+| `lstm.weight_ih_l1_reverse` | `weight` | `[256, 128]` | `float32` | `32,768` | 0.0002 | 0.1213 | -0.4899 | 0.5173 | 21.9518 | 0.0% |
+| `lstm.weight_hh_l1_reverse` | `weight` | `[256, 64]` | `float32` | `16,384` | -0.0010 | 0.1683 | -0.7080 | 0.7192 | 21.5422 | 0.0% |
+| `lstm.bias_ih_l1_reverse` | `bias` | `[256]` | `float32` | `256` | -0.0632 | 0.1049 | -0.3369 | 0.1899 | 1.9562 | 0.0% |
+| `lstm.bias_hh_l1_reverse` | `bias` | `[256]` | `float32` | `256` | -0.0727 | 0.1029 | -0.3712 | 0.1727 | 2.0137 | 0.0% |
+| `attention.0.weight` | `weight` | `[64, 128]` | `float32` | `8,192` | -0.0018 | 0.0927 | -0.2800 | 0.3095 | 8.3889 | 0.0% |
+| `attention.0.bias` | `bias` | `[64]` | `float32` | `64` | -0.0311 | 0.2892 | -0.5233 | 0.5708 | 2.3086 | 0.0% |
+| `attention.2.weight` | `weight` | `[1, 64]` | `float32` | `64` | 0.0029 | 0.0835 | -0.1871 | 0.1502 | 0.6634 | 0.0% |
+| `classifier.0.weight` | `weight` | `[128, 128]` | `float32` | `16,384` | -0.0008 | 0.0944 | -0.3342 | 0.3368 | 12.0806 | 0.0% |
+| `classifier.0.bias` | `bias` | `[128]` | `float32` | `128` | 0.0183 | 0.0379 | -0.0855 | 0.0996 | 0.4742 | 0.0% |
+| `classifier.1.weight` | `weight` | `[128]` | `float32` | `128` | 0.9516 | 0.0520 | 0.8377 | 1.0935 | 10.7819 | 0.0% |
+| `classifier.1.bias` | `bias` | `[128]` | `float32` | `128` | -0.3627 | 0.0484 | -0.4983 | -0.2062 | 4.1395 | 0.0% |
+| `classifier.4.weight` | `weight` | `[64, 128]` | `float32` | `8,192` | -0.0024 | 0.1011 | -0.4418 | 0.2935 | 9.1534 | 0.0% |
+| `classifier.4.bias` | `bias` | `[64]` | `float32` | `64` | 0.0025 | 0.0851 | -0.2041 | 0.2523 | 0.6760 | 0.0% |
+| `classifier.5.weight` | `weight` | `[64]` | `float32` | `64` | 1.3283 | 0.0863 | 1.0862 | 1.5286 | 10.6486 | 0.0% |
+| `classifier.5.bias` | `bias` | `[64]` | `float32` | `64` | -0.1431 | 0.0665 | -0.3134 | 0.0054 | 1.2604 | 0.0% |
+| `classifier.8.weight` | `weight` | `[54, 64]` | `float32` | `3,456` | -0.0401 | 0.1681 | -0.3702 | 0.4572 | 10.1572 | 0.0% |
+| `classifier.8.bias` | `bias` | `[54]` | `float32` | `54` | -0.0145 | 0.1106 | -0.3266 | 0.1780 | 0.8120 | 0.0% |
 
 ---
 
-<sub>Report auto-generated by SETU Model Evaluation Engine at 2026-12-09T05:09:42.101069+00:00.</sub>
+<sub>Report auto-generated by SETU Model Evaluation Engine at 2026-12-09T17:27:58.845547+00:00.</sub>

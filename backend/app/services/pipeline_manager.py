@@ -269,7 +269,8 @@ class PipelineManager:
         self.predictive = PredictiveTextEngine()
         self.neural_translator = neural_translator
 
-        if os.getenv("SETU_EAGER_LOAD_QWEN", "0").strip().lower() in ("1", "true", "yes"):
+        if os.getenv("SETU_EAGER_LOAD_QWEN", "1").strip().lower() in ("1", "true", "yes"):
+            logger.info("Loading Qwen2.5-0.5B as main NLP gloss & translation engine (async)...")
             self.neural_translator.load(async_load=True)
         else:
             logger.info("Deferred Qwen2.5-0.5B loading until requested (SETU_EAGER_LOAD_QWEN=0).")

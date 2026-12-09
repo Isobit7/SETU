@@ -59,8 +59,8 @@ def crop_face_from_landmarks(
     frame_bgr: Optional[np.ndarray],
     face_landmarks: Optional[Any],
     img_size: int = FACIAL_VISION_IMG_SIZE,
-    margin: float = 0.26,
-    top_shift: float = 0.07,
+    margin: float = 0.16,
+    top_shift: float = 0.04,
 ) -> Optional[np.ndarray]:
     """Crops a forehead-padded square face region around MediaPipe face landmarks."""
     if frame_bgr is None or face_landmarks is None or getattr(frame_bgr, "size", 0) == 0:
@@ -823,9 +823,9 @@ class FacialMeaningTracker:
       4. Supports resting neutral baseline calibration (`baseline_84d`) and manual override.
     """
 
-    ema_alpha: float = 0.35
-    lock_threshold: float = 0.60
-    min_hold_frames: int = 5
+    ema_alpha: float = 0.45
+    lock_threshold: float = 0.56
+    min_hold_frames: int = 2
     meaning_mode: str = "auto"  # "auto" | "literal"
     manual_override: Optional[str] = None
     baseline_84d: Optional[np.ndarray] = None
@@ -836,6 +836,8 @@ class FacialMeaningTracker:
     _locked_explanation: str = ""
     _candidate_intent: str = "neutral"
     _candidate_streak: int = 0
+    _neutral_release_streak: int = 0
+    _auto_calib_done: bool = False
     _recent_vecs: Deque[np.ndarray] = field(default_factory=lambda: deque(maxlen=10))
     _calib_samples: List[np.ndarray] = field(default_factory=list)
     _last_prediction: Optional[FacialExpressionPrediction] = None
@@ -844,12 +846,23 @@ class FacialMeaningTracker:
     _passive_conf: float = 1.0
     _passive_explanation: str = "Resting neutral face -> Literal translation"
 
+    def _maybe_auto_calibrate(self, pred: FacialExpressionPrediction, vec_arr: Optional[np.ndarray]) -> None:
+        """Silently captures 5 resting neutral samples to adapt 84-D geometry to glasses & face shape."""
+        if self.baseline_84d is not None or self._auto_calib_done or vec_arr is None:
+            return
+        if pred.intent == "neutral" and pred.confidence >= 0.62:
+            self.add_calibration_sample(vec_arr)
+            if len(self._calib_samples) >= 5:
+                self.finalize_calibration()
+                self._auto_calib_done = True
+
     def reset_sentence(self) -> None:
         self._locked_intent = None
         self._locked_conf = 0.0
         self._locked_explanation = ""
         self._candidate_intent = "neutral"
         self._candidate_streak = 0
+        self._neutral_release_streak = 0
         self.manual_override = None
 
     def reset_all(self) -> None:
@@ -958,6 +971,7 @@ class FacialMeaningTracker:
                     self.baseline_84d,
                     allow_vit,
                 )
+                self._maybe_auto_calibrate(pred, arr if has_vec_signal else None)
                 self._last_prediction = pred
 
                 prob_vec = np.asarray([pred.probabilities.get(c, 0.0) for c in FACIAL_INTENT_CLASSES], dtype=np.float32)
@@ -971,6 +985,7 @@ class FacialMeaningTracker:
                 ema_conf = float(self._ema_probs[ema_idx])
 
                 if ema_intent != "neutral" and ema_conf >= self.lock_threshold:
+                    self._neutral_release_streak = 0
                     if ema_intent == self._candidate_intent:
                         self._candidate_streak += 1
                     else:
@@ -983,6 +998,15 @@ class FacialMeaningTracker:
                             self._locked_explanation = pred.explanation
                 elif ema_intent == "neutral":
                     self._candidate_streak = 0
+                    if self._locked_intent is not None and ema_conf >= 0.68:
+                        self._neutral_release_streak += 1
+                        if self._neutral_release_streak >= 4:
+                            self._locked_intent = None
+                            self._locked_conf = 0.0
+                            self._locked_explanation = ""
+                            self._neutral_release_streak = 0
+                    else:
+                        self._neutral_release_streak = 0
 
         if self._locked_intent is not None:
             probs = (
@@ -1034,6 +1058,7 @@ class FacialMeaningTracker:
             self.baseline_84d,
             allow_vit,
         )
+        self._maybe_auto_calibrate(pred, arr if has_vec_signal else None)
         prob_vec = np.asarray([pred.probabilities.get(c, 0.0) for c in FACIAL_INTENT_CLASSES], dtype=np.float32)
         alpha = 0.45
         if self._passive_ema_probs is None:

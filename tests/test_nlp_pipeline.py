@@ -202,7 +202,7 @@ def test_accumulator_phrase_commits_pending_word():
 
     # Timeout after 2.5s
     acc.check_timeouts(current_time=13.6)
-    assert acc.translated_text == "I want water"
+    assert acc.translated_text.rstrip(".") == "I want water"
 
 
 def test_accumulator_reset_and_backspace():

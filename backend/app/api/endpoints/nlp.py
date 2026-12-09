@@ -104,6 +104,7 @@ async def get_nlp_status() -> Dict[str, Any]:
         },
         "neural_translator": {
             "is_loaded": getattr(neural_translator, "is_loaded", False),
+            "mode": "main" if getattr(neural_translator, "is_loaded", False) else "fallback_rules",
             "device": getattr(neural_translator, "device", "cpu"),
             "model_id": getattr(neural_translator, "model_id", "Qwen/Qwen2.5-0.5B-Instruct"),
         },
@@ -142,7 +143,7 @@ async def translate_gloss(request: TranslateRequest) -> TranslateResponse:
             fluent_english="",
         )
 
-    # 1. Lexical auto-correction pass on single-letter fingerspelling runs (preserve short English words like ALL/SEE)
+    # 1. Lexical validation & gloss normalization on single-letter fingerspelling runs
     import re
     collapsed_raw = [re.sub(r'(.)\1+', r'\1', t) if len(t) == 1 else t for t in raw_tokens]
 
@@ -155,12 +156,18 @@ async def translate_gloss(request: TranslateRequest) -> TranslateResponse:
                 run.append(collapsed_raw[i])
                 i += 1
             word = "".join(run)
-            clean_tokens.append(spell_corrector.correct(word))
+            gloss_word, is_meaningful, _ = spell_corrector.validate_and_gloss_word(
+                word,
+                prev_tokens=clean_tokens,
+                neural_translator=neural_translator,
+            )
+            if is_meaningful and gloss_word:
+                clean_tokens.append(gloss_word)
         else:
             clean_tokens.append(collapsed_raw[i])
             i += 1
 
-    # 2. Exact Canonical Rule Match & Facial Meaning Inflection
+    # 2. Active Facial Intent Resolution
     active_intent = (request.facial_intent or "neutral").strip().lower()
     if active_intent == "neutral":
         if request.is_negation:
@@ -171,35 +178,35 @@ async def translate_gloss(request: TranslateRequest) -> TranslateResponse:
     rule_match = _parser.match_rule(clean_tokens)
     canonical = rule_match is not None
     used_neural = False
+    english_parsed = ""
 
-    # 3. Syntax transformation (SOV -> SVO English) with Qwen2.5 open-vocabulary upgrade
-    if canonical and (request.facial_intent or "neutral").strip().lower() == "neutral" and not request.is_question:
-        english_parsed = rule_match
-    else:
-        transformed = syntax_transformer.transform(clean_tokens, facial_intent=active_intent)
-        if canonical:
-            english_parsed = transformed or syntax_transformer._apply_facial_intent(
-                rule_match, clean_tokens, active_intent
-            )
+    # 3. Main Model: Qwen2.5-0.5B (with rule/syntax engine strictly as offline fallback)
+    if getattr(neural_translator, "is_loaded", False):
+        try:
+            q_tokens = list(clean_tokens)
+            if request.is_negation and not any(t in ("NOT", "NO", "NEVER") for t in q_tokens):
+                q_tokens.append("NOT")
+            neural_out = neural_translator.translate(q_tokens, facial_intent=active_intent)
+            if neural_out:
+                english_parsed = neural_out
+                used_neural = True
+        except Exception as exc:
+            logger.debug("Qwen main translator failed in /translate, falling back: %s", exc)
+
+    if not english_parsed:
+        if canonical and (request.facial_intent or "neutral").strip().lower() == "neutral" and not request.is_question:
+            english_parsed = rule_match
         else:
-            neural_out = ""
-            if (
-                not transformed
-                and len(clean_tokens) >= 2
-                and getattr(neural_translator, "is_loaded", False)
-            ):
-                try:
-                    neural_out = neural_translator.translate(clean_tokens, facial_intent=active_intent)
-                    if neural_out:
-                        used_neural = True
-                except Exception as exc:
-                    logger.debug("Neural translator skipped in HTTP /translate: %s", exc)
-            fallback_gloss = _parser.parse_gloss(clean_tokens)
-            english_parsed = (
-                transformed
-                or neural_out
-                or syntax_transformer._apply_facial_intent(fallback_gloss, clean_tokens, active_intent)
-            )
+            transformed = syntax_transformer.transform(clean_tokens, facial_intent=active_intent)
+            if canonical:
+                english_parsed = transformed or syntax_transformer._apply_facial_intent(
+                    rule_match, clean_tokens, active_intent
+                )
+            else:
+                fallback_gloss = _parser.parse_gloss(clean_tokens)
+                english_parsed = transformed or syntax_transformer._apply_facial_intent(
+                    fallback_gloss, clean_tokens, active_intent
+                )
 
     # 4. Indic Multilingual Translation
     indic_translations = indic_transformer.translate_all(clean_tokens, facial_intent=active_intent)
@@ -244,9 +251,9 @@ async def translate_gloss(request: TranslateRequest) -> TranslateResponse:
         canonical_match=canonical,
         fluent_english=translations["en"],
         rule_applied=(
-            "facial_meaning_shift"
-            if active_intent != "neutral"
-            else ("canonical_idiom" if canonical else ("qwen2.5_neural" if used_neural else "syntax_transformer"))
+            "qwen2.5_main+facial_meaning_shift"
+            if (used_neural and active_intent != "neutral")
+            else ("qwen2.5_main" if used_neural else ("facial_meaning_shift" if active_intent != "neutral" else ("canonical_idiom" if canonical else "syntax_transformer")))
         ),
         facial_intent=active_intent,
     )
@@ -294,7 +301,24 @@ async def english_to_isl_gloss(request: ReverseGlossRequest) -> ReverseGlossResp
     for pat, repl in phrase_rules:
         clean = re.sub(pat, f" {repl} ", clean)
 
-    words = clean.split()
+    # Use Qwen2.5 as the MAIN English -> ISL gloss converter when loaded, then apply SOV invariants
+    qwen_gloss_words: List[str] = []
+    if getattr(neural_translator, "is_loaded", False):
+        try:
+            qwen_gloss_words = neural_translator.english_to_gloss(text)
+        except Exception as exc:
+            logger.debug("Qwen english_to_gloss fallback to regex: %s", exc)
+
+    if qwen_gloss_words:
+        # Enforce negation token if original sentence contained negation words
+        raw_up = clean.split()
+        if any(neg in raw_up for neg in ("NOT", "NO", "NEVER", "CANNOT")) and not any(
+            neg in qwen_gloss_words for neg in ("NOT", "NO", "NEVER", "CANNOT")
+        ):
+            qwen_gloss_words.append("NOT")
+        words = qwen_gloss_words
+    else:
+        words = clean.split()
 
     # Common English stopwords / filler words not signed in ISL
     ISL_OMIT = {

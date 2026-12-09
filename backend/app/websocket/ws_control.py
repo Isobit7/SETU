@@ -37,6 +37,8 @@ def _sentence_state_payload(state: RecognitionSessionState, message: str) -> Dic
         "sentence_buffer": acc.sentence_buffer,
         "sentence_tokens": list(acc.sentence_tokens),
         "current_word": acc.current_word,
+        "word_validation": acc.last_word_validation,
+        "translator_mode": "qwen2.5_main" if getattr(acc.neural_translator, "is_loaded", False) else "rules_fallback",
         "translated_text": acc.translated_text,
         "translated_indic": acc.translated_indic,
         "translations": {"en": acc.translated_text, **acc.translated_indic},

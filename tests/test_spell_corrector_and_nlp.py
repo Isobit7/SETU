@@ -123,7 +123,7 @@ def test_nlp_api_endpoints():
     )
     assert res_trans.status_code == 200
     trans_data = res_trans.json()
-    assert trans_data["translations"]["en"] == "I want water"
+    assert trans_data["translations"]["en"].rstrip(".") == "I want water"
     assert "hi" in trans_data["translations"]
 
     # 5. Reverse English-to-Gloss synthesis

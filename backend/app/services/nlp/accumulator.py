@@ -62,6 +62,7 @@ class SentenceAccumulator:
         self.facial_explanation: str = ""
         self.pose_traj: Optional[Any] = None
         self.nmm_flags: Optional[Tuple[float, float, float]] = None
+        self.last_word_validation: Dict[str, Any] = {}
         self._neural_lock = threading.Lock()
         self._neural_in_flight: bool = False
         self._pending_neural: Optional[Tuple[List[str], str]] = None
@@ -138,14 +139,38 @@ class SentenceAccumulator:
             self._tokens_changed = True
 
     def _flush_current_word(self) -> str:
-        """Flush buffered letters/digits to sentence_tokens, spell-correcting non-digit words."""
-        committed_word = (
-            self.spell_corrector.correct(self.current_word)
-            if (self.spell_corrector is not None and not self.current_word.isdigit())
-            else self.current_word
-        )
-        self.sentence_tokens.append(committed_word)
+        """Validate assembled letters/digits as a meaningful word and normalize into canonical ISL gloss."""
+        raw = self.current_word.strip().upper()
         self.current_word = ""
+        if not raw:
+            return ""
+        if raw.isdigit():
+            self.last_word_validation = {"raw": raw, "gloss": raw, "is_meaningful": True, "reason": "digit", "dropped": False}
+            self.sentence_tokens.append(raw)
+            return raw
+
+        validate_fn = getattr(self.spell_corrector, "validate_and_gloss_word", None)
+        if callable(validate_fn):
+            gloss, is_meaningful, reason = validate_fn(
+                raw,
+                prev_tokens=self.sentence_tokens,
+                neural_translator=self.neural_translator,
+            )
+            self.last_word_validation = {
+                "raw": raw,
+                "gloss": gloss,
+                "is_meaningful": bool(is_meaningful),
+                "reason": reason,
+                "dropped": not bool(is_meaningful),
+            }
+            if is_meaningful and gloss:
+                self.sentence_tokens.append(gloss)
+                return gloss
+            return ""
+
+        committed_word = self.spell_corrector.correct(raw) if self.spell_corrector is not None else raw
+        self.last_word_validation = {"raw": raw, "gloss": committed_word, "is_meaningful": True, "reason": "spell_corrector", "dropped": False}
+        self.sentence_tokens.append(committed_word)
         return committed_word
 
     def check_timeouts(self, current_time: Optional[float] = None, async_neural: bool = True) -> Dict[str, Any]:
@@ -191,111 +216,106 @@ class SentenceAccumulator:
         active_intent = getattr(self, "facial_intent", "neutral") or "neutral"
         self.translated_indic = indic_transformer.translate_all(active_tokens, facial_intent=active_intent)
 
-        # 1. Fast exact canonical idiom match (zero-latency for baseline literal phrases)
+        from backend.app.services.nlp.syntax_transformer import syntax_transformer
+
+        # Fallback / zero-latency interim preview while main Qwen2.5 translator loads or runs async
         rule_match = self.parser.match_rule(active_tokens)
+        syntax_out = syntax_transformer.transform(active_tokens, facial_intent=active_intent)
         if rule_match is not None and active_intent == "neutral":
-            self.translated_text = rule_match
+            preview_text = rule_match
+        elif rule_match is not None:
+            preview_text = syntax_out or syntax_transformer._apply_facial_intent(
+                rule_match, [t.upper() for t in active_tokens], active_intent
+            )
         else:
-            from backend.app.services.nlp.syntax_transformer import syntax_transformer
+            preview_text = syntax_out or syntax_transformer._apply_facial_intent(
+                self.parser.parse_gloss(active_tokens),
+                [t.upper() for t in active_tokens],
+                active_intent,
+            )
 
-            syntax_out = syntax_transformer.transform(active_tokens, facial_intent=active_intent)
-            if rule_match is not None:
-                self.translated_text = syntax_out or syntax_transformer._apply_facial_intent(
-                    rule_match, [t.upper() for t in active_tokens], active_intent
-                )
-            else:
-                # 2. Immediate clean gloss heuristic fallback for 0ms latency UI update
-                immediate_gloss = syntax_out or syntax_transformer._apply_facial_intent(
-                    self.parser.parse_gloss(active_tokens),
-                    [t.upper() for t in active_tokens],
-                    active_intent,
-                )
-                self.translated_text = immediate_gloss
+        self.translated_text = preview_text
 
-            # 3. High-fidelity on-device Neural Sequence-to-Sequence translation (Qwen2.5-0.5B)
-            if self.neural_translator is not None and rule_match is None:
-                import os
-                if (
-                    not getattr(self.neural_translator, "is_loaded", False)
-                    and not getattr(self.neural_translator, "is_loading", False)
-                    and len(active_tokens) >= 2
-                    and os.environ.get("SETU_LAZY_LOAD_QWEN", "1").strip().lower() not in ("0", "false", "no")
-                ):
-                    try:
-                        self.neural_translator.load(async_load=True)
-                    except Exception:
-                        pass
+        # Main NLP Model: Qwen2.5-0.5B-Instruct (replaces rule-only routing whenever loaded)
+        if self.neural_translator is not None:
+            import os
 
             if (
-                self.neural_translator is not None
-                and getattr(self.neural_translator, "is_loaded", False)
-                and len(active_tokens) >= 2
+                not getattr(self.neural_translator, "is_loaded", False)
+                and not getattr(self.neural_translator, "is_loading", False)
+                and os.environ.get("SETU_LAZY_LOAD_QWEN", "1").strip().lower() not in ("0", "false", "no")
             ):
-                def _call_neural(toks: Sequence[str], intent_str: str) -> str:
+                try:
+                    self.neural_translator.load(async_load=True)
+                except Exception:
+                    pass
+
+        if self.neural_translator is not None and getattr(self.neural_translator, "is_loaded", False):
+            def _call_neural(toks: Sequence[str], intent_str: str) -> str:
+                try:
+                    return self.neural_translator.translate(
+                        toks,
+                        facial_intent=intent_str,
+                        pose_traj=self.pose_traj,
+                        nmm_flags=self.nmm_flags,
+                    )
+                except TypeError:
                     try:
-                        return self.neural_translator.translate(
-                            toks,
-                            facial_intent=intent_str,
-                            pose_traj=self.pose_traj,
-                            nmm_flags=self.nmm_flags,
-                        )
+                        return self.neural_translator.translate(toks, facial_intent=intent_str)
                     except TypeError:
-                        try:
-                            return self.neural_translator.translate(toks, facial_intent=intent_str)
-                        except TypeError:
-                            return self.neural_translator.translate(toks)
+                        return self.neural_translator.translate(toks)
 
-                if async_neural:
-                    tokens_copy = list(active_tokens)
-                    intent_copy = active_intent
-                    with self._neural_lock:
-                        self._pending_neural = (tokens_copy, intent_copy)
-                        if self._neural_in_flight:
-                            should_spawn = False
-                        else:
-                            self._neural_in_flight = True
-                            should_spawn = True
+            if async_neural:
+                tokens_copy = list(active_tokens)
+                intent_copy = active_intent
+                with self._neural_lock:
+                    self._pending_neural = (tokens_copy, intent_copy)
+                    if self._neural_in_flight:
+                        should_spawn = False
+                    else:
+                        self._neural_in_flight = True
+                        should_spawn = True
 
-                    if should_spawn:
-                        def _bg_translate():
-                            while True:
-                                with self._neural_lock:
-                                    pending = self._pending_neural
-                                    self._pending_neural = None
-                                    if pending is None:
-                                        self._neural_in_flight = False
-                                        return
-                                toks, intent_val = pending
-                                try:
-                                    res = _call_neural(toks, intent_val)
-                                    current_active = list(self.sentence_tokens) + (
-                                        [self.current_word] if self.current_word else []
-                                    )
-                                    if res and current_active == list(toks) and self.facial_intent == intent_val:
-                                        if self.detected_negation and intent_val != "angry_negation":
-                                            if not any(n in res.lower() for n in (" not", "n't", "no ")):
-                                                neg_res = syntax_transformer.transform(
-                                                    list(toks) + ["NOT"], facial_intent=intent_val
-                                                )
-                                                if neg_res:
-                                                    res = neg_res
-                                        if (
-                                            intent_val == "question_surprise"
-                                            or any(t.upper() in ("WHAT", "WHERE", "WHEN", "WHY", "HOW", "WHO", "WHICH") for t in toks)
-                                        ) and not res.endswith("?"):
-                                            res = syntax_transformer._apply_facial_intent(res, list(toks), "question_surprise")
-                                        self.translated_text = res
-                                except Exception:
-                                    pass
+                if should_spawn:
+                    def _bg_translate():
+                        while True:
+                            with self._neural_lock:
+                                pending = self._pending_neural
+                                self._pending_neural = None
+                                if pending is None:
+                                    self._neural_in_flight = False
+                                    return
+                            toks, intent_val = pending
+                            try:
+                                res = _call_neural(toks, intent_val)
+                                current_active = list(self.sentence_tokens) + (
+                                    [self.current_word] if self.current_word else []
+                                )
+                                if res and current_active == list(toks) and self.facial_intent == intent_val:
+                                    if self.detected_negation and intent_val != "angry_negation":
+                                        if not any(n in res.lower() for n in (" not", "n't", "no ")):
+                                            neg_res = syntax_transformer.transform(
+                                                list(toks) + ["NOT"], facial_intent=intent_val
+                                            )
+                                            if neg_res:
+                                                res = neg_res
+                                    if (
+                                        intent_val == "question_surprise"
+                                        or any(t.upper() in ("WHAT", "WHERE", "WHEN", "WHY", "HOW", "WHO", "WHICH") for t in toks)
+                                    ) and not res.endswith("?"):
+                                        res = syntax_transformer._apply_facial_intent(res, list(toks), "question_surprise")
+                                    self.translated_text = res
+                            except Exception:
+                                pass
 
-                        threading.Thread(target=_bg_translate, daemon=True).start()
-                else:
-                    try:
-                        res = _call_neural(active_tokens, active_intent)
-                        if res:
-                            self.translated_text = res
-                    except Exception:
-                        pass
+                    threading.Thread(target=_bg_translate, daemon=True).start()
+            else:
+                try:
+                    res = _call_neural(active_tokens, active_intent)
+                    if res:
+                        self.translated_text = res
+                except Exception:
+                    pass
 
         # Apply Non-Manual Markers (NMMs) grammatical modifiers (PROB-20)
         if self.detected_negation and active_intent != "angry_negation":
@@ -370,6 +390,7 @@ class SentenceAccumulator:
         self.facial_explanation = ""
         self.pose_traj = None
         self.nmm_flags = None
+        self.last_word_validation = {}
         self.ctc_decoder.reset()
 
     def clear(self) -> None:
