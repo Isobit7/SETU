@@ -1,6 +1,6 @@
 {
   "dataset_name": "SETU Unified Master Dynamic Dataset",
-  "total_samples": 4065,
+  "total_samples": 4563,
   "num_classes": 54,
   "class_names": [
     "bird",
@@ -59,41 +59,41 @@
     "wrong"
   ],
   "splits": {
-    "train": 3172,
-    "validation": 564,
-    "test": 329
+    "train": 3570,
+    "validation": 614,
+    "test": 379
   },
   "test_metrics": {
-    "overall_accuracy": 0.8359,
-    "overall_accuracy_pct": 83.59,
-    "top3_accuracy_pct": 93.31,
-    "top5_accuracy_pct": 95.14,
-    "macro_f1": 0.8088
+    "overall_accuracy": 0.8813,
+    "overall_accuracy_pct": 88.13,
+    "top3_accuracy_pct": 93.67,
+    "top5_accuracy_pct": 95.78,
+    "macro_f1": 0.8705
   },
   "per_class": {
     "bird": {
-      "precision": 0.9167,
+      "precision": 0.7333,
       "recall": 0.7333,
-      "f1_score": 0.8148,
+      "f1_score": 0.7333,
       "support": 15
     },
     "you_are_perfect": {
-      "precision": 0.6667,
-      "recall": 1.0,
+      "precision": 1.0,
+      "recall": 0.6667,
       "f1_score": 0.8,
       "support": 6
     },
     "monsoon": {
-      "precision": 0.9231,
+      "precision": 1.0,
       "recall": 1.0,
-      "f1_score": 0.96,
+      "f1_score": 1.0,
       "support": 12
     },
     "afternoon": {
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
-      "support": 7
+      "support": 9
     },
     "angry": {
       "precision": 1.0,
@@ -109,9 +109,9 @@
     },
     "boy": {
       "precision": 1.0,
-      "recall": 0.875,
-      "f1_score": 0.9333,
-      "support": 8
+      "recall": 0.9167,
+      "f1_score": 0.9565,
+      "support": 12
     },
     "eat": {
       "precision": 1.0,
@@ -120,10 +120,10 @@
       "support": 6
     },
     "friend": {
-      "precision": 0.875,
-      "recall": 0.875,
-      "f1_score": 0.875,
-      "support": 8
+      "precision": 0.9231,
+      "recall": 1.0,
+      "f1_score": 0.96,
+      "support": 12
     },
     "drinking": {
       "precision": 1.0,
@@ -132,64 +132,64 @@
       "support": 6
     },
     "girl": {
-      "precision": 0.8889,
+      "precision": 0.9231,
       "recall": 1.0,
-      "f1_score": 0.9412,
-      "support": 8
+      "f1_score": 0.96,
+      "support": 12
     },
     "black": {
-      "precision": 1.0,
-      "recall": 0.8571,
-      "f1_score": 0.9231,
+      "precision": 0.875,
+      "recall": 1.0,
+      "f1_score": 0.9333,
       "support": 14
     },
     "brother": {
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
-      "support": 8
+      "support": 12
     },
     "good": {
       "precision": 1.0,
-      "recall": 1.0,
-      "f1_score": 1.0,
+      "recall": 0.875,
+      "f1_score": 0.9333,
       "support": 8
     },
     "father": {
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
-      "support": 8
+      "support": 12
     },
     "evening": {
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
-      "support": 8
+      "support": 10
     },
     "help": {
-      "precision": 1.0,
+      "precision": 0.8571,
       "recall": 1.0,
-      "f1_score": 1.0,
+      "f1_score": 0.9231,
       "support": 6
     },
     "mother": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1_score": 1.0,
-      "support": 8
+      "precision": 0.9167,
+      "recall": 0.9167,
+      "f1_score": 0.9167,
+      "support": 12
     },
     "name": {
-      "precision": 0.375,
-      "recall": 0.3333,
-      "f1_score": 0.3529,
+      "precision": 1.0,
+      "recall": 0.5556,
+      "f1_score": 0.7143,
       "support": 9
     },
     "night": {
-      "precision": 1.0,
+      "precision": 0.8571,
       "recall": 1.0,
-      "f1_score": 1.0,
-      "support": 2
+      "f1_score": 0.9231,
+      "support": 6
     },
     "music": {
       "precision": 1.0,
@@ -204,9 +204,9 @@
       "support": 1
     },
     "cat": {
-      "precision": 1.0,
-      "recall": 0.6429,
-      "f1_score": 0.7826,
+      "precision": 0.7692,
+      "recall": 0.7143,
+      "f1_score": 0.7407,
       "support": 14
     },
     "sleep": {
@@ -216,9 +216,9 @@
       "support": 1
     },
     "sit": {
-      "precision": 0.5,
+      "precision": 0.1667,
       "recall": 1.0,
-      "f1_score": 0.6667,
+      "f1_score": 0.2857,
       "support": 1
     },
     "sorry": {
@@ -228,21 +228,21 @@
       "support": 1
     },
     "stand": {
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1_score": 0.0,
-      "support": 1
-    },
-    "stop": {
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
       "support": 1
     },
-    "student": {
-      "precision": 0.3333,
+    "stop": {
+      "precision": 0.5,
       "recall": 1.0,
-      "f1_score": 0.5,
+      "f1_score": 0.6667,
+      "support": 1
+    },
+    "student": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
       "support": 3
     },
     "study": {
@@ -252,52 +252,52 @@
       "support": 1
     },
     "teacher": {
-      "precision": 0.5,
-      "recall": 0.3333,
-      "f1_score": 0.4,
+      "precision": 0.6667,
+      "recall": 0.6667,
+      "f1_score": 0.6667,
       "support": 3
     },
     "thank_you": {
-      "precision": 0.5294,
-      "recall": 0.75,
-      "f1_score": 0.6207,
+      "precision": 0.4444,
+      "recall": 0.6667,
+      "f1_score": 0.5333,
       "support": 12
     },
     "today": {
       "precision": 1.0,
-      "recall": 0.6667,
-      "f1_score": 0.8,
-      "support": 3
+      "recall": 0.8571,
+      "f1_score": 0.9231,
+      "support": 7
     },
     "cow": {
-      "precision": 0.9091,
-      "recall": 0.7143,
-      "f1_score": 0.8,
+      "precision": 1.0,
+      "recall": 0.9286,
+      "f1_score": 0.963,
       "support": 14
     },
     "tomorrow": {
       "precision": 1.0,
-      "recall": 0.5,
-      "f1_score": 0.6667,
-      "support": 2
+      "recall": 0.8333,
+      "f1_score": 0.9091,
+      "support": 6
     },
     "welcome": {
-      "precision": 0.5,
+      "precision": 1.0,
       "recall": 1.0,
-      "f1_score": 0.6667,
+      "f1_score": 1.0,
       "support": 1
     },
     "work": {
-      "precision": 0.25,
+      "precision": 1.0,
       "recall": 1.0,
-      "f1_score": 0.4,
+      "f1_score": 1.0,
       "support": 1
     },
     "yesterday": {
       "precision": 1.0,
-      "recall": 1.0,
-      "f1_score": 1.0,
-      "support": 2
+      "recall": 0.75,
+      "f1_score": 0.8571,
+      "support": 4
     },
     "teeth": {
       "precision": 1.0,
@@ -306,15 +306,15 @@
       "support": 1
     },
     "hand": {
-      "precision": 1.0,
+      "precision": 0.5,
       "recall": 1.0,
-      "f1_score": 1.0,
+      "f1_score": 0.6667,
       "support": 1
     },
     "write": {
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1_score": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
       "support": 1
     },
     "umbrella": {
@@ -330,9 +330,9 @@
       "support": 2
     },
     "dog": {
-      "precision": 0.6667,
-      "recall": 1.0,
-      "f1_score": 0.8,
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1_score": 0.9474,
       "support": 10
     },
     "power": {
@@ -342,27 +342,27 @@
       "support": 1
     },
     "fish": {
-      "precision": 1.0,
-      "recall": 0.7143,
-      "f1_score": 0.8333,
+      "precision": 0.8235,
+      "recall": 1.0,
+      "f1_score": 0.9032,
       "support": 14
     },
     "good_morning": {
-      "precision": 0.8077,
-      "recall": 0.9545,
-      "f1_score": 0.875,
+      "precision": 0.85,
+      "recall": 0.7727,
+      "f1_score": 0.8095,
       "support": 22
     },
     "grey": {
-      "precision": 0.9091,
-      "recall": 0.7143,
-      "f1_score": 0.8,
+      "precision": 0.8667,
+      "recall": 0.9286,
+      "f1_score": 0.8966,
       "support": 14
     },
     "hello": {
-      "precision": 0.8571,
-      "recall": 0.8182,
-      "f1_score": 0.8372,
+      "precision": 0.9524,
+      "recall": 0.9091,
+      "f1_score": 0.9302,
       "support": 22
     },
     "namaste": {
@@ -372,16 +372,16 @@
       "support": 1
     },
     "i": {
-      "precision": 0.75,
+      "precision": 0.7,
       "recall": 1.0,
-      "f1_score": 0.8571,
-      "support": 3
+      "f1_score": 0.8235,
+      "support": 7
     },
     "you": {
-      "precision": 0.75,
+      "precision": 1.0,
       "recall": 1.0,
-      "f1_score": 0.8571,
-      "support": 3
+      "f1_score": 1.0,
+      "support": 7
     },
     "no_sign": {
       "precision": 0.0,
@@ -391,10 +391,10 @@
     },
     "wrong": {
       "precision": 1.0,
-      "recall": 0.25,
-      "f1_score": 0.4,
+      "recall": 0.125,
+      "f1_score": 0.2222,
       "support": 8
     }
   },
-  "trained_at": "2026-12-09T16:19:31.458778+00:00"
+  "trained_at": "2026-12-09T18:03:24.519335+00:00"
 }
