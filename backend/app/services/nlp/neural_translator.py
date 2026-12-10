@@ -435,6 +435,28 @@ class NeuralGlossTranslator:
             return []
 
 
-# Global singleton instance
+# Global singleton instance (Qwen fallback)
 neural_translator = NeuralGlossTranslator.get_instance()
+
+# ── FlanT5 primary translator swap ────────────────────────────────────────
+# If fine-tuned flan-t5-base weights exist, use FlanT5ISLTranslator as primary.
+# Falls back to Qwen automatically if weights are missing.
+try:
+    from backend.app.services.nlp.flan_t5_translator import FlanT5ISLTranslator as _FlanT5
+
+    _flan_model_dir = Path("models/weights/flan_t5_isl")
+    if (_flan_model_dir / "config.json").exists():
+        neural_translator = _FlanT5.get_instance()
+        neural_translator.load(async_load=True)
+        logger.info(
+            "FlanT5ISLTranslator activated as primary translation engine "
+            "(weights found at %s).", _flan_model_dir
+        )
+    else:
+        logger.info(
+            "FlanT5 weights not found at %s — using Qwen2.5-0.5B as primary "
+            "translation engine.", _flan_model_dir
+        )
+except Exception as _flan_err:
+    logger.warning("Could not load FlanT5ISLTranslator: %s", _flan_err)
 

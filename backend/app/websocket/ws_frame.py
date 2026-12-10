@@ -276,13 +276,16 @@ def _empty_isl_prediction() -> Optional[ISLPrediction]:
 
 
 def _get_alphabet_classifier(active_model: str) -> Any:
+    unified_static = (
+        pipeline.unified_master.static_classifier
+        if pipeline.unified_master is not None
+        else pipeline.static_unified_classifier
+    )
     if active_model == "unified":
-        if pipeline.unified_master is not None:
-            return pipeline.unified_master.static_classifier
-        return pipeline.static_unified_classifier or pipeline.realsign_classifier
+        return unified_static or pipeline.realsign_classifier
     if active_model == "isl_numerals":
-        return pipeline.numerals_classifier or ModelRegistry.get("isl_numerals") or pipeline.realsign_classifier
-    return pipeline.realsign_classifier
+        return pipeline.numerals_classifier or unified_static or pipeline.realsign_classifier
+    return pipeline.realsign_classifier or unified_static
 
 
 async def _predict_static_frame(
@@ -342,7 +345,7 @@ async def _predict_static_frame(
     if target_feat is not None:
         raw_pts_arr = np.array(current_hand_pts_list, dtype=np.float32) if len(current_hand_pts_list) == 21 else None
         extra_kwargs: Dict[str, Any] = {}
-        if isinstance(curr_clf, UnifiedStaticMoEClassifier) and state.active_model == "unified":
+        if isinstance(curr_clf, UnifiedStaticMoEClassifier):
             left_act = bool(left_hand and not is_resting_or_neutral_pose(left_hand, y_threshold=state.client_rest_y))
             right_act = bool(right_hand and not is_resting_or_neutral_pose(right_hand, y_threshold=state.client_rest_y))
             # Numerals 0-9 are 1-handed; when both hands are actively signing a valid 2-hand letter, suppress digits
@@ -688,6 +691,7 @@ async def _run_inference(
             is_resting=is_resting_hand,
             confidence_threshold=confidence_threshold,
             now=now,
+            pose=pose,
         )
 
     elif active_model == "isl_sequence_lstm" and pipeline.sequence_lstm_classifier is not None:

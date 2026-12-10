@@ -40,6 +40,8 @@ scratch/
 scratch_screenshots/
 .gemini/
 .agent/
+.agents/
+training_run_output.txt
 inspect_frontend.py
 *.tmp
 temp/
@@ -88,6 +90,7 @@ data/processed/
 *.weights
 *.safetensors
 models/weights/qwen_0.5b/
+models/weights/flan_t5_isl/
 models/tasks/*.task
 models/reference/*.h5
 models/pretrained/*.pth
@@ -96,6 +99,7 @@ models/pretrained/*.pth
 !models/weights/*
 models/weights/*.bak
 models/weights/qwen_0.5b/
+models/weights/flan_t5_isl/
 models/weights/yolov8s-worldv2.pt
 yolov8s-worldv2.pt
 /weights/
